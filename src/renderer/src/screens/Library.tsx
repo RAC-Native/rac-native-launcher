@@ -1,0 +1,226 @@
+import { useEffect, useState } from 'react'
+import { MysteryPlanet, Planet } from '../components/Planet'
+import { Footer, Icon } from '../components/Footer'
+import { focusFirst, usePad } from '../nav'
+import { api, planetFor, playtime, reachedPlanets, stateOf, type Ctx } from '../state'
+
+export function Library({ ctx }: { ctx: Ctx }): React.JSX.Element {
+  const { games, statuses, updates, tasks, selected } = ctx
+  const g = games.find((x) => x.id === selected) ?? games[0]
+  const s = statuses[g.id]
+  const u = updates[g.id]
+  const t = tasks[g.id]
+  const st = stateOf(g, s, u, t)
+  const current = planetFor(g, s)
+  const reached = reachedPlanets(g, s)
+  const [preview, setPreview] = useState<string | null>(null)
+  const shown = g.planets.find((p) => p.id === preview) ?? current
+  const pct = Math.round((reached.length / Math.max(1, g.planets.length)) * 100)
+
+  useEffect(() => setPreview(null), [g.id])
+  useEffect(() => focusFirst(), [])
+
+  const step = (d: number): void => {
+    const i = games.findIndex((x) => x.id === g.id)
+    ctx.select(games[(i + d + games.length) % games.length].id)
+  }
+
+  const primary = async (): Promise<void> => {
+    if (g.status === 'planned') return
+    if (t && !t.done) return ctx.go(t.kind === 'install' ? 'install' : 'update')
+    if (!s?.built) return ctx.go('install')
+    try {
+      await api.launch(g.id)
+    } catch (e) {
+      ctx.toast((e as Error).message)
+    }
+  }
+
+  const open = async (what: 'saves' | 'game'): Promise<void> => {
+    try {
+      await api.open(g.id, what)
+    } catch (e) {
+      ctx.toast((e as Error).message)
+    }
+  }
+
+  usePad((a) => {
+    if (a === 'l1') step(-1)
+    else if (a === 'r1') step(1)
+    else if (a === 'y' && g.status === 'available') ctx.go('settings')
+    else if (a === 'x' && s?.built) ctx.go('update')
+  })
+
+  const action =
+    g.status === 'planned' ? 'Coming to your galaxy soon' : t && !t.done ? 'Show progress' : s?.running ? 'Running' : s?.built ? 'Launch' : 'Install'
+  const p = s?.progress
+  const stateLine = p?.planet
+    ? `Last save · ${current.name}${p.slot ? ` · slot ${p.slot}` : ''}${p.playtime_s ? ` · ${playtime(p.playtime_s)}` : ''}`
+    : st.text
+
+  return (
+    <div className="screen library">
+      <div className="stage">
+        <section className="hero-info fade-up" key={'i' + g.id}>
+          <span className="kicker" style={{ color: g.accent }}>
+            {g.kicker}
+          </span>
+          <h1 className="title">{g.title}</h1>
+          <div className="row">
+            {g.chips.map((c) => (
+              <span className="chip" key={c}>
+                {c}
+              </span>
+            ))}
+          </div>
+          {g.status !== 'planned' && (
+            <div className="row" style={{ fontWeight: 500 }}>
+              <span className="dot" style={{ background: st.tone }} />
+              {stateLine}
+              {p?.planet && st.text !== 'Ready' && <span className="muted">· {st.text}</span>}
+            </div>
+          )}
+          <div className="row" style={{ marginTop: 4 }}>
+            <button
+              className="btn primary"
+              data-nav
+              data-autofocus
+              disabled={g.status === 'planned' || !!s?.running}
+              onClick={() => void primary()}
+            >
+              {g.status !== 'planned' && <Icon name="play" size={16} />}
+              {action}
+            </button>
+            {g.status === 'available' && (
+              <>
+                <button className="btn icon" data-nav aria-label="Memory card folder" title="Memory card folder" onClick={() => void open('saves')} disabled={!s?.dir && !g.saves?.startsWith('data:')}>
+                  <Icon name="saves" />
+                </button>
+                <button className="btn icon" data-nav aria-label="Game folder" title="Game folder" onClick={() => void open('game')} disabled={!s?.dir}>
+                  <Icon name="folder" />
+                </button>
+                <button className="btn icon" data-nav aria-label="Settings" title="Settings" onClick={() => ctx.go('settings')}>
+                  <Icon name="sliders" />
+                </button>
+              </>
+            )}
+          </div>
+
+          {g.status === 'available' && s?.built && (
+            <div className="panel transmissions">
+              <span className="label" style={{ color: 'var(--cyan)' }}>
+                Transmissions
+              </span>
+              {!u && <div className="item muted">Checking for updates...</div>}
+              {u && !u.available && <div className="item muted">{u.error ?? `Up to date${u.head ? ` · ${u.head}` : ''}`}</div>}
+              {u?.commits.slice(0, 3).map((c) => (
+                <div className="item" key={c.hash}>
+                  <span className="h">{c.hash}</span>
+                  <span>{c.subject}</span>
+                </div>
+              ))}
+              {u && u.commits.length === 0 && u.rebuildDue.length > 0 && (
+                <div className="item">
+                  <span className="h">SETUP</span>
+                  <span>A rebuild is due: {u.rebuildDue[0]}</span>
+                </div>
+              )}
+              {u?.available && (
+                <div>
+                  <button className="btn small" data-nav onClick={() => ctx.go('update')}>
+                    {u.commits.length > 3 ? `See all ${u.commits.length} changes and update` : 'Update'}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+          {g.status === 'planned' && (
+            <div className="panel transmissions">
+              <span className="label" style={{ color: 'var(--cyan)' }}>
+                Roadmap
+              </span>
+              <div className="item muted">This game joins the library when its port starts.</div>
+            </div>
+          )}
+        </section>
+
+        <div className="hero-side">
+          <div className="hero-label fade-up" key={'l' + shown.id}>
+            {g.status === 'planned' ? 'UNCHARTED · Unknown system' : `${shown.name.toUpperCase()} · ${shown.system}`}
+          </div>
+          <div className="hero-planet">
+            <div className="glow" key={'g' + shown.id} style={{ background: g.status === 'planned' ? '#3EC0F0' : shown.colors[4] }} />
+            <div className="orbit" />
+            <div className="sat" />
+            <div className="pl-enter" key={shown.id}>
+              {g.status === 'planned' ? <MysteryPlanet size={360} spin={70} /> : <Planet look={shown} size={360} spin={70} />}
+            </div>
+          </div>
+          {reached.length > 0 && (
+            <div className="reached">
+              <span className="label">
+                {pct}% complete · {reached.length} / {g.planets.length} planets{preview && preview !== current.id ? ' · preview' : ''}
+              </span>
+              <div className="planets">
+                {reached.map((pl) => (
+                  <button
+                    key={pl.id}
+                    data-nav
+                    aria-label={pl.name}
+                    title={pl.name}
+                    className={(pl.id === shown.id ? 'on ' : '') + (pl.id === current.id ? 'last' : '')}
+                    onClick={() => setPreview(pl.id)}
+                  >
+                    <Planet look={pl} size={30} spin={30} />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <nav className="route" aria-label="Games">
+        <svg className="path" width="100%" height="150" viewBox="0 0 1280 150" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M60 100 C 340 10, 900 10, 1220 100" fill="none" stroke="#29D3C9" strokeOpacity="0.45" strokeWidth="2" strokeDasharray="2 8" />
+        </svg>
+        {games.map((x, i) => {
+          const xs = stateOf(x, statuses[x.id], updates[x.id], tasks[x.id])
+          const edge = i === 0 || i === games.length - 1
+          return (
+            <button
+              key={x.id}
+              data-nav
+              className={'node' + (x.id === g.id ? ' on' : '') + (x.status === 'planned' ? ' planned' : '')}
+              style={{ marginTop: edge ? 40 : 4 }}
+              aria-pressed={x.id === g.id}
+              onClick={() => ctx.select(x.id)}
+            >
+              <span className="ring">
+                {x.status === 'planned' ? (
+                  <MysteryPlanet size={48} spin={x.id === g.id ? 24 : 0} mark={0.7} />
+                ) : (
+                  <Planet look={planetFor(x, statuses[x.id])} size={48} spin={x.id === g.id ? 24 : 0} />
+                )}
+              </span>
+              <span className="name">{x.title}</span>
+              <span className="st" style={{ color: xs.tone }}>
+                {xs.text}
+              </span>
+            </button>
+          )
+        })}
+      </nav>
+
+      <Footer
+        hints={[
+          { key: 'A', text: action === 'Install' ? 'Install' : 'Launch' },
+          { key: 'Y', text: 'Settings' },
+          { key: 'X', text: 'Update' },
+          { key: 'L1 / R1', text: 'Set course' }
+        ]}
+        note="Your own disc image is required · no game data is included"
+      />
+    </div>
+  )
+}

@@ -1,0 +1,43 @@
+{
+  "id": "rac2",
+  "order": 2,
+  "title": "Going Commando",
+  "fullTitle": "Ratchet & Clank: Going Commando",
+  "kicker": "Sector 2 · rac2-native",
+  "accent": "#B9A6FF",
+  "status": "available",
+  "project": "rac2-native",
+  "repo": "https://github.com/RAC-Native/rac2-native-game.git",
+  "branch": "main",
+  "disc": { "boot": ["SCUS_972.68"], "serial": "SCUS-97268", "region": "NTSC-U", "versions": ["1.01"] },
+  "setup": { "posix": ["bash", "setup.sh"], "win32": ["cmd.exe", "/d", "/c", "setup.cmd"] },
+  "setupArgs": ["--iso", "{iso}", "--no-play"],
+  "updateArgs": ["--update"],
+  "check": { "posix": ["python3", "tools/setup.py", "--check"], "win32": [".toolchain/msys64/clang64/bin/python.exe", "tools/setup.py", "--check"] },
+  "exe": { "posix": "build/rac2-native", "win32": "build/rac2-native.exe" },
+  "runArgs": ["{iso}"],
+  "isoFile": "assets/iso-path.txt",
+  "saves": "saves/mc0",
+  "chips": ["NTSC-U · SCUS-97268 v1.01", "GS replica + MRP", "Vulkan"],
+  "settings": [
+    { "key": "scale", "label": "Internal resolution", "page": "Graphics", "values": ["1x", "2x", "3x", "4x"], "first": 1, "default": 0, "help": "Draws the game at this multiple of the PS2 picture. 2x suits the Steam Deck screen." },
+    { "key": "aa", "label": "Anti-aliasing", "page": "Graphics", "values": ["Off", "FXAA"], "default": 0, "help": "Smooths the edges of the picture." },
+    { "key": "vsync", "label": "V-Sync", "page": "Graphics", "values": ["Off", "On"], "default": 1, "help": "Each frame waits for the display, so motion stays even." },
+    { "key": "fps_cap", "label": "Frame cap", "page": "Graphics", "values": ["30", "60", "120", "144", "240", "Unlimited"], "default": 5, "help": "With V-Sync on, only 30 applies. The game itself runs at 60." },
+    { "key": "screen", "label": "Screen", "page": "Graphics", "values": ["Auto", "4:3"], "default": 0, "help": "Auto fills the window. 4:3 shows the original picture with bars at the sides." },
+    { "key": "hud", "label": "HUD", "page": "Graphics", "values": ["4:3", "16:9", "21:9", "Fit Screen"], "default": 0, "help": "Moves the corners of the top bar to the edges of a box of this shape." },
+    { "key": "fullscreen", "label": "Full screen", "page": "Graphics", "values": ["Off", "On"], "default": 0, "help": "Starts the game full screen. F11 switches while playing." },
+    { "key": "vibration", "label": "Vibration", "page": "Controls", "values": ["Off", "On"], "default": 1, "help": "Rumble when you fire or get hit." }
+  ],
+  "coverPlanet": "yeedil",
+  "planets": [
+    { "id": "oozla", "name": "Oozla", "system": "Bogon", "colors": ["#2F5E4E", "#4E8A6A", "#3E6E4A", "#1E3E30", "#7FE0B0"], "layers": { "band": 0.6, "land": 0.5, "cloud": 0.4 } },
+    { "id": "maktar", "name": "Maktar", "system": "Bogon", "colors": ["#4E2A6E", "#B04A98", "#6A3A8A", "#2A1640", "#FF8AE0"], "layers": { "band": 0.5, "city": 0.9 } },
+    { "id": "endako", "name": "Endako", "system": "Bogon", "colors": ["#245470", "#3A7898", "#2E6A88", "#163A50", "#7FE7FF"], "layers": { "land": 0.6, "city": 1, "cloud": 0.2 } },
+    { "id": "barlow", "name": "Barlow", "system": "Bogon", "colors": ["#C49A5C", "#E0BE80", "#B08448", "#86602C", "#FFE2A0"], "layers": { "band": 0.5, "canyon": 0.85 } },
+    { "id": "notak", "name": "Notak", "system": "Bogon", "colors": ["#1F86A6", "#2AA0C0", "#E6D6A0", "#A08A50", "#A0F0FF"], "layers": { "land": 0.55, "cloud": 0.5 } },
+    { "id": "siberius", "name": "Siberius", "system": "Bogon", "colors": ["#B8D2E6", "#E6F2FF", "#9EBCD4", "#7FA2C2", "#E0F4FF"], "layers": { "band": 0.6, "canyon": 0.5, "ice": 1 } },
+    { "id": "tabora", "name": "Tabora", "system": "Bogon", "colors": ["#7E4426", "#A05A30", "#5E3018", "#3E1E0C", "#FFB070", "#7FE6FF"], "layers": { "band": 0.4, "canyon": 0.8, "hot": 0.85 } },
+    { "id": "yeedil", "name": "Yeedil", "system": "Bogon", "colors": ["#2E2440", "#4A3256", "#3A2A4A", "#1A1226", "#C07AFF", "#FF5A3A"], "layers": { "band": 0.6, "city": 0.55, "cloud": 0.25, "hot": 0.75 } }
+  ]
+}

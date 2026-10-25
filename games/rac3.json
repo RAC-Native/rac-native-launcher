@@ -1,0 +1,14 @@
+{
+  "id": "rac3",
+  "order": 3,
+  "title": "Up Your Arsenal",
+  "fullTitle": "Ratchet & Clank: Up Your Arsenal",
+  "kicker": "Sector 3",
+  "accent": "#C8F27A",
+  "status": "planned",
+  "chips": ["Planned"],
+  "coverPlanet": "florana",
+  "planets": [
+    { "id": "florana", "name": "Florana", "system": "Solana", "colors": ["#2E7A3A", "#1E5A2A", "#5BAA3A", "#2E5A1E", "#C8F27A"], "layers": { "band": 0.4, "land": 1, "cloud": 0.5 } }
+  ]
+}

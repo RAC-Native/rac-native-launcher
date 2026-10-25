@@ -1,0 +1,14 @@
+{
+  "id": "deadlocked",
+  "order": 4,
+  "title": "Deadlocked",
+  "fullTitle": "Ratchet: Deadlocked",
+  "kicker": "Sector 4",
+  "accent": "#FF8A7A",
+  "status": "planned",
+  "chips": ["Planned"],
+  "coverPlanet": "dreadzone",
+  "planets": [
+    { "id": "dreadzone", "name": "Dreadzone", "system": "Gamma", "colors": ["#4A1616", "#7A2424", "#5A1C1C", "#2A0A0A", "#FF6A5A", "#FF3B3B"], "layers": { "band": 0.6, "city": 0.5, "hot": 0.6 } }
+  ]
+}

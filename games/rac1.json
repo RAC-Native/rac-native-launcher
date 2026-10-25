@@ -1,0 +1,29 @@
+{
+  "id": "rac1",
+  "order": 1,
+  "title": "Ratchet & Clank",
+  "fullTitle": "Ratchet & Clank",
+  "kicker": "Sector 1 · rac1-native",
+  "accent": "#FFC27A",
+  "status": "available",
+  "project": "rac1-native",
+  "repo": "https://github.com/daino-selvatico/rac1-native-game.git",
+  "branch": "main",
+  "disc": { "boot": ["SCUS_971.99", "SCES_509.16"], "serial": "SCUS-97199 / SCES-50916", "region": "NTSC-U / PAL", "versions": [] },
+  "setup": { "posix": ["bash", "setup.sh"], "win32": ["cmd.exe", "/d", "/c", "setup.cmd"] },
+  "setupArgs": ["--iso", "{iso}", "--no-play"],
+  "updateArgs": ["--update"],
+  "check": { "posix": ["python3", "tools/setup.py", "--check"], "win32": [".toolchain/msys64/clang64/bin/python.exe", "tools/setup.py", "--check"] },
+  "exe": { "posix": "build/rac1-native", "win32": "build/rac1-native.exe" },
+  "runArgs": [],
+  "isoFile": "assets/iso/disc-path.txt",
+  "saves": "data:memcard",
+  "chips": ["NTSC-U · SCUS-97199", "PAL · SCES-50916", "Native renderer"],
+  "coverPlanet": "veldin",
+  "planets": [
+    { "id": "veldin", "name": "Veldin", "system": "Solana", "colors": ["#D9772E", "#E8994A", "#B4521F", "#7A3412", "#FFC27A"], "layers": { "band": 0.5, "land": 0.7, "canyon": 0.9, "cloud": 0.12 } },
+    { "id": "novalis", "name": "Novalis", "system": "Solana", "colors": ["#2E7FB8", "#3A90C8", "#5BA04A", "#2E6A2A", "#9FD8FF"], "layers": { "land": 1, "cloud": 0.55 } },
+    { "id": "kerwan", "name": "Kerwan", "system": "Solana", "colors": ["#34486A", "#4E6894", "#3E5478", "#22324E", "#8FB6FF"], "layers": { "band": 0.5, "city": 1, "cloud": 0.15 } },
+    { "id": "orxon", "name": "Orxon", "system": "Solana", "colors": ["#7C8A26", "#C2CC48", "#5C6A1A", "#3E4A10", "#D6F04A"], "layers": { "band": 0.7, "canyon": 0.4, "cloud": 0.45 } }
+  ]
+}
