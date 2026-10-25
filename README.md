@@ -38,6 +38,11 @@ Build on the system you are building for: electron-builder makes each system's p
 | Windows | `npm run dist:win`   | `Setup .exe` (NSIS)       |
 | Linux   | `npm run dist:linux` | `.AppImage`               |
 
+The CI (`.github/workflows/build.yml`) builds all three on every push and pull request; the packages are in the
+run's artifacts. To release, set `version` in `package.json`, then publish a GitHub release tagged `v<version>`
+(for example `v0.2.0`): the CI builds it and attaches the `.AppImage`, the `Setup .exe` and the two `.dmg`
+(Apple silicon and Intel) to the release.
+
 Notes:
 
 - **macOS:** the app is not signed. The first time, right-click it and choose *Open* (or run

@@ -1,0 +1,93 @@
+# Builds the launcher for Linux, Windows and macOS on every push and pull request
+# (the packages are kept as the run's artifacts), and attaches them to a GitHub
+# release when one is published.
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'release' }}
+
+jobs:
+  build:
+    name: Build (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux
+            os: ubuntu-latest
+            script: dist:linux
+            files: dist/*.AppImage
+          - name: windows
+            os: windows-latest
+            script: dist:win
+            files: dist/*.exe
+          - name: macos
+            os: macos-latest
+            # one .dmg for Apple silicon, one for Intel Macs
+            script: dist:mac
+            args: --arm64 --x64
+            files: dist/*.dmg
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run typecheck
+
+      # electron-builder publishes nothing itself: the release job attaches the files.
+      # The app is not signed, so it must not look for a signing identity either.
+      - run: npm run ${{ matrix.script }} -- ${{ matrix.args }} --publish never
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
+
+  release:
+    name: Attach to the release
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+
+      # the release tag must match package.json, or the files would carry another version
+      - name: Check the version
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          tag="${GITHUB_REF_NAME#v}"
+          if [ "$version" != "$tag" ]; then
+            echo "::error::The release tag ($GITHUB_REF_NAME) does not match package.json ($version)"
+            exit 1
+          fi
+
+      - uses: actions/download-artifact@v5
+        with:
+          path: packages
+          merge-multiple: true
+
+      - name: Upload the packages
+        run: gh release upload "$GITHUB_REF_NAME" packages/* --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
