@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="bg" cx="0.5" cy="0.42" r="0.8">
+      <stop offset="0" stop-color="#1D3270"/>
+      <stop offset="0.6" stop-color="#0A1028"/>
+      <stop offset="1" stop-color="#050814"/>
+    </radialGradient>
+    <radialGradient id="fur" cx="0.42" cy="0.3" r="0.9">
+      <stop offset="0" stop-color="#FFD58A"/>
+      <stop offset="0.55" stop-color="#E9A548"/>
+      <stop offset="1" stop-color="#B86E22"/>
+    </radialGradient>
+    <linearGradient id="earIn" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FCE6BF"/>
+      <stop offset="1" stop-color="#E8B67A"/>
+    </linearGradient>
+    <radialGradient id="iris" cx="0.4" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#9DF07A"/>
+      <stop offset="1" stop-color="#2E9A3A"/>
+    </radialGradient>
+    <radialGradient id="halo"><stop offset="0" stop-color="#FF8A1F" stop-opacity="0.22"/><stop offset="1" stop-color="#FF8A1F" stop-opacity="0"/></radialGradient>
+    <clipPath id="sq"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
+    <!-- the silhouette: the ears (fur tufts on their outer edges) and the head -->
+    <path id="earL" d="M150 268 Q230 370 252 392 L238 404 Q290 450 318 488 L350 590 L455 440 Q300 330 150 268 Z"/>
+    <path id="earR" d="M874 268 Q794 370 772 392 L786 404 Q734 450 706 488 L674 590 L569 440 Q724 330 874 268 Z"/>
+    <ellipse id="head" cx="512" cy="600" rx="178" ry="168"/>
+    <clipPath id="earLc"><use href="#earL"/></clipPath>
+    <clipPath id="earRc"><use href="#earR"/></clipPath>
+    <clipPath id="headc"><use href="#head"/></clipPath>
+  </defs>
+  <g clip-path="url(#sq)">
+    <rect x="100" y="100" width="824" height="824" fill="url(#bg)"/>
+    <g fill="#EAF0FF">
+      <circle cx="220" cy="210" r="4" opacity="0.7"/><circle cx="350" cy="160" r="3" opacity="0.5"/>
+      <circle cx="830" cy="790" r="4" opacity="0.6"/><circle cx="200" cy="820" r="3" opacity="0.5"/>
+      <circle cx="640" cy="180" r="3" opacity="0.6"/><circle cx="870" cy="560" r="3" opacity="0.5"/>
+      <circle cx="160" cy="560" r="2.5" opacity="0.5"/><circle cx="700" cy="880" r="3" opacity="0.4"/>
+    </g>
+    <circle cx="512" cy="560" r="400" fill="url(#halo)"/>
+    <g transform="translate(512 560) scale(0.86) translate(-512 -560)">
+    <!-- the outline under the fill -->
+    <g fill="#2A1406" stroke="#2A1406" stroke-width="22" stroke-linejoin="round">
+      <use href="#earL"/><use href="#earR"/><use href="#head"/>
+    </g>
+    <!-- the ears: fur, the inside, two stripes each -->
+    <g fill="url(#fur)"><use href="#earL"/><use href="#earR"/></g>
+    <g clip-path="url(#earLc)">
+      <path d="M215 318 Q330 380 420 455 L345 540 Q280 420 215 318 Z" fill="url(#earIn)"/>
+      <path d="M170 345 L300 300 L312 318 L190 372 Z M240 440 L370 378 L382 398 L262 468 Z" fill="#8A4B18"/>
+    </g>
+    <g clip-path="url(#earRc)">
+      <path d="M809 318 Q694 380 604 455 L679 540 Q744 420 809 318 Z" fill="url(#earIn)"/>
+      <path d="M854 345 L724 300 L712 318 L834 372 Z M784 440 L654 378 L642 398 L762 468 Z" fill="#8A4B18"/>
+    </g>
+    <!-- the head: fur, the stripes on the forehead, the muzzle -->
+    <use href="#head" fill="url(#fur)"/>
+    <g clip-path="url(#headc)">
+      <path d="M512 430 L532 430 L522 520 L502 520 Z M470 434 L488 432 L466 505 L450 500 Z M554 432 L572 434 L574 500 L558 505 Z" fill="#8A4B18"/>
+      <ellipse cx="512" cy="722" rx="100" ry="62" fill="#FBE3B8"/>
+      <path d="M496 676 Q512 669 528 676 Q520 694 512 696 Q504 694 496 676Z" fill="#3A1E0A"/>
+    </g>
+    <!-- the eyes: white, a green iris looking ahead, the brow cutting in toward the middle -->
+    <g>
+      <path d="M392 600 Q400 556 452 566 L486 590 Q484 642 436 644 Q396 642 392 600Z" fill="#fff"/>
+      <circle cx="452" cy="606" r="25" fill="url(#iris)"/>
+      <circle cx="456" cy="608" r="12" fill="#10200F"/>
+      <circle cx="446" cy="598" r="6" fill="#fff"/>
+      <path d="M378 572 Q420 538 500 590 L492 560 Q430 520 370 556Z" fill="#2A1406"/>
+      <path d="M632 600 Q624 556 572 566 L538 590 Q540 642 588 644 Q628 642 632 600Z" fill="#fff"/>
+      <circle cx="572" cy="606" r="25" fill="url(#iris)"/>
+      <circle cx="568" cy="608" r="12" fill="#10200F"/>
+      <circle cx="562" cy="598" r="6" fill="#fff"/>
+      <path d="M646 572 Q604 538 524 590 L532 560 Q594 520 654 556Z" fill="#2A1406"/>
+    </g>
+    </g>
+  </g>
+  <rect x="100.5" y="100.5" width="823" height="823" rx="185" fill="none" stroke="#29D3C9" stroke-opacity="0.25" stroke-width="2"/>
+</svg>

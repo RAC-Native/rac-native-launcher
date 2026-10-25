@@ -85,6 +85,7 @@ export function Library({ ctx }: { ctx: Ctx }): React.JSX.Element {
               className="btn primary"
               data-nav
               data-autofocus
+              data-sound={action === 'Launch' ? 'launch' : undefined}
               disabled={g.status === 'planned' || !!s?.running}
               onClick={() => void primary()}
             >

@@ -31,6 +31,7 @@ function createWindow(): void {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
       sandbox: true,
+      autoplayPolicy: 'no-user-gesture-required', // (the sounds answer the controller too, which is no gesture)
       nodeIntegration: false
     }
   })

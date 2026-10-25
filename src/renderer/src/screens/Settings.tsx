@@ -95,6 +95,7 @@ export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
                   className="setting"
                   data-nav
                   data-nav-lr
+                  data-sound="tick"
                   data-autofocus={i === 0 ? '' : undefined}
                   onFocus={() => setFocused(d.key)}
                   onClick={() => change(d, v === d.values.length - 1 ? -v : 1)}

@@ -1,6 +1,7 @@
 // Controller and keyboard navigation: the D-pad / left stick / arrow keys move the focus between [data-nav] elements
 // by where they are on screen; A / Enter presses the focused one; the other buttons are actions for the screen.
 import { useEffect, useRef } from 'react'
+import { sfx } from './sound'
 
 export type PadAction = 'back' | 'y' | 'x' | 'l1' | 'r1' | 'start' | 'left' | 'right'
 type Dir = 'up' | 'down' | 'left' | 'right'
@@ -49,6 +50,7 @@ export function moveFocus(dir: Dir): boolean {
     }
   }
   if (!best) return false
+  sfx('move')
   best.focus()
   best.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   return true
@@ -63,9 +65,16 @@ export function usePad(onAction: (a: PadAction) => void): void {
   ref.current = onAction
 
   useEffect(() => {
+    // the actions' sounds: back, the shoulder buttons (another game, another page), a setting's value
+    const act = (a: PadAction): void => {
+      if (a === 'back') sfx('back')
+      else if (a === 'l1' || a === 'r1') sfx('course')
+      else if (a === 'left' || a === 'right') sfx('tick')
+      ref.current(a)
+    }
     const lr = (): boolean => !!(document.activeElement as HTMLElement | null)?.hasAttribute('data-nav-lr')
     const dir = (d: Dir): void => {
-      if ((d === 'left' || d === 'right') && lr()) ref.current(d)
+      if ((d === 'left' || d === 'right') && lr()) act(d)
       else moveFocus(d)
     }
     const onKey = (e: KeyboardEvent): void => {
@@ -74,14 +83,14 @@ export function usePad(onAction: (a: PadAction) => void): void {
         ArrowDown: () => dir('down'),
         ArrowLeft: () => dir('left'),
         ArrowRight: () => dir('right'),
-        Escape: () => ref.current('back'),
-        Backspace: () => ref.current('back'),
-        PageUp: () => ref.current('l1'),
-        PageDown: () => ref.current('r1'),
-        q: () => ref.current('l1'),
-        e: () => ref.current('r1'),
-        y: () => ref.current('y'),
-        x: () => ref.current('x')
+        Escape: () => act('back'),
+        Backspace: () => act('back'),
+        PageUp: () => act('l1'),
+        PageDown: () => act('r1'),
+        q: () => act('l1'),
+        e: () => act('r1'),
+        y: () => act('y'),
+        x: () => act('x')
       }
       const tag = (e.target as HTMLElement | null)?.tagName
       if (tag === 'INPUT' || tag === 'TEXTAREA') return
@@ -100,7 +109,7 @@ export function usePad(onAction: (a: PadAction) => void): void {
     const seen = new Set<number>()
     let focused = document.hasFocus()
     let raf = 0
-    const fire = (key: string, down: boolean, now: number, act: () => void, repeat = false): void => {
+    const fire = (key: string, down: boolean, now: number, run: () => void, repeat = false): void => {
       const since = held.get(key)
       if (!down) {
         held.delete(key)
@@ -108,10 +117,10 @@ export function usePad(onAction: (a: PadAction) => void): void {
       }
       if (since === undefined) {
         held.set(key, now)
-        act()
+        run()
       } else if (since !== Infinity && repeat && now - since > 380) {
         held.set(key, now - 380 + 110) // repeats every 110 ms after 380 ms
-        act()
+        run()
       }
     }
     const poll = (now: number): void => {
@@ -145,12 +154,12 @@ export function usePad(onAction: (a: PadAction) => void): void {
         fire(p + 'left', b(14) || ax < -0.6, now, () => dir('left'), true)
         fire(p + 'right', b(15) || ax > 0.6, now, () => dir('right'), true)
         fire(p + 'a', b(0), now, () => (document.activeElement as HTMLElement | null)?.click())
-        fire(p + 'b', b(1), now, () => ref.current('back'))
-        fire(p + 'x', b(2), now, () => ref.current('x'))
-        fire(p + 'y', b(3), now, () => ref.current('y'))
-        fire(p + 'l1', b(4), now, () => ref.current('l1'))
-        fire(p + 'r1', b(5), now, () => ref.current('r1'))
-        fire(p + 'start', b(9), now, () => ref.current('start'))
+        fire(p + 'b', b(1), now, () => act('back'))
+        fire(p + 'x', b(2), now, () => act('x'))
+        fire(p + 'y', b(3), now, () => act('y'))
+        fire(p + 'l1', b(4), now, () => act('l1'))
+        fire(p + 'r1', b(5), now, () => act('r1'))
+        fire(p + 'start', b(9), now, () => act('start'))
       }
       raf = requestAnimationFrame(poll)
     }

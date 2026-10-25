@@ -6,6 +6,7 @@ import { Install } from './screens/Install'
 import { Settings } from './screens/Settings'
 import { Update } from './screens/Update'
 import { Stars } from './components/Stars'
+import { ambience, setSoundsOn, sfx, soundsOn } from './sound'
 
 const LOG_MAX = 4000
 
@@ -18,9 +19,24 @@ export function App(): React.JSX.Element {
   const [screen, setScreen] = useState<Screen>('library')
   const [toastText, setToastText] = useState<string | null>(null)
   const toastTimer = useRef<number>(0)
+  const [sounds, setSounds] = useState(soundsOn())
+
+  // the ambience of space, from the start
+  useEffect(() => ambience(soundsOn() && !document.hidden), [])
+
+  // a pressed button's sound: its data-sound, else a confirmation
+  useEffect(() => {
+    const onClick = (e: MouseEvent): void => {
+      const b = (e.target as HTMLElement | null)?.closest('button')
+      if (b && !b.disabled) sfx((b.dataset.sound as Parameters<typeof sfx>[0]) || 'select')
+    }
+    document.addEventListener('click', onClick, true)
+    return () => document.removeEventListener('click', onClick, true)
+  }, [])
 
   const toast = useCallback((text: string) => {
     setToastText(text)
+    sfx('error')
     window.clearTimeout(toastTimer.current)
     toastTimer.current = window.setTimeout(() => setToastText(null), 5000)
   }, [])
@@ -76,7 +92,10 @@ export function App(): React.JSX.Element {
             next.log = [...base.log, `[${e.n}/${e.total}] ${e.message}`].slice(-LOG_MAX)
           }
           if (e.type === 'percent') next.percent = e.value
-          if (e.type === 'done') next.done = { ok: e.ok, message: e.message }
+          if (e.type === 'done') {
+            next.done = { ok: e.ok, message: e.message }
+            sfx(e.ok ? 'done' : 'error')
+          }
           return { ...old, [e.gameId]: next }
         })
       }),
@@ -116,6 +135,18 @@ export function App(): React.JSX.Element {
         <span className="right mono muted" style={{ fontSize: 13 }}>
           {statuses[selected]?.dir ?? ''}
         </span>
+        <button
+          className="sound-toggle"
+          data-sound="tick"
+          aria-label={sounds ? 'Turn the sounds off' : 'Turn the sounds on'}
+          title={sounds ? 'Sounds on' : 'Sounds off'}
+          onClick={() => setSounds(setSoundsOn(!soundsOn()))}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 9v6h4l5 4V5L8 9z" />
+            {sounds ? <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /> : <path d="M17 9l5 6M22 9l-5 6" />}
+          </svg>
+        </button>
       </header>
       {screen === 'library' && <Library ctx={ctx} />}
       {screen === 'install' && <Install ctx={ctx} />}

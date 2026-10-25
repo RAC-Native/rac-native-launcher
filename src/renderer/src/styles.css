@@ -216,3 +216,6 @@ button:disabled { cursor: default; opacity: 0.45; }
 .node[data-nav]:focus { outline: none; }
 .node:focus:not(.on) .ring { border-color: rgba(255, 138, 31, 0.55); }
 .node:focus .name { color: #fff; }
+
+.sound-toggle { width: 34px; height: 34px; margin-left: 4px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; }
+.sound-toggle:hover { color: var(--text); border-color: var(--line-2); }
