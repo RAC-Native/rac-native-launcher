@@ -1,4 +1,5 @@
 // Types shared by the main process, the preload and the interface.
+import type { Lang } from './i18n'
 
 /** A planet's look: colours and how strong each surface layer is (0..1). */
 export interface PlanetLook {
@@ -58,6 +59,10 @@ export interface GameManifest {
   settings?: SettingDef[]
   planets: PlanetLook[]
   coverPlanet: string
+  /** the space a fresh install needs, in GB (the sources, the translated code, the build) */
+  diskGB?: number
+  /** the manifest's own texts in other languages: English text -> translation */
+  l10n?: Partial<Record<Lang, Record<string, string>>>
 }
 
 /** What the game writes in its data folder when it saves (progress.json). Every field is optional. */
@@ -118,7 +123,108 @@ export type TaskEvent =
 
 export type GameEvent =
   | TaskEvent
-  | { gameId: string; type: 'running'; running: boolean; code?: number | null }
+  | { gameId: string; type: 'running'; running: boolean; code?: number | null; crash?: CrashInfo }
+
+/** A game that closed with an error: its exit code or signal and the last lines it printed. */
+export interface CrashInfo {
+  code: number | null
+  signal: string | null
+  /** the last lines it printed (the whole run is in its log file) */
+  tail: string[]
+}
+
+/** The launcher's own preferences (userData/launcher.json). */
+export interface Prefs {
+  lang: Lang
+  /** start full screen (on by default on the Steam Deck and in Big Picture) */
+  fullscreen: boolean
+  /** what the launcher does while a game runs */
+  onLaunch: 'minimize' | 'keep' | 'quit'
+  /** the button pictures: the controller's own, or one family always */
+  glyphs: 'auto' | 'xbox' | 'playstation' | 'nintendo' | 'deck'
+  /** Nintendo controllers confirm with A (the right button), as on a Switch */
+  nintendoConfirmRight: boolean
+  vibration: boolean
+  sounds: boolean
+  /** 0..100 */
+  sfxVolume: number
+  ambienceVolume: number
+  /** the interface's size: 0 follows the window, else a percentage (90..150) */
+  uiScale: number
+  /** look for a new launcher version at start */
+  checkLauncherUpdates: boolean
+  /** memory card copies kept per game */
+  backupsKept: number
+}
+
+export interface EnvInfo {
+  version: string
+  platform: string
+  packaged: boolean
+  steamDeck: boolean
+  bigPicture: boolean
+  /** the system's languages, best first */
+  locales: string[]
+}
+
+export interface Backup {
+  id: string
+  /** ISO date */
+  date: string
+  reason: 'update' | 'install' | 'manual' | 'restore'
+  files: number
+  bytes: number
+}
+
+export interface DirEntry {
+  name: string
+  path: string
+  dir: boolean
+  size?: number
+}
+
+export interface DirListing {
+  path: string
+  parent?: string
+  entries: DirEntry[]
+  error?: string
+}
+
+export interface Place {
+  name: string
+  path: string
+  kind: 'home' | 'downloads' | 'documents' | 'desktop' | 'drive'
+}
+
+export interface DiskSpace {
+  /** the folder the space was measured on (the target's first existing parent) */
+  path: string
+  freeGB: number
+  neededGB: number
+}
+
+export interface SteamResult {
+  ok: boolean
+  /** Steam was running: the change waits for it to close (or was not made) */
+  steamRunning?: boolean
+  /** the launcher runs inside Steam (Game Mode): closing Steam would close it too */
+  inside?: boolean
+  users?: number
+  message: string
+}
+
+export interface LauncherUpdate {
+  current: string
+  latest?: string
+  available: boolean
+  /** the release page */
+  url?: string
+  /** this build can download and install it by itself (Windows, AppImage) */
+  canInstall: boolean
+  downloaded?: boolean
+  progress?: number
+  error?: string
+}
 
 export interface LauncherApi {
   platform: string
@@ -139,4 +245,34 @@ export interface LauncherApi {
   open(id: string, what: 'game' | 'saves' | 'settings'): Promise<string>
   quit(): Promise<void>
   onEvent(cb: (e: GameEvent) => void): () => void
+
+  env(): Promise<EnvInfo>
+  prefs(): Promise<Prefs>
+  setPrefs(p: Partial<Prefs>): Promise<Prefs>
+  toggleFullscreen(): Promise<boolean>
+  /** a dropped file's path */
+  pathOf(file: File): string
+
+  backups(id: string): Promise<Backup[]>
+  backup(id: string): Promise<Backup | null>
+  restore(id: string, backupId: string): Promise<void>
+
+  /** id null: the launcher itself. 'ask' stops when Steam is open; 'close' closes it first; 'anyway' writes while it runs */
+  addToSteam(id: string | null, mode: 'ask' | 'close' | 'anyway'): Promise<SteamResult>
+
+  listDir(path: string | null, kind: 'iso' | 'folder'): Promise<DirListing>
+  places(): Promise<Place[]>
+  diskSpace(id: string, dir: string): Promise<DiskSpace>
+
+  systemInfo(id?: string): Promise<string>
+  copyText(text: string): Promise<void>
+  openLog(id: string): Promise<void>
+  /** opens a new GitHub issue on the game's repository, filled with the crash's details (in the browser) */
+  report(id: string, crash: CrashInfo): Promise<void>
+
+  checkLauncherUpdate(): Promise<LauncherUpdate>
+  installLauncherUpdate(): Promise<void>
+  onLauncherUpdate(cb: (u: LauncherUpdate) => void): () => void
+  /** the preferences changed in the main process (full screen entered from the system) */
+  onPrefs(cb: (p: Prefs) => void): () => void
 }

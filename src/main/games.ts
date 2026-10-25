@@ -7,6 +7,9 @@ import { join, resolve } from 'node:path'
 import type { DiscInfo, GameEvent, GameManifest, GameProgress, GameStatus, PlatformCmd, UpdateInfo } from '@shared/types'
 import { bootName, readSystemCnf } from './iso'
 import { dataDir, defaultInstallDir } from './paths'
+import * as backups from './backups'
+import { RunLog } from './diag'
+import { tr } from './lang'
 import * as store from './store'
 
 const WIN = process.platform === 'win32'
@@ -35,7 +38,7 @@ export function loadManifests(): GameManifest[] {
 
 export function manifest(id: string): GameManifest {
   const m = manifests.find((g) => g.id === id)
-  if (!m) throw new Error(`Unknown game: ${id}`)
+  if (!m) throw new Error(tr('err.unknownGame', { id }))
   return m
 }
 
@@ -98,17 +101,17 @@ export async function checkDisc(path: string): Promise<DiscInfo> {
   try {
     cnf = await readSystemCnf(path)
   } catch (e) {
-    return { path, supported: false, message: `The file could not be read (${(e as Error).message}).` }
+    return { path, supported: false, message: tr('disc.unreadable', { error: (e as Error).message }) }
   }
   if (!cnf) {
-    return { path, supported: false, message: 'This is not a plain PS2 disc image. Use an .iso dump (not .chd, .cso or .bin/.cue).' }
+    return { path, supported: false, message: tr('disc.notIso') }
   }
   const boot = bootName(cnf)
   const version = cnf.VER
   const g = manifests.find((m) => m.disc?.boot.includes(boot))
-  if (!g || !g.disc) return { path, boot, version, supported: false, message: `This disc (${boot || 'unknown'}) is not one of the supported games.` }
+  if (!g || !g.disc) return { path, boot, version, supported: false, message: tr('disc.unknown', { boot: boot || '?' }) }
   if (g.disc.versions.length && !g.disc.versions.includes(version ?? '')) {
-    return { path, boot, version, gameId: g.id, supported: false, message: `${g.fullTitle}, version ${version ?? '?'}: the supported one is v${g.disc.versions.join(', v')}.` }
+    return { path, boot, version, gameId: g.id, supported: false, message: tr('disc.version', { game: g.fullTitle, version: version ?? '?', supported: 'v' + g.disc.versions.join(', v') }) }
   }
   return { path, boot, version, gameId: g.id, supported: true, message: `${g.fullTitle} (${boot}${version ? `, v${version}` : ''})` }
 }
@@ -116,7 +119,7 @@ export async function checkDisc(path: string): Promise<DiscInfo> {
 /** Uses an existing clone (for example one made by hand) as the game's folder. */
 export async function locate(id: string, dir: string): Promise<GameStatus> {
   const m = manifest(id)
-  if (!hasSources(m, dir)) throw new Error(`${dir} does not look like ${m.project ?? m.title}'s folder (no setup script).`)
+  if (!hasSources(m, dir)) throw new Error(tr('err.notFolder', { dir, game: m.project ?? m.title }))
   store.setGameDir(id, dir)
   return status(id)
 }
@@ -158,7 +161,7 @@ function runJob(id: string, kind: 'install' | 'update', argv: string[], cwd: str
     child.stdout?.on('data', feed)
     child.stderr?.on('data', feed)
     child.on('error', (e) => {
-      emit({ gameId: id, type: 'log', line: `Could not run ${argv[0]}: ${e.message}` })
+      emit({ gameId: id, type: 'log', line: tr('err.couldNotRun', { cmd: argv[0], error: e.message }) })
     })
     child.on('close', (code) => {
       if (tail.trim()) emit({ gameId: id, type: 'log', line: tail.replace(ANSI, '') })
@@ -169,32 +172,33 @@ function runJob(id: string, kind: 'install' | 'update', argv: string[], cwd: str
 }
 
 function busy(id: string): void {
-  if (tasks.has(id)) throw new Error('Something is already running for this game.')
+  if (tasks.has(id)) throw new Error(tr('err.busy'))
 }
 
 export async function install(id: string, iso: string, dirArg?: string): Promise<void> {
   busy(id)
   const m = manifest(id)
-  if (m.status !== 'available' || !m.setup || !m.repo) throw new Error(`${m.title} cannot be installed yet.`)
+  if (m.status !== 'available' || !m.setup || !m.repo) throw new Error(tr('err.notInstallable', { game: m.title }))
   const dir = resolve(dirArg ?? dirOf(id) ?? defaultDir(id))
   emit({ gameId: id, type: 'start', kind: 'install' })
   void (async () => {
+    await safeBackup(id, 'install')
     if (!hasSources(m, dir)) {
       if (existsSync(dir) && readdirSync(dir).length) {
-        emit({ gameId: id, type: 'done', ok: false, message: `${dir} is not empty and is not ${m.project}'s folder.` })
+        emit({ gameId: id, type: 'done', ok: false, message: tr('err.notEmpty', { dir, game: m.project ?? m.title }) })
         return
       }
-      emit({ gameId: id, type: 'step', n: 0, total: 4, message: 'Downloading the sources' })
+      emit({ gameId: id, type: 'step', n: 0, total: 4, message: tr('job.downloading') })
       const code = await runJob(id, 'install', ['git', 'clone', '--progress', '--branch', m.branch ?? 'main', m.repo!, dir], join(dir, '..'))
       if (code !== 0) {
-        emit({ gameId: id, type: 'done', ok: false, message: 'The download failed (is git installed, and are you online?).' })
+        emit({ gameId: id, type: 'done', ok: false, message: tr('job.downloadFailed') })
         return
       }
     }
     store.setGameDir(id, dir)
     const argv = [...cmdFor(m.setup!), ...fill(m.setupArgs ?? [], { iso, dir })]
     const code = await runJob(id, 'install', argv, dir)
-    emit({ gameId: id, type: 'done', ok: code === 0, message: code === 0 ? `${m.title} is ready.` : `The setup stopped (exit code ${code}). The log says why.` })
+    emit({ gameId: id, type: 'done', ok: code === 0, message: code === 0 ? tr('job.ready', { game: m.title }) : tr('job.setupStopped', { code }) })
   })()
 }
 
@@ -202,12 +206,13 @@ export async function update(id: string): Promise<void> {
   busy(id)
   const m = manifest(id)
   const dir = dirOf(id)
-  if (!dir || !m.setup) throw new Error(`${m.title} is not installed.`)
-  if (running.has(id)) throw new Error('Close the game first.')
+  if (!dir || !m.setup) throw new Error(tr('err.notInstalled', { game: m.title }))
+  if (running.has(id)) throw new Error(tr('err.closeFirst'))
   emit({ gameId: id, type: 'start', kind: 'update' })
   void (async () => {
+    await safeBackup(id, 'update')
     const code = await runJob(id, 'update', [...cmdFor(m.setup!), ...(m.updateArgs ?? ['--update'])], dir)
-    emit({ gameId: id, type: 'done', ok: code === 0, message: code === 0 ? 'Updated.' : `The update stopped (exit code ${code}). The previous version stays installed.` })
+    emit({ gameId: id, type: 'done', ok: code === 0, message: code === 0 ? tr('job.updated') : tr('job.updateStopped', { code }) })
   })()
 }
 
@@ -266,29 +271,61 @@ export async function checkUpdates(id: string): Promise<UpdateInfo> {
 
 // --- start the game ----------------------------------------------------------------------------
 
-export async function launch(id: string, onExit: () => void): Promise<void> {
+export function exePath(id: string): string | undefined {
+  const m = manifest(id)
+  const dir = dirOf(id)
+  return dir && m.exe ? join(dir, WIN ? m.exe.win32 : m.exe.posix) : undefined
+}
+
+/** The game's arguments ({iso} and {dir} filled in; an empty one means the disc image is missing). */
+export function runArgs(id: string, s: GameStatus): string[] {
+  return fill(manifest(id).runArgs ?? [], { iso: s.iso ?? '', dir: s.dir ?? '' })
+}
+
+/** `detach`: the game is its own process group, left running when the launcher quits right after. */
+export async function launch(id: string, onExit: () => void, detach = false): Promise<void> {
   const m = manifest(id)
   const s = await status(id)
-  if (!s.dir || !s.built || !m.exe) throw new Error(`${m.title} is not built yet.`)
+  if (!s.dir || !s.built || !m.exe) throw new Error(tr('err.notBuilt', { game: m.title }))
   if (running.has(id)) return
-  if (tasks.has(id)) throw new Error('Wait for the install or update to finish.')
-  const exe = join(s.dir, WIN ? m.exe.win32 : m.exe.posix)
-  const args = fill(m.runArgs ?? [], { iso: s.iso ?? '', dir: s.dir })
-  if (args.some((a) => a === '')) throw new Error('The disc image was not found. Run the install again with your disc image.')
-  const child = spawn(exe, args, { cwd: s.dir, stdio: 'ignore', windowsHide: false })
+  if (tasks.has(id)) throw new Error(tr('err.waitJob'))
+  const exe = exePath(id)!
+  const args = runArgs(id, s)
+  if (args.some((a) => a === '')) throw new Error(tr('err.noDisc'))
+  // the game's output goes to its log (userData/logs/<id>.log): what a crash report shows
+  const log = new RunLog(id)
+  const child = spawn(exe, args, { cwd: s.dir, stdio: ['ignore', log.fd, log.fd], windowsHide: false, detached: detach })
+  if (detach) child.unref()
   running.set(id, child)
   emit({ gameId: id, type: 'running', running: true })
+  let failed = false
   child.on('error', (e) => {
+    failed = true
+    log.note(`Could not start the game: ${e.message}\n`)
+    log.close()
     running.delete(id)
-    emit({ gameId: id, type: 'running', running: false })
-    emit({ gameId: id, type: 'log', line: `Could not start the game: ${e.message}` })
+    emit({ gameId: id, type: 'running', running: false, code: -1, crash: { code: -1, signal: null, tail: log.tail(80) } })
     onExit()
   })
-  child.on('exit', (code) => {
+  child.on('close', (code, signal) => {
+    if (failed) return
+    log.close()
     running.delete(id)
-    emit({ gameId: id, type: 'running', running: false, code })
+    // an exit code other than 0, or a signal (a crash), is reported; closing the game's window is code 0
+    const crashed = (code !== null && code !== 0) || (code === null && !!signal)
+    emit({ gameId: id, type: 'running', running: false, code, crash: crashed ? { code, signal, tail: log.tail(80) } : undefined })
     onExit()
   })
+}
+
+/** A copy of the memory card before an install or update rewrites the game's folder (never stops the job). */
+async function safeBackup(id: string, reason: 'install' | 'update'): Promise<void> {
+  try {
+    const b = await backups.make(id, savesDir(id), reason)
+    if (b) emit({ gameId: id, type: 'log', line: tr('job.backedUp', { files: b.files }) })
+  } catch (e) {
+    emit({ gameId: id, type: 'log', line: tr('job.backupFailed', { error: (e as Error).message }) })
+  }
 }
 
 export function savesDir(id: string): string | undefined {

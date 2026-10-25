@@ -19,7 +19,8 @@
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5.2.7",
     "@fontsource/inter": "^5.2.8",
-    "@fontsource/space-grotesk": "^5.2.10"
+    "@fontsource/space-grotesk": "^5.2.10",
+    "electron-updater": "^6.8.11"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
@@ -37,6 +38,7 @@
   "build": {
     "appId": "it.racnative.launcher",
     "productName": "RAC Native Launcher",
+    "publish": [{ "provider": "github", "owner": "RAC-Native", "repo": "rac-native-launcher" }],
     "directories": {
       "output": "dist",
       "buildResources": "build"

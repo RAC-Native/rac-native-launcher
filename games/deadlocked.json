@@ -7,6 +7,23 @@
   "accent": "#FF8A7A",
   "status": "planned",
   "chips": ["Planned"],
+  "l10n": {
+    "it": {
+      "Sector 4": "Settore 4",
+      "Planned": "In programma"
+    },
+    "fr": {
+      "Sector 4": "Secteur 4",
+      "Planned": "Prévu"
+    },
+    "es": {
+      "Planned": "Previsto"
+    },
+    "de": {
+      "Sector 4": "Sektor 4",
+      "Planned": "Geplant"
+    }
+  },
   "coverPlanet": "dreadzone",
   "planets": [
     { "id": "dreadzone", "name": "Dreadzone", "system": "Gamma", "colors": ["#4A1616", "#7A2424", "#5A1C1C", "#2A0A0A", "#FF6A5A", "#FF3B3B"], "layers": { "band": 0.6, "city": 0.5, "hot": 0.6 } }

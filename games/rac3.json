@@ -7,6 +7,23 @@
   "accent": "#C8F27A",
   "status": "planned",
   "chips": ["Planned"],
+  "l10n": {
+    "it": {
+      "Sector 3": "Settore 3",
+      "Planned": "In programma"
+    },
+    "fr": {
+      "Sector 3": "Secteur 3",
+      "Planned": "Prévu"
+    },
+    "es": {
+      "Planned": "Previsto"
+    },
+    "de": {
+      "Sector 3": "Sektor 3",
+      "Planned": "Geplant"
+    }
+  },
   "coverPlanet": "florana",
   "planets": [
     { "id": "florana", "name": "Florana", "system": "Solana", "colors": ["#2E7A3A", "#1E5A2A", "#5BAA3A", "#2E5A1E", "#C8F27A"], "layers": { "band": 0.4, "land": 1, "cloud": 0.5 } }

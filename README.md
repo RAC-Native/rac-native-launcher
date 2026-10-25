@@ -7,6 +7,35 @@ included).
 
 No game data is included or downloaded: every port is built on your computer from **your own copy** of the game.
 
+## What it does
+
+- **Install** a port from your disc image: choose the `.iso` (or drop it on the window), the launcher checks the disc,
+  the free space and shows the time left while the port builds.
+- **Update** a port, and **back up its memory card** first (before every install and update; the newest copies
+  are kept, 5 by default). *Settings → Backups* makes a copy by hand or restores one.
+- **Launch** it. If the game stops with an error, the launcher shows its last lines, opens the full log, copies the
+  system info, or opens a GitHub issue with all of it filled in (nothing is sent until you submit it).
+- **Add to Steam**: a game or the launcher itself, as a non-Steam shortcut with its own artwork (Big Picture and the
+  Steam Deck's Game Mode included). Steam rewrites its shortcuts when it closes, so the launcher offers to close it
+  first; `shortcuts.vdf` is copied once to `shortcuts.vdf.rac-native.bak` before the first change.
+- **Controllers**: the button pictures follow the controller in use (Xbox, PlayStation, Nintendo, Steam Deck) or the
+  keyboard; Start opens a quick menu, Select (or F11, Alt+Enter) switches full screen, holding B on the library
+  quits. Folders and disc images can be chosen with the controller (an on-screen file browser and keyboard).
+- **Launcher settings** (the gear, top right): language (Italiano, English, Français, Español, Deutsch), what happens
+  while a game runs (minimize, stay open, quit), full screen at start, button pictures, vibration, sound volumes,
+  interface size, backups kept, launcher updates.
+- **Launcher updates** from the GitHub releases: installed in place on Windows and with the AppImage; on macOS the
+  launcher opens the release page.
+
+Where it keeps things (`<userData>` is `~/Library/Application Support/RAC Native Launcher` on macOS,
+`%APPDATA%\RAC Native Launcher` on Windows, `~/.config/RAC Native Launcher` on Linux):
+
+| What                    | Where                                                                  |
+| ----------------------- | ---------------------------------------------------------------------- |
+| state and preferences   | `<userData>/launcher.json`                                             |
+| memory card backups     | `<userData>/backups/<game>/<date>-<reason>/`                           |
+| the games' output (log) | `<userData>/logs/<game>.log` (macOS: `~/Library/Logs/RAC Native Launcher`) |
+
 ## Run it from the sources
 
 You need:
@@ -67,6 +96,12 @@ Development switches (environment variables):
 | ------------------------------ | -------------------------------------------------------------------------- |
 | `LAUNCHER_USER_DATA=<dir>`     | keeps the launcher's own state (installed games) in `<dir>`                |
 | `LAUNCHER_DATA_ROOT=<dir>`     | reads the ports' settings and progress from `<dir>/<port>`                 |
-| `LAUNCHER_START=<screen>:<id>` | opens a screen first (`library`, `install`, `settings`, `update`)          |
+| `LAUNCHER_START=<screen>:<id>` | opens a screen first (`library`, `install`, `settings`, `update`, `prefs`) |
 | `LAUNCHER_SIZE=<w>x<h>`        | the window's size                                                          |
 | `LAUNCHER_SHOT=<file.png>`     | saves a picture of the window after `LAUNCHER_SHOT_DELAY` ms, then quits   |
+| `LAUNCHER_EVAL=<js>`           | with `LAUNCHER_SHOT`: runs this in the page first and prints its result    |
+| `LAUNCHER_STEAM_ROOT=<dir>`    | *Add to Steam* writes to this Steam folder instead (and never closes Steam) |
+
+A game's manifest can translate its own texts (kicker, chips, settings) with `"l10n": { "it": { "English text":
+"translation" } }`, and give the space its build needs with `"diskGB"`. The launcher's own texts are in
+`src/shared/i18n.ts`: every language must have every key (the typecheck fails otherwise).

@@ -1,28 +1,90 @@
-import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, screen, shell } from 'electron'
 import { join } from 'node:path'
 import { mkdir, writeFile } from 'node:fs/promises'
+import type { EnvInfo, Prefs } from '@shared/types'
 import * as games from './games'
+import * as backups from './backups'
+import * as steam from './steam'
+import * as artwork from './artwork'
+import * as files from './files'
+import * as diag from './diag'
+import * as updater from './updater'
 import { dataDir } from './paths'
 import { readSettings, writeSettings } from './settings'
-
-// Steam Deck / SteamOS game mode: full screen, sized for the 1280x800 screen.
-const STEAM_DECK = process.env.SteamDeck === '1' || process.env.SteamGamepadUI === '1'
+import { tr } from './lang'
+import * as store from './store'
 
 // development: LAUNCHER_USER_DATA keeps the launcher's state elsewhere; LAUNCHER_SHOT=<file.png> saves a picture of
 // the window a moment after it loads, then quits; LAUNCHER_START=<screen>:<game> opens that screen first
 if (process.env.LAUNCHER_USER_DATA) app.setPath('userData', process.env.LAUNCHER_USER_DATA)
 
 let win: BrowserWindow | null = null
+/** the window was full screen when a game started: it goes back to full screen when the game closes */
+let wasFullscreen = false
+/** the launcher itself is leaving or entering full screen (to step aside for a game): not the user's choice */
+let selfFullscreen = false
+
+/** Stops the controllers' motors (the renderer does it), at most a moment: an effect cut short by the process ending goes on for good. */
+async function stopRumble(): Promise<void> {
+  if (!win || win.isDestroyed()) return
+  await Promise.race([
+    win.webContents.executeJavaScript('window.__stopRumble ? window.__stopRumble() : null').catch(() => undefined),
+    new Promise((r) => setTimeout(r, 300))
+  ])
+}
+
+/** Opens the interface in a window, at a screen (#library:rac2) or a picture (#art:rac2:portrait). */
+function loadRenderer(w: BrowserWindow, hash: string): Promise<void> {
+  if (process.env.ELECTRON_RENDERER_URL) return w.loadURL(process.env.ELECTRON_RENDERER_URL + (hash ? `#${hash}` : ''))
+  return w.loadFile(join(__dirname, '../renderer/index.html'), { hash })
+}
+
+/** The saved place, if it is still on a screen (a monitor unplugged since). */
+function savedBounds(): Partial<Electron.Rectangle> & { width: number; height: number } {
+  const w = store.windowState()
+  const [ew, eh] = (process.env.LAUNCHER_SIZE ?? '').split('x').map(Number)
+  if (ew && eh) return { width: ew, height: eh }
+  if (!w) return { width: 1280, height: 800 }
+  if (w.x !== undefined && w.y !== undefined) {
+    const on = screen.getAllDisplays().some((d) => {
+      const a = d.workArea
+      return w.x! + 80 > a.x && w.x! < a.x + a.width - 80 && w.y! >= a.y - 10 && w.y! < a.y + a.height - 60
+    })
+    if (on) return { x: w.x, y: w.y, width: w.width, height: w.height }
+  }
+  return { width: w.width, height: w.height }
+}
+
+function rememberWindow(): void {
+  if (!win || process.env.LAUNCHER_SHOT) return
+  const fullscreen = win.isFullScreen()
+  const maximized = win.isMaximized()
+  const old = store.windowState()
+  // (full screen and maximized keep the normal size from before)
+  const b = fullscreen || maximized ? (old ?? win.getNormalBounds()) : win.getBounds()
+  store.setWindowState({ x: b.x, y: b.y, width: b.width, height: b.height, maximized, fullscreen })
+}
+
+/** The layout is made for 1280x800: a bigger window zooms everything in proportion, times the chosen scale. */
+function fit(): void {
+  if (!win) return
+  const [cw, ch] = win.getContentSize()
+  const auto = Math.min(2, Math.max(1, Math.min(cw / 1280, ch / 800)))
+  const scale = store.prefs().uiScale
+  // (a chosen scale is relative to the auto zoom; the window's minimum size keeps the layout from breaking)
+  win.webContents.setZoomFactor(scale ? Math.max(0.75, auto * (scale / 100)) : auto)
+}
 
 function createWindow(): void {
-  const [w, h] = (process.env.LAUNCHER_SIZE ?? '').split('x').map(Number)
+  const b = savedBounds()
+  const p = store.prefs()
+  const startFull = !process.env.LAUNCHER_SHOT && (p.fullscreen || store.windowState()?.fullscreen === true)
   win = new BrowserWindow({
-    width: w || 1280,
-    height: h || 800,
+    ...b,
     minWidth: 1024,
     minHeight: 640,
     // (only set when wanted: an explicit `fullscreen: false` disables the full screen button on macOS)
-    ...(STEAM_DECK ? { fullscreen: true } : {}),
+    ...(startFull ? { fullscreen: true } : {}),
     backgroundColor: '#050814',
     title: 'RAC Native Launcher',
     autoHideMenuBar: true,
@@ -35,6 +97,7 @@ function createWindow(): void {
       nodeIntegration: false
     }
   })
+  if (!startFull && store.windowState()?.maximized) win.maximize()
   // (a test capture never takes the focus: keys typed elsewhere must not reach the launcher)
   win.once('ready-to-show', () => (process.env.LAUNCHER_SHOT ? win?.showInactive() : win?.show()))
   // links open in the system browser, never inside the launcher
@@ -43,23 +106,28 @@ function createWindow(): void {
     return { action: 'deny' }
   })
   win.webContents.on('will-navigate', (e) => e.preventDefault())
-  // the layout is made for 1280x800: a bigger window (full screen) zooms everything in proportion
-  const fit = (): void => {
-    if (!win) return
-    const [cw, ch] = win.getContentSize()
-    win.webContents.setZoomFactor(Math.min(2, Math.max(1, Math.min(cw / 1280, ch / 800))))
-  }
   win.on('resize', fit)
   win.webContents.on('did-finish-load', fit)
-  const hash = process.env.LAUNCHER_START ?? ''
-  if (process.env.ELECTRON_RENDERER_URL) void win.loadURL(process.env.ELECTRON_RENDERER_URL + (hash ? `#${hash}` : ''))
-  else void win.loadFile(join(__dirname, '../renderer/index.html'), { hash })
+  let saveTimer: NodeJS.Timeout | undefined
+  const later = (): void => {
+    clearTimeout(saveTimer)
+    saveTimer = setTimeout(rememberWindow, 400)
+  }
+  for (const ev of ['resize', 'move', 'maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen'] as const) win.on(ev as 'resize', later)
+  win.on('close', rememberWindow)
+  // full screen entered or left by the system (the green button, the menu, ⌃⌘F) is the preference too
+  win.on('enter-full-screen', () => syncFullscreen(true))
+  win.on('leave-full-screen', () => syncFullscreen(false))
+  void loadRenderer(win, process.env.LAUNCHER_START ?? '')
   const shot = process.env.LAUNCHER_SHOT
   if (shot) {
     win.webContents.on('console-message', (e) => console.log('[renderer]', e.message))
     win.webContents.once('did-finish-load', () => {
       setTimeout(async () => {
         if (process.env.LAUNCHER_EVAL) console.log('[eval]', await win!.webContents.executeJavaScript(process.env.LAUNCHER_EVAL))
+        // (a window in the background may not have painted the last change yet)
+        win!.webContents.invalidate()
+        await new Promise((r) => setTimeout(r, 300))
         const img = await win!.webContents.capturePage()
         await writeFile(shot, img.toPNG())
         app.exit(0)
@@ -70,26 +138,71 @@ function createWindow(): void {
 
 function settingsProject(id: string): string {
   const m = games.manifest(id)
-  if (!m.project) throw new Error(`${m.title} has no settings yet.`)
+  if (!m.project) throw new Error(tr('err.noSettings', { game: m.title }))
   return m.project
+}
+
+/** Out of the way while a game runs (macOS cannot minimize a full screen window: it leaves full screen first). */
+function syncFullscreen(v: boolean): void {
+  if (selfFullscreen || process.env.LAUNCHER_SHOT) return
+  if (store.prefs().fullscreen === v) return
+  store.setPrefs({ fullscreen: v })
+  win?.webContents.send('prefs-changed', store.prefs())
+}
+
+function stepAside(): void {
+  if (!win) return
+  wasFullscreen = win.isFullScreen()
+  if (wasFullscreen && process.platform === 'darwin') {
+    selfFullscreen = true
+    win.once('leave-full-screen', () => {
+      selfFullscreen = false
+      win?.minimize()
+    })
+    win.setFullScreen(false)
+  } else win.minimize()
+}
+
+function comeBack(): void {
+  if (!win) return
+  if (win.isMinimized()) win.restore()
+  if (wasFullscreen && !win.isFullScreen()) {
+    selfFullscreen = true
+    win.once('enter-full-screen', () => (selfFullscreen = false))
+    win.setFullScreen(true)
+  }
+  wasFullscreen = false
+  win.focus()
+}
+
+function envInfo(): EnvInfo {
+  return {
+    version: app.getVersion(),
+    platform: process.platform,
+    packaged: app.isPackaged,
+    steamDeck: store.STEAM_DECK,
+    bigPicture: store.BIG_PICTURE,
+    locales: app.getPreferredSystemLanguages()
+  }
 }
 
 function registerIpc(): void {
   games.onEvent((e) => win?.webContents.send('game-event', e))
+  updater.onUpdate((u) => win?.webContents.send('launcher-update', u))
   ipcMain.handle('games', () => games.loadManifests())
   ipcMain.handle('status', (_e, id: string) => games.status(id))
   ipcMain.handle('defaultDir', (_e, id: string) => games.defaultDir(id))
   ipcMain.handle('checkDisc', (_e, path: string) => games.checkDisc(path))
   ipcMain.handle('pickIso', async () => {
     const r = await dialog.showOpenDialog(win!, {
-      title: 'Choose your disc image',
+      title: tr('dlg.pickIso'),
       properties: ['openFile'],
-      filters: [{ name: 'PS2 disc image', extensions: ['iso'] }, { name: 'All files', extensions: ['*'] }]
+      filters: [{ name: tr('dlg.isoFilter'), extensions: ['iso'] }, { name: tr('dlg.allFiles'), extensions: ['*'] }]
     })
     return r.canceled || !r.filePaths[0] ? null : games.checkDisc(r.filePaths[0])
   })
   ipcMain.handle('pickFolder', async () => {
-    const r = await dialog.showOpenDialog(win!, { title: 'Choose a folder', properties: ['openDirectory', 'createDirectory'] })
+    const r = await dialog.showOpenDialog(win!, { title: tr('dlg.pickFolder'), properties: ['openDirectory', 'createDirectory'] })
     return r.canceled ? null : (r.filePaths[0] ?? null)
   })
   ipcMain.handle('locate', (_e, id: string, dir: string) => games.locate(id, dir))
@@ -98,25 +211,87 @@ function registerIpc(): void {
   ipcMain.handle('cancel', (_e, id: string) => games.cancel(id))
   ipcMain.handle('checkUpdates', (_e, id: string) => games.checkUpdates(id))
   ipcMain.handle('launch', async (_e, id: string) => {
-    await games.launch(id, () => {
-      // back to the launcher when the game closes
-      if (win?.isMinimized()) win.restore()
-      win?.focus()
-    })
-    win?.minimize()
+    const mode = store.prefs().onLaunch
+    await games.launch(id, () => (mode === 'keep' ? win?.focus() : comeBack()), mode === 'quit')
+    if (mode === 'minimize') stepAside()
+    // (the game is its own process: it keeps running; a moment first, so a start that fails is still reported)
+    if (mode === 'quit') setTimeout(() => void stopRumble().then(() => app.exit(0)), 1500)
   })
   ipcMain.handle('readSettings', (_e, id: string) => readSettings(settingsProject(id)))
   ipcMain.handle('writeSettings', (_e, id: string, values: Record<string, string>) => writeSettings(settingsProject(id), values))
   ipcMain.handle('open', async (_e, id: string, what: 'game' | 'saves' | 'settings') => {
     const s = await games.status(id)
     const p = what === 'game' ? s.dir : what === 'saves' ? games.savesDir(id) : dataDir(settingsProject(id))
-    if (!p) throw new Error('That folder does not exist yet.')
+    if (!p) throw new Error(tr('err.noFolder'))
     await mkdir(p, { recursive: true })
     const err = await shell.openPath(p)
     if (err) throw new Error(err)
     return p
   })
   ipcMain.handle('quit', () => app.quit())
+
+  ipcMain.handle('env', () => envInfo())
+  ipcMain.handle('prefs', () => store.prefs())
+  ipcMain.handle('setPrefs', (_e, p: Partial<Prefs>) => {
+    const out = store.setPrefs(p)
+    if ('uiScale' in p) fit()
+    // (the preference and the window agree: choosing it goes to full screen or out of it now)
+    if ('fullscreen' in p && win && win.isFullScreen() !== !!p.fullscreen) win.setFullScreen(!!p.fullscreen)
+    return out
+  })
+  ipcMain.handle('toggleFullscreen', () => {
+    if (!win) return false
+    const v = !win.isFullScreen()
+    win.setFullScreen(v)
+    return v
+  })
+
+  ipcMain.handle('backups', (_e, id: string) => backups.list(id))
+  ipcMain.handle('backup', (_e, id: string) => backups.make(id, games.savesDir(id), 'manual'))
+  ipcMain.handle('restore', async (_e, id: string, backupId: string) => {
+    if ((await games.status(id)).running) throw new Error(tr('err.closeFirst'))
+    await backups.restore(id, games.savesDir(id), backupId)
+  })
+
+  ipcMain.handle('addToSteam', async (_e, id: string | null, mode: 'ask' | 'close' | 'anyway') => {
+    let sc: Omit<steam.Shortcut, 'art'>
+    if (id) {
+      const m = games.manifest(id)
+      const s = await games.status(id)
+      const exe = games.exePath(id)
+      if (!s.dir || !s.built || !exe) throw new Error(tr('err.notBuilt', { game: m.title }))
+      const args = games.runArgs(id, s)
+      if (args.some((a) => a === '')) throw new Error(tr('err.noDisc'))
+      sc = { name: m.fullTitle, exe, startDir: s.dir, args }
+    } else sc = { name: 'RAC Native Launcher', ...steam.launcherShortcut() }
+    const art: steam.Shortcut['art'] = {}
+    for (const k of Object.keys(artwork.ART_SIZE) as artwork.ArtKind[]) {
+      try {
+        art[k] = await artwork.render(loadRenderer, id ?? 'launcher', k)
+      } catch {
+        // (a picture that could not be drawn: Steam shows its own)
+      }
+    }
+    return steam.add({ ...sc, art }, mode)
+  })
+
+  ipcMain.handle('listDir', (_e, path: string | null, kind: 'iso' | 'folder') => files.listDir(path, kind))
+  ipcMain.handle('places', () => files.places())
+  ipcMain.handle('diskSpace', (_e, id: string, dir: string) => files.diskSpace(dir, games.manifest(id).diskGB ?? 8))
+
+  ipcMain.handle('systemInfo', async (_e, id?: string) => {
+    const m = id ? games.manifest(id) : undefined
+    return diag.systemInfo(m, id ? (await games.status(id)).dir : undefined)
+  })
+  ipcMain.handle('copyText', (_e, text: string) => clipboard.writeText(text))
+  ipcMain.handle('openLog', async (_e, id: string) => {
+    const err = await shell.openPath(diag.logFile(id))
+    if (err) throw new Error(err)
+  })
+  ipcMain.handle('report', async (_e, id: string, crash) => diag.report(games.manifest(id), (await games.status(id)).dir, crash))
+
+  ipcMain.handle('checkLauncherUpdate', () => updater.check())
+  ipcMain.handle('installLauncherUpdate', () => updater.install())
 }
 
 app.whenReady().then(() => {
@@ -133,14 +308,21 @@ app.on('window-all-closed', () => {
 })
 
 // an install or update in progress keeps running only while the launcher is open: ask before closing
+let rumbleStopped = false
 app.on('before-quit', (e) => {
-  if (!games.anyRunning() || !win) return
-  const choice = dialog.showMessageBoxSync(win, {
-    type: 'question',
-    buttons: ['Keep the launcher open', 'Quit anyway'],
-    defaultId: 0,
-    message: 'A game, an install or an update is still running.',
-    detail: 'Quitting stops an install or update; a running game keeps running.'
-  })
-  if (choice === 0) e.preventDefault()
+  if (games.anyRunning() && win) {
+    const choice = dialog.showMessageBoxSync(win, {
+      type: 'question',
+      buttons: [tr('dlg.keepOpen'), tr('dlg.quitAnyway')],
+      defaultId: 0,
+      message: tr('dlg.stillRunning'),
+      detail: tr('dlg.stillRunningDetail')
+    })
+    if (choice === 0) return e.preventDefault()
+  }
+  // the controllers' motors stopped first, then the quit again
+  if (rumbleStopped || !win || win.isDestroyed()) return
+  e.preventDefault()
+  rumbleStopped = true
+  void stopRumble().then(() => app.quit())
 })

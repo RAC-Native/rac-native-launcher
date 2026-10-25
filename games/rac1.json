@@ -18,7 +18,25 @@
   "runArgs": [],
   "isoFile": "assets/iso/disc-path.txt",
   "saves": "data:memcard",
+  "diskGB": 6,
   "chips": ["NTSC-U · SCUS-97199", "PAL · SCES-50916", "Native renderer"],
+  "l10n": {
+    "it": {
+      "Sector 1 · rac1-native": "Settore 1 · rac1-native",
+      "Native renderer": "Renderer nativo"
+    },
+    "fr": {
+      "Sector 1 · rac1-native": "Secteur 1 · rac1-native",
+      "Native renderer": "Rendu natif"
+    },
+    "es": {
+      "Native renderer": "Renderizador nativo"
+    },
+    "de": {
+      "Sector 1 · rac1-native": "Sektor 1 · rac1-native",
+      "Native renderer": "Nativer Renderer"
+    }
+  },
   "coverPlanet": "veldin",
   "planets": [
     { "id": "veldin", "name": "Veldin", "system": "Solana", "colors": ["#D9772E", "#E8994A", "#B4521F", "#7A3412", "#FFC27A"], "layers": { "band": 0.5, "land": 0.7, "canyon": 0.9, "cloud": 0.12 } },

@@ -25,11 +25,17 @@ jobs:
           - name: linux
             os: ubuntu-latest
             script: dist:linux
-            files: dist/*.AppImage
+            # latest-linux.yml / latest.yml: what the installed launchers read to update themselves
+            files: |
+              dist/*.AppImage
+              dist/latest-linux.yml
           - name: windows
             os: windows-latest
             script: dist:win
-            files: dist/*.exe
+            files: |
+              dist/*.exe
+              dist/*.exe.blockmap
+              dist/latest.yml
           - name: macos
             os: macos-latest
             # one .dmg for Apple silicon, one for Intel Macs

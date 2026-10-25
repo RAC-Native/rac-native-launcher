@@ -1,5 +1,5 @@
-import { contextBridge, ipcRenderer } from 'electron'
-import type { GameEvent, LauncherApi } from '@shared/types'
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
+import type { GameEvent, LauncherApi, LauncherUpdate, Prefs } from '@shared/types'
 
 const api: LauncherApi = {
   platform: process.platform,
@@ -23,6 +23,40 @@ const api: LauncherApi = {
     const fn = (_e: unknown, ev: GameEvent): void => cb(ev)
     ipcRenderer.on('game-event', fn)
     return () => ipcRenderer.removeListener('game-event', fn)
+  },
+
+  env: () => ipcRenderer.invoke('env'),
+  prefs: () => ipcRenderer.invoke('prefs'),
+  setPrefs: (p) => ipcRenderer.invoke('setPrefs', p),
+  toggleFullscreen: () => ipcRenderer.invoke('toggleFullscreen'),
+  pathOf: (file) => webUtils.getPathForFile(file),
+
+  backups: (id) => ipcRenderer.invoke('backups', id),
+  backup: (id) => ipcRenderer.invoke('backup', id),
+  restore: (id, backupId) => ipcRenderer.invoke('restore', id, backupId),
+
+  addToSteam: (id, mode) => ipcRenderer.invoke('addToSteam', id, mode),
+
+  listDir: (path, kind) => ipcRenderer.invoke('listDir', path, kind),
+  places: () => ipcRenderer.invoke('places'),
+  diskSpace: (id, dir) => ipcRenderer.invoke('diskSpace', id, dir),
+
+  systemInfo: (id) => ipcRenderer.invoke('systemInfo', id),
+  copyText: (text) => ipcRenderer.invoke('copyText', text),
+  openLog: (id) => ipcRenderer.invoke('openLog', id),
+  report: (id, crash) => ipcRenderer.invoke('report', id, crash),
+
+  checkLauncherUpdate: () => ipcRenderer.invoke('checkLauncherUpdate'),
+  installLauncherUpdate: () => ipcRenderer.invoke('installLauncherUpdate'),
+  onPrefs: (cb) => {
+    const fn = (_e: unknown, p: Prefs): void => cb(p)
+    ipcRenderer.on('prefs-changed', fn)
+    return () => ipcRenderer.removeListener('prefs-changed', fn)
+  },
+  onLauncherUpdate: (cb) => {
+    const fn = (_e: unknown, u: LauncherUpdate): void => cb(u)
+    ipcRenderer.on('launcher-update', fn)
+    return () => ipcRenderer.removeListener('launcher-update', fn)
   }
 }
 

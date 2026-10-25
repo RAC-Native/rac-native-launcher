@@ -1,11 +1,25 @@
-// The launcher's own state (userData/launcher.json): where each game was installed or located.
+// The launcher's own state (userData/launcher.json): where each game was installed or located, the preferences, the
+// window's place.
 import { app } from 'electron'
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync, renameSync } from 'node:fs'
 import { join, dirname } from 'node:path'
+import type { Prefs } from '@shared/types'
+import { pickLang } from '@shared/i18n'
+
+export interface WindowState {
+  x?: number
+  y?: number
+  width: number
+  height: number
+  maximized: boolean
+  fullscreen: boolean
+}
 
 interface StoreData {
   games: Record<string, { dir?: string }>
   lastGame?: string
+  prefs?: Partial<Prefs>
+  window?: WindowState
 }
 
 let cache: StoreData | null = null
@@ -28,7 +42,9 @@ export function load(): StoreData {
 export function save(): void {
   const f = file()
   mkdirSync(dirname(f), { recursive: true })
-  writeFileSync(f, JSON.stringify(load(), null, 2))
+  // (a new file then a rename: a crash while writing never leaves half a file)
+  writeFileSync(f + '.tmp', JSON.stringify(load(), null, 2))
+  renameSync(f + '.tmp', f)
 }
 
 export function gameDir(id: string): string | undefined {
@@ -38,5 +54,46 @@ export function gameDir(id: string): string | undefined {
 export function setGameDir(id: string, dir: string): void {
   const d = load()
   d.games[id] = { ...d.games[id], dir }
+  save()
+}
+
+// Steam Deck / SteamOS game mode, Big Picture
+export const STEAM_DECK = process.env.SteamDeck === '1'
+export const BIG_PICTURE = process.env.SteamGamepadUI === '1' || process.env.SteamTenfoot === '1'
+
+export function defaults(): Prefs {
+  return {
+    lang: pickLang(app.getPreferredSystemLanguages()),
+    fullscreen: STEAM_DECK || BIG_PICTURE,
+    onLaunch: 'minimize',
+    glyphs: 'auto',
+    nintendoConfirmRight: true,
+    vibration: true,
+    sounds: true,
+    sfxVolume: 80,
+    ambienceVolume: 60,
+    uiScale: 0,
+    checkLauncherUpdates: true,
+    backupsKept: 10
+  }
+}
+
+export function prefs(): Prefs {
+  return { ...defaults(), ...load().prefs }
+}
+
+export function setPrefs(p: Partial<Prefs>): Prefs {
+  const d = load()
+  d.prefs = { ...d.prefs, ...p }
+  save()
+  return prefs()
+}
+
+export function windowState(): WindowState | undefined {
+  return load().window
+}
+
+export function setWindowState(w: WindowState): void {
+  load().window = w
   save()
 }

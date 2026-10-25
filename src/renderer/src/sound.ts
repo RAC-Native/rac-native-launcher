@@ -1,12 +1,15 @@
 // The launcher's sounds, made on the fly with Web Audio (no sound files): a spaceship's console. Short electronic
 // bleeps (FM tones, filtered square and saw waves) through a small echo, over a quiet ambience of space: a low engine
-// hum, a slow breathing noise, now and then a far sonar ping. Off with the speaker button in the top bar (remembered on
-// this computer); the ambience fades out while the window is hidden (a game running).
+// hum, a slow breathing noise, now and then a far sonar ping. On / off and the two volumes are the launcher's
+// preferences (the speaker button in the top bar, the launcher's settings); the ambience fades out while the window is
+// hidden (a game running).
 
 export type Sfx = 'move' | 'select' | 'back' | 'tick' | 'course' | 'launch' | 'done' | 'error'
 
-const KEY = 'sounds'
-let on = read()
+let on = true
+// the two volumes (0..1), from the launcher's preferences
+let fxVol = 0.8
+let ambVol = 0.6
 
 interface Bus {
   c: AudioContext
@@ -15,28 +18,17 @@ interface Bus {
 }
 let bus: Bus | null = null
 
-function read(): boolean {
-  try {
-    return localStorage.getItem(KEY) !== 'off'
-  } catch {
-    return true
-  }
-}
-
 export function soundsOn(): boolean {
   return on
 }
 
-/** Turns the sounds on or off (the ambience with them); returns the new state. */
-export function setSoundsOn(v: boolean): boolean {
-  on = v
-  try {
-    localStorage.setItem(KEY, v ? 'on' : 'off')
-  } catch {
-    // (kept for this run only)
-  }
-  ambience(v && !document.hidden)
-  return v
+/** The preferences' sound settings: on / off and the volumes (0..100). */
+export function applySound(p: { sounds: boolean; sfxVolume: number; ambienceVolume: number }): void {
+  on = p.sounds
+  fxVol = Math.max(0, Math.min(1, p.sfxVolume / 100))
+  ambVol = Math.max(0, Math.min(1, p.ambienceVolume / 100))
+  if (bus) bus.fx.gain.setTargetAtTime(FX_LEVEL * fxVol, bus.c.currentTime, 0.05)
+  ambience(on && !document.hidden)
 }
 
 function audio(): Bus | null {
@@ -58,7 +50,7 @@ function audio(): Bus | null {
       wet.gain.value = 0.35
       dark.connect(wet).connect(out)
       const fx = c.createGain()
-      fx.gain.value = 0.55
+      fx.gain.value = FX_LEVEL * fxVol
       fx.connect(out)
       fx.connect(delay)
       const amb = c.createGain()
@@ -203,6 +195,7 @@ export function sfx(s: Sfx): void {
 
 let ambNodes: AudioScheduledSourceNode[] = []
 const AMB_LEVEL = 0.22
+const FX_LEVEL = 0.55
 
 function startAmbience(a: Bus): void {
   const { c, amb } = a
@@ -264,6 +257,7 @@ function startAmbience(a: Bus): void {
 
 /** Fades the ambience in or out (started the first time it is wanted). */
 export function ambience(want: boolean): void {
+  if (want && ambVol === 0) want = false
   if (!want && !bus) return
   const a = audio()
   if (!a) return
@@ -271,7 +265,7 @@ export function ambience(want: boolean): void {
   const t = a.c.currentTime
   a.amb.gain.cancelScheduledValues(t)
   a.amb.gain.setValueAtTime(a.amb.gain.value, t)
-  a.amb.gain.linearRampToValueAtTime(want ? AMB_LEVEL : 0, t + (want ? 2.5 : 0.6))
+  a.amb.gain.linearRampToValueAtTime(want ? AMB_LEVEL * ambVol : 0, t + (want ? 2.5 : 0.6))
 }
 
 document.addEventListener('visibilitychange', () => ambience(on && !document.hidden))

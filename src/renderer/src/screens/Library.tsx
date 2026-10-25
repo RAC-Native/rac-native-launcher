@@ -3,14 +3,18 @@ import { MysteryPlanet, Planet } from '../components/Planet'
 import { Footer, Icon } from '../components/Footer'
 import { focusFirst, usePad } from '../nav'
 import { api, planetFor, playtime, reachedPlanets, stateOf, type Ctx } from '../state'
+import { rumble } from '../input'
+import { gt, useT } from '../prefs'
+import { addToSteam } from '../steam'
 
 export function Library({ ctx }: { ctx: Ctx }): React.JSX.Element {
+  const t = useT()
   const { games, statuses, updates, tasks, selected } = ctx
   const g = games.find((x) => x.id === selected) ?? games[0]
   const s = statuses[g.id]
   const u = updates[g.id]
-  const t = tasks[g.id]
-  const st = stateOf(g, s, u, t)
+  const task = tasks[g.id]
+  const st = stateOf(t, g, s, u, task)
   const current = planetFor(g, s)
   const reached = reachedPlanets(g, s)
   const [preview, setPreview] = useState<string | null>(null)
@@ -27,9 +31,10 @@ export function Library({ ctx }: { ctx: Ctx }): React.JSX.Element {
 
   const primary = async (): Promise<void> => {
     if (g.status === 'planned') return
-    if (t && !t.done) return ctx.go(t.kind === 'install' ? 'install' : 'update')
+    if (task && !task.done) return ctx.go(task.kind === 'install' ? 'install' : 'update')
     if (!s?.built) return ctx.go('install')
     try {
+      rumble('launch')
       await api.launch(g.id)
     } catch (e) {
       ctx.toast((e as Error).message)
@@ -44,18 +49,21 @@ export function Library({ ctx }: { ctx: Ctx }): React.JSX.Element {
     }
   }
 
-  usePad((a) => {
-    if (a === 'l1') step(-1)
-    else if (a === 'r1') step(1)
-    else if (a === 'y' && g.status === 'available') ctx.go('settings')
-    else if (a === 'x' && s?.built) ctx.go('update')
-  })
+  usePad(
+    (a) => {
+      if (a === 'l1') step(-1)
+      else if (a === 'r1') step(1)
+      else if (a === 'y' && g.status === 'available') ctx.go('settings')
+      else if (a === 'x' && s?.built) ctx.go('update')
+    },
+    { holdQuits: true }
+  )
 
   const action =
-    g.status === 'planned' ? 'Coming to your galaxy soon' : t && !t.done ? 'Show progress' : s?.running ? 'Running' : s?.built ? 'Launch' : 'Install'
+    g.status === 'planned' ? t('st.planned') : task && !task.done ? t('lib.showProgress') : s?.running ? t('st.running') : s?.built ? t('lib.launch') : t('lib.install')
   const p = s?.progress
   const stateLine = p?.planet
-    ? `Last played · ${p.planet_name ?? current.name}${p.slot ? ` · slot ${p.slot}` : ''}${p.playtime_s ? ` · ${playtime(p.playtime_s)}` : ''}`
+    ? `${t('lib.lastPlayed')} · ${p.planet_name ?? current.name}${p.slot ? ` · ${t('lib.slot', { n: p.slot })}` : ''}${p.playtime_s ? ` · ${playtime(p.playtime_s)}` : ''}`
     : st.text
 
   return (
@@ -63,13 +71,13 @@ export function Library({ ctx }: { ctx: Ctx }): React.JSX.Element {
       <div className="stage">
         <section className="hero-info fade-up" key={'i' + g.id}>
           <span className="kicker" style={{ color: g.accent }}>
-            {g.kicker}
+            {gt(g, g.kicker)}
           </span>
           <h1 className="title">{g.title}</h1>
           <div className="row">
             {g.chips.map((c) => (
               <span className="chip" key={c}>
-                {c}
+                {gt(g, c)}
               </span>
             ))}
           </div>
@@ -77,7 +85,7 @@ export function Library({ ctx }: { ctx: Ctx }): React.JSX.Element {
             <div className="row" style={{ fontWeight: 500 }}>
               <span className="dot" style={{ background: st.tone }} />
               {stateLine}
-              {p?.planet && st.text !== 'Ready' && <span className="muted">· {st.text}</span>}
+              {p?.planet && st.text !== t('st.ready') && <span className="muted">· {st.text}</span>}
             </div>
           )}
           <div className="row" style={{ marginTop: 4 }}>
@@ -85,7 +93,7 @@ export function Library({ ctx }: { ctx: Ctx }): React.JSX.Element {
               className="btn primary"
               data-nav
               data-autofocus
-              data-sound={action === 'Launch' ? 'launch' : undefined}
+              data-sound={s?.built && !s.running && !(task && !task.done) ? 'launch' : undefined}
               disabled={g.status === 'planned' || !!s?.running}
               onClick={() => void primary()}
             >
@@ -94,14 +102,17 @@ export function Library({ ctx }: { ctx: Ctx }): React.JSX.Element {
             </button>
             {g.status === 'available' && (
               <>
-                <button className="btn icon" data-nav aria-label="Memory card folder" title="Memory card folder" onClick={() => void open('saves')} disabled={!s?.dir && !g.saves?.startsWith('data:')}>
+                <button className="btn icon" data-nav aria-label={t('lib.saves')} title={t('lib.saves')} onClick={() => void open('saves')} disabled={!s?.dir && !g.saves?.startsWith('data:')}>
                   <Icon name="saves" />
                 </button>
-                <button className="btn icon" data-nav aria-label="Game folder" title="Game folder" onClick={() => void open('game')} disabled={!s?.dir}>
+                <button className="btn icon" data-nav aria-label={t('lib.gameFolder')} title={t('lib.gameFolder')} onClick={() => void open('game')} disabled={!s?.dir}>
                   <Icon name="folder" />
                 </button>
-                <button className="btn icon" data-nav aria-label="Settings" title="Settings" onClick={() => ctx.go('settings')}>
+                <button className="btn icon" data-nav aria-label={t('lib.settings')} title={t('lib.settings')} onClick={() => ctx.go('settings')}>
                   <Icon name="sliders" />
+                </button>
+                <button className="btn icon" data-nav aria-label={t('steam.add')} title={t('steam.add')} onClick={() => void addToSteam(ctx, g.id)} disabled={!s?.built}>
+                  <Icon name="steam" />
                 </button>
               </>
             )}
@@ -110,10 +121,10 @@ export function Library({ ctx }: { ctx: Ctx }): React.JSX.Element {
           {g.status === 'available' && s?.built && (
             <div className="panel transmissions">
               <span className="label" style={{ color: 'var(--cyan)' }}>
-                Transmissions
+                {t('lib.transmissions')}
               </span>
-              {!u && <div className="item muted">Checking for updates...</div>}
-              {u && !u.available && <div className="item muted">{u.error ?? `Up to date${u.head ? ` · ${u.head}` : ''}`}</div>}
+              {!u && <div className="item muted">{t('lib.checking')}</div>}
+              {u && !u.available && <div className="item muted">{u.error ? t('upd.unreachableRepo') : `${t('upd.upToDate')}${u.head ? ` · ${u.head}` : ''}`}</div>}
               {u?.commits.slice(0, 3).map((c) => (
                 <div className="item" key={c.hash}>
                   <span className="h">{c.hash}</span>
@@ -123,13 +134,13 @@ export function Library({ ctx }: { ctx: Ctx }): React.JSX.Element {
               {u && u.commits.length === 0 && u.rebuildDue.length > 0 && (
                 <div className="item">
                   <span className="h">SETUP</span>
-                  <span>A rebuild is due: {u.rebuildDue[0]}</span>
+                  <span>{t('lib.rebuildDue', { what: u.rebuildDue[0] })}</span>
                 </div>
               )}
               {u?.available && (
                 <div>
                   <button className="btn small" data-nav onClick={() => ctx.go('update')}>
-                    {u.commits.length > 3 ? `See all ${u.commits.length} changes and update` : 'Update'}
+                    {u.commits.length > 3 ? t('lib.seeAll', { n: u.commits.length }) : t('lib.update')}
                   </button>
                 </div>
               )}
@@ -138,16 +149,16 @@ export function Library({ ctx }: { ctx: Ctx }): React.JSX.Element {
           {g.status === 'planned' && (
             <div className="panel transmissions">
               <span className="label" style={{ color: 'var(--cyan)' }}>
-                Roadmap
+                {t('lib.roadmap')}
               </span>
-              <div className="item muted">This game joins the library when its port starts.</div>
+              <div className="item muted">{t('lib.roadmapText')}</div>
             </div>
           )}
         </section>
 
         <div className={'hero-side' + (reached.length > 0 || pct > 0 ? ' with-reached' : '')}>
           <div className="hero-label fade-up" key={'l' + shown.id}>
-            {g.status === 'planned' ? 'UNCHARTED · Unknown system' : `${shown.name.toUpperCase()} · ${shown.system}`}
+            {g.status === 'planned' ? t('lib.uncharted') : `${shown.name.toUpperCase()} · ${shown.system}`}
           </div>
           <div className="hero-planet">
             <div className="glow" key={'g' + shown.id} style={{ background: g.status === 'planned' ? '#3EC0F0' : shown.colors[4] }} />
@@ -160,7 +171,8 @@ export function Library({ ctx }: { ctx: Ctx }): React.JSX.Element {
           {(reached.length > 0 || pct > 0) && (
             <div className="reached">
               <span className="label">
-                {pct}% of the galaxy explored{preview && preview !== current.id ? ' · preview' : ''}
+                {t('lib.explored', { pct })}
+                {preview && preview !== current.id ? ` · ${t('lib.preview')}` : ''}
               </span>
               <div className="planets">
                 {reached.map((pl) => (
@@ -181,12 +193,12 @@ export function Library({ ctx }: { ctx: Ctx }): React.JSX.Element {
         </div>
       </div>
 
-      <nav className="route" aria-label="Games">
+      <nav className="route" aria-label={t('lib.games')}>
         <svg className="path" width="100%" height="150" viewBox="0 0 1280 150" preserveAspectRatio="none" aria-hidden="true">
           <path d="M60 100 C 340 10, 900 10, 1220 100" fill="none" stroke="#29D3C9" strokeOpacity="0.45" strokeWidth="2" strokeDasharray="2 8" />
         </svg>
         {games.map((x, i) => {
-          const xs = stateOf(x, statuses[x.id], updates[x.id], tasks[x.id])
+          const xs = stateOf(t, x, statuses[x.id], updates[x.id], tasks[x.id])
           const edge = i === 0 || i === games.length - 1
           return (
             <button
@@ -215,12 +227,12 @@ export function Library({ ctx }: { ctx: Ctx }): React.JSX.Element {
 
       <Footer
         hints={[
-          { key: 'A', text: action === 'Install' ? 'Install' : 'Launch' },
-          { key: 'Y', text: 'Settings' },
-          { key: 'X', text: 'Update' },
-          { key: 'L1 / R1', text: 'Set course' }
+          { act: 'confirm', text: s?.built ? t('lib.launch') : t('lib.install') },
+          { act: 'y', text: t('lib.settings') },
+          { act: 'x', text: t('lib.update') },
+          { act: 'shoulders', text: t('lib.setCourse') }
         ]}
-        note="Your own disc image is required · no game data is included"
+        note={t('lib.note')}
       />
     </div>
   )

@@ -1,23 +1,40 @@
+import { Glyph, type Act } from './Glyph'
+import { useHold } from '../nav'
+import { useT } from '../prefs'
+
 export interface Hint {
-  key: string
+  act: Act
   text: string
 }
 
+/** The buttons the screen answers to, with the pictures of the input in use; while B is held, the quit gauge. */
 export function Footer({ hints, note }: { hints: Hint[]; note?: string }): React.JSX.Element {
+  const hold = useHold()
+  const t = useT()
   return (
     <footer className="footer">
       {hints.map((h) => (
-        <span className="hint" key={h.key + h.text}>
-          <span className="key">{h.key}</span>
+        <span className="hint" key={h.act + h.text}>
+          <Glyph act={h.act} />
           {h.text}
         </span>
       ))}
+      <span className="hint">
+        <Glyph act="start" />
+        {t('hint.menu')}
+      </span>
       {note && <span className="note">{note}</span>}
+      {hold > 0 && (
+        <span className="hold" role="status">
+          <span className="hold-bar" style={{ width: `${hold * 100}%` }} />
+          <span className="hold-text">{t('hint.holdQuit')}</span>
+        </span>
+      )}
     </footer>
   )
 }
 
-export function Icon({ name, size = 22 }: { name: 'saves' | 'folder' | 'sliders' | 'play' | 'back'; size?: number }): React.JSX.Element {
+export function Icon({ name, size = 22 }: { name: 'saves' | 'folder' | 'sliders' | 'play' | 'back' | 'steam' | 'gear' | 'expand' | 'power'; size?: number }): React.JSX.Element {
   const common = { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, 'aria-hidden': true }
   switch (name) {
     case 'saves':
@@ -49,6 +66,33 @@ export function Icon({ name, size = 22 }: { name: 'saves' | 'folder' | 'sliders'
       return (
         <svg {...common}>
           <path d="M15 18l-6-6 6-6" />
+        </svg>
+      )
+    case 'steam':
+      // (a generic "add to library" mark: a stack of cards and a plus)
+      return (
+        <svg {...common}>
+          <rect x="3" y="7" width="13" height="14" rx="2" />
+          <path d="M7 3h11a2 2 0 0 1 2 2v11M9.5 11v6M6.5 14h6" />
+        </svg>
+      )
+    case 'gear':
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+        </svg>
+      )
+    case 'expand':
+      return (
+        <svg {...common}>
+          <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+        </svg>
+      )
+    case 'power':
+      return (
+        <svg {...common}>
+          <path d="M12 3v9M6.4 6.4a8 8 0 1 0 11.2 0" />
         </svg>
       )
   }

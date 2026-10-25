@@ -1,21 +1,29 @@
 import { useEffect, useRef, useState } from 'react'
 import { Footer } from '../components/Footer'
 import { focusFirst, usePad } from '../nav'
-import { api, type Ctx } from '../state'
+import { api, duration, type Ctx } from '../state'
+import { useT } from '../prefs'
 
 export function Update({ ctx }: { ctx: Ctx }): React.JSX.Element {
+  const t = useT()
   const g = ctx.games.find((x) => x.id === ctx.selected)!
   const s = ctx.statuses[g.id]
   const u = ctx.updates[g.id]
-  const t = ctx.tasks[g.id]
-  const running = !!t && !t.done && t.kind === 'update'
+  const task = ctx.tasks[g.id]
+  const running = !!task && !task.done && task.kind === 'update'
   const [checking, setChecking] = useState(false)
+  const [now, setNow] = useState(Date.now())
   const logRef = useRef<HTMLPreElement>(null)
 
-  useEffect(() => focusFirst(), [running, !!t?.done])
+  useEffect(() => focusFirst(), [running, !!task?.done])
   useEffect(() => {
     if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight
-  }, [t?.log.length])
+  }, [task?.log.length])
+  useEffect(() => {
+    if (!running) return
+    const id = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(id)
+  }, [running])
 
   usePad((a) => {
     if (a === 'back') ctx.go('library')
@@ -41,21 +49,21 @@ export function Update({ ctx }: { ctx: Ctx }): React.JSX.Element {
       <header className="head">
         <div className="col" style={{ gap: 2 }}>
           <span className="label" style={{ color: u?.available ? 'var(--warn)' : g.accent }}>
-            {u?.available ? 'Update available' : 'Update'}
+            {u?.available ? t('st.updateReady') : t('lib.update')}
           </span>
           <span className="t">{g.fullTitle}</span>
         </div>
         <span className="chip" style={{ marginLeft: 'auto', height: 32 }}>
-          {u?.head ?? 'no git'} {u?.commits.length ? `→ ${u.commits[0].hash} · ${u.commits.length} changes` : ''}
+          {u?.head ?? t('up.noGit')} {u?.commits.length ? `→ ${u.commits[0].hash} · ${t('up.changes', { n: u.commits.length })}` : ''}
         </span>
       </header>
 
       <div className="body">
-        <section className="col grow scroll" aria-label="Changes">
-          <span className="label">What changes</span>
-          {!u && <div className="msg muted">Checking...</div>}
+        <section className="col grow scroll" aria-label={t('up.whatChanges')}>
+          <span className="label">{t('up.whatChanges')}</span>
+          {!u && <div className="msg muted">{t('lib.checking')}</div>}
           {u?.error && <div className="msg bad">{u.error}</div>}
-          {u && !u.available && !u.error && <div className="msg good">Up to date.</div>}
+          {u && !u.available && !u.error && <div className="msg good">{t('upd.upToDate')}</div>}
           {u?.commits.map((c) => (
             <div className="change" key={c.hash}>
               <span className="h">{c.hash}</span>
@@ -73,48 +81,58 @@ export function Update({ ctx }: { ctx: Ctx }): React.JSX.Element {
         <aside className="col" style={{ width: 400, flexShrink: 0, gap: 16 }}>
           <div className="panel col" style={{ padding: 24, gap: 14, borderColor: running ? 'var(--accent)' : undefined }}>
             <span style={{ fontFamily: 'var(--display)', fontSize: 22, fontWeight: 500 }}>
-              {running ? (t?.step?.message ?? 'Updating') : t?.done && t.kind === 'update' ? t.done.message : 'Ready to update'}
+              {running ? (task?.step?.message ?? t('st.updating')) : task?.done && task.kind === 'update' ? task.done.message : t('up.ready')}
             </span>
             {running && (
-              <div className={'bar' + (t?.percent == null ? ' indeterminate' : '')}>
-                <div style={{ width: `${t?.percent ?? 0}%` }} />
+              <div className={'bar' + (task?.percent == null ? ' indeterminate' : '')}>
+                <div style={{ width: `${task?.percent ?? 0}%` }} />
               </div>
             )}
+            {running && task && (
+              <span className="faint mono" style={{ fontSize: 13 }}>
+                {t('inst.elapsed', { t: duration(t, now - task.started) })}
+              </span>
+            )}
             <span className="muted" style={{ fontSize: 14 }}>
-              Runs the game's own setup --update: downloads the changes, translates the code again if needed and rebuilds.
+              {t('up.how')}
             </span>
             <div className="row">
               {!running && (
                 <button className="btn primary" data-nav data-autofocus disabled={!s?.hasSources || s?.running} onClick={() => void start()}>
-                  Update now
+                  {t('up.now')}
                 </button>
               )}
               {running && (
                 <button className="btn" data-nav data-autofocus onClick={() => void api.cancel(g.id)}>
-                  Cancel
+                  {t('common.cancel')}
                 </button>
               )}
               <button className="btn" data-nav onClick={() => void recheck()} disabled={checking || running}>
-                {checking ? 'Checking...' : 'Check again'}
+                {checking ? t('lib.checking') : t('up.again')}
               </button>
             </div>
-            {s?.running && <span className="faint">Close the game to update it.</span>}
+            {s?.running && <span className="faint">{t('up.closeGame')}</span>}
           </div>
           <div className="panel" style={{ padding: '16px 20px', fontSize: 14, color: 'var(--muted)', lineHeight: 1.5 }}>
-            Your saves and settings are kept. If the build fails, the previous version stays installed.
+            {t('up.kept')}
           </div>
-          {t && t.kind === 'update' && (
+          {task && task.kind === 'update' && (
             <div className="log" style={{ minHeight: 160 }}>
               <div className="lh">
-                <span className="label">Log</span>
+                <span className="label">{t('inst.log')}</span>
               </div>
-              <pre ref={logRef}>{t.log.slice(-200).join('\n')}</pre>
+              <pre ref={logRef}>{task.log.slice(-200).join('\n')}</pre>
             </div>
           )}
         </aside>
       </div>
 
-      <Footer hints={[{ key: 'A', text: 'Select' }, { key: 'B', text: 'Back' }]} />
+      <Footer
+        hints={[
+          { act: 'confirm', text: t('hint.select') },
+          { act: 'back', text: t('hint.back') }
+        ]}
+      />
     </div>
   )
 }
