@@ -2,7 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { join } from 'node:path'
 import { mkdir, writeFile } from 'node:fs/promises'
 import * as games from './games'
-import { configDir } from './paths'
+import { dataDir } from './paths'
 import { readSettings, writeSettings } from './settings'
 
 // Steam Deck / SteamOS game mode: full screen, sized for the 1280x800 screen.
@@ -109,7 +109,7 @@ function registerIpc(): void {
   ipcMain.handle('writeSettings', (_e, id: string, values: Record<string, string>) => writeSettings(settingsProject(id), values))
   ipcMain.handle('open', async (_e, id: string, what: 'game' | 'saves' | 'settings') => {
     const s = await games.status(id)
-    const p = what === 'game' ? s.dir : what === 'saves' ? games.savesDir(id) : configDir(settingsProject(id))
+    const p = what === 'game' ? s.dir : what === 'saves' ? games.savesDir(id) : dataDir(settingsProject(id))
     if (!p) throw new Error('That folder does not exist yet.')
     await mkdir(p, { recursive: true })
     const err = await shell.openPath(p)

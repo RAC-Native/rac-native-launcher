@@ -7,7 +7,7 @@
   "accent": "#FFC27A",
   "status": "available",
   "project": "rac1-native",
-  "repo": "https://github.com/daino-selvatico/rac1-native-game.git",
+  "repo": "https://github.com/RAC-Native/rac1-native-game.git",
   "branch": "main",
   "disc": { "boot": ["SCUS_971.99", "SCES_509.16"], "serial": "SCUS-97199 / SCES-50916", "region": "NTSC-U / PAL", "versions": [] },
   "setup": { "posix": ["bash", "setup.sh"], "win32": ["cmd.exe", "/d", "/c", "setup.cmd"] },

@@ -62,7 +62,12 @@ export interface GameManifest {
 
 /** What the game writes in its data folder when it saves (progress.json). Every field is optional. */
 export interface GameProgress {
+  /** the current planet's id (the manifest's planets), its name, its level number */
   planet?: string
+  planet_name?: string
+  level?: number
+  /** the planets reached and their share of the story's, 0-100 (from the game: it knows them all) */
+  percent?: number
   visited?: string[]
   slot?: number
   playtime_s?: number

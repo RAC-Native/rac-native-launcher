@@ -15,7 +15,7 @@ export function Library({ ctx }: { ctx: Ctx }): React.JSX.Element {
   const reached = reachedPlanets(g, s)
   const [preview, setPreview] = useState<string | null>(null)
   const shown = g.planets.find((p) => p.id === preview) ?? current
-  const pct = Math.round((reached.length / Math.max(1, g.planets.length)) * 100)
+  const pct = s?.progress?.percent ?? Math.round((reached.length / Math.max(1, g.planets.length)) * 100)
 
   useEffect(() => setPreview(null), [g.id])
   useEffect(() => focusFirst(), [])
@@ -55,7 +55,7 @@ export function Library({ ctx }: { ctx: Ctx }): React.JSX.Element {
     g.status === 'planned' ? 'Coming to your galaxy soon' : t && !t.done ? 'Show progress' : s?.running ? 'Running' : s?.built ? 'Launch' : 'Install'
   const p = s?.progress
   const stateLine = p?.planet
-    ? `Last save · ${current.name}${p.slot ? ` · slot ${p.slot}` : ''}${p.playtime_s ? ` · ${playtime(p.playtime_s)}` : ''}`
+    ? `Last played · ${p.planet_name ?? current.name}${p.slot ? ` · slot ${p.slot}` : ''}${p.playtime_s ? ` · ${playtime(p.playtime_s)}` : ''}`
     : st.text
 
   return (
@@ -145,7 +145,7 @@ export function Library({ ctx }: { ctx: Ctx }): React.JSX.Element {
           )}
         </section>
 
-        <div className="hero-side">
+        <div className={'hero-side' + (reached.length > 0 || pct > 0 ? ' with-reached' : '')}>
           <div className="hero-label fade-up" key={'l' + shown.id}>
             {g.status === 'planned' ? 'UNCHARTED · Unknown system' : `${shown.name.toUpperCase()} · ${shown.system}`}
           </div>
@@ -157,10 +157,10 @@ export function Library({ ctx }: { ctx: Ctx }): React.JSX.Element {
               {g.status === 'planned' ? <MysteryPlanet size={360} spin={70} /> : <Planet look={shown} size={360} spin={70} />}
             </div>
           </div>
-          {reached.length > 0 && (
+          {(reached.length > 0 || pct > 0) && (
             <div className="reached">
               <span className="label">
-                {pct}% complete · {reached.length} / {g.planets.length} planets{preview && preview !== current.id ? ' · preview' : ''}
+                {pct}% of the galaxy explored{preview && preview !== current.id ? ' · preview' : ''}
               </span>
               <div className="planets">
                 {reached.map((pl) => (

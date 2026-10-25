@@ -1,5 +1,6 @@
-// The ports' own folders, the same way they compute them (rac2-native src/platform/platform_*.cpp):
-// settings in config_dir(), memory card and progress in data_dir().
+// The ports' own folders, the same way they compute them: rac2-native's settings.ini is in SDL's preference folder
+// (SDL_GetPrefPath), its progress.json in platform::data_dir(); both are dataDir() here on every system.
+// (development: LAUNCHER_DATA_ROOT=<dir> puts every game's folder in <dir>/<project> instead)
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
@@ -14,6 +15,7 @@ export function configDir(project: string): string {
 
 /** Same as configDir on macOS and Windows; $XDG_DATA_HOME/<p> or ~/.local/share/<p> on Linux. */
 export function dataDir(project: string): string {
+  if (env.LAUNCHER_DATA_ROOT) return join(env.LAUNCHER_DATA_ROOT, project)
   if (process.platform === 'darwin' || process.platform === 'win32') return configDir(project)
   return join(env.XDG_DATA_HOME || join(homedir(), '.local', 'share'), project)
 }
