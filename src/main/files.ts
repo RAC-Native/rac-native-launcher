@@ -8,7 +8,7 @@ import type { DirListing, DiskSpace, Place } from '@shared/types'
 
 const WIN = process.platform === 'win32'
 
-export async function listDir(path: string | null, kind: 'iso' | 'folder'): Promise<DirListing> {
+export async function listDir(path: string | null, kind: 'iso' | 'folder' | 'zip'): Promise<DirListing> {
   const p = path || homedir()
   const parent = dirname(p) !== p ? dirname(p) : undefined
   try {
@@ -20,7 +20,7 @@ export async function listDir(path: string | null, kind: 'iso' | 'folder'): Prom
       let dir = e.isDirectory()
       if (e.isSymbolicLink()) dir = await stat(full).then((s) => s.isDirectory()).catch(() => false)
       if (dir) out.push({ name: e.name, path: full, dir: true })
-      else if (kind === 'iso' && /\.iso$/i.test(e.name)) {
+      else if ((kind === 'iso' && /\.iso$/i.test(e.name)) || (kind === 'zip' && /\.zip$/i.test(e.name))) {
         const size = await stat(full).then((s) => s.size).catch(() => undefined)
         out.push({ name: e.name, path: full, dir: false, size })
       }

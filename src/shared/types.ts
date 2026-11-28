@@ -11,16 +11,56 @@ export interface PlanetLook {
   layers: Partial<Record<'band' | 'land' | 'canyon' | 'ice' | 'city' | 'cloud' | 'hot', number>>
 }
 
-/** One option of the game's settings.ini, shown on the Settings screen. */
+/** One option on the Settings screen: a line of one of the game's settings files, or one the launcher keeps itself. */
 export interface SettingDef {
   key: string
   label: string
   page: string
   help: string
-  /** the shown values; the stored value is `first + index` */
+  /** the shown values; the stored value is `first + index`, or `stored[index]` */
   values: string[]
   first?: number
+  stored?: string[]
   default: number
+  /** where it is kept: one of the manifest's settingsFiles (default "settings.ini"), or "launcher" (the launcher's own) */
+  file?: string
+  /** other lines written along with it, in the same file (for example a "this was chosen" flag) */
+  also?: Record<string, string>
+  /** per value: arguments added to the game's start, to the setup (install and the setup's actions), to an update.
+   * Only once the value was chosen: a setting never changed adds nothing, so the port keeps its own choice. */
+  runArgs?: string[][]
+  setupArgs?: string[][]
+  updateArgs?: string[][]
+  /** per value: the git branch the updates follow (an update channel) */
+  branch?: string[]
+  /** per value: the {key} placeholder's text in the actions' arguments */
+  vars?: string[]
+}
+
+/** A settings file of the game's: in its config or data folder (paths.ts), "key=value" or "key value" lines. */
+export interface SettingsFileDef {
+  dir: 'config' | 'data'
+  sep: '=' | ' '
+}
+
+/** A button on the Settings screen that runs the setup again with some arguments, or installs files from a zip. */
+export interface ActionDef {
+  key: string
+  label: string
+  page: string
+  help: string
+  /** what the button says (default "Run") */
+  button?: string
+  /** asks for a second press first */
+  confirm?: boolean
+  /** the setup's arguments, after the manifest's setupArgs and the settings' own: {iso}, {dir}, {picked}, a setting's {key} */
+  args?: string[]
+  /** settings whose setupArgs are left out for this run (the action says it itself) */
+  omit?: string[]
+  /** a file to choose first, given as {picked} (iso: a disc image; zip: an archive) */
+  pick?: 'iso' | 'zip'
+  /** instead of the setup: the zip's files whose names match `match` copied into the game folder's `into` */
+  unzip?: { into: string; match: string; maxBytes?: number }
 }
 
 /** A command, per platform: argv with {iso} / {dir} placeholders. */
@@ -55,8 +95,15 @@ export interface GameManifest {
   isoFile?: string
   /** the memory card folder (relative to the game's folder) */
   saves?: string
+  /** the folder with the setup's and the game's logs (relative to the game's folder) */
+  logs?: string
   chips: string[]
   settings?: SettingDef[]
+  /** the settings files the settings name (besides settings.ini in the data folder) */
+  settingsFiles?: Record<string, SettingsFileDef>
+  /** the folder the Settings folder button opens (default: data) */
+  settingsDir?: 'config' | 'data'
+  actions?: ActionDef[]
   planets: PlanetLook[]
   coverPlanet: string
   /** the space a fresh install needs, in GB (the sources, the translated code, the build) */
@@ -232,6 +279,8 @@ export interface LauncherApi {
   status(id: string): Promise<GameStatus>
   defaultDir(id: string): Promise<string>
   pickIso(): Promise<DiscInfo | null>
+  /** the system's dialog for a disc image or a .zip (the path, or null) */
+  pickFile(kind: 'iso' | 'zip'): Promise<string | null>
   checkDisc(path: string): Promise<DiscInfo>
   pickFolder(): Promise<string | null>
   locate(id: string, dir: string): Promise<GameStatus>
@@ -242,7 +291,10 @@ export interface LauncherApi {
   launch(id: string): Promise<void>
   readSettings(id: string): Promise<Record<string, string>>
   writeSettings(id: string, values: Record<string, string>): Promise<void>
-  open(id: string, what: 'game' | 'saves' | 'settings'): Promise<string>
+  /** runs one of the manifest's actions with the file it asked for: a setup run is a job (its events); a zip's files
+   * are copied at once, with a message saying how many */
+  action(id: string, key: string, picked?: string): Promise<string | undefined>
+  open(id: string, what: 'game' | 'saves' | 'settings' | 'logs'): Promise<string>
   quit(): Promise<void>
   onEvent(cb: (e: GameEvent) => void): () => void
 
@@ -260,7 +312,7 @@ export interface LauncherApi {
   /** id null: the launcher itself. 'ask' stops when Steam is open; 'close' closes it first; 'anyway' writes while it runs */
   addToSteam(id: string | null, mode: 'ask' | 'close' | 'anyway'): Promise<SteamResult>
 
-  listDir(path: string | null, kind: 'iso' | 'folder'): Promise<DirListing>
+  listDir(path: string | null, kind: 'iso' | 'folder' | 'zip'): Promise<DirListing>
   places(): Promise<Place[]>
   diskSpace(id: string, dir: string): Promise<DiskSpace>
 

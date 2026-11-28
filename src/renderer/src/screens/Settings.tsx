@@ -1,16 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { Backup, SettingDef } from '@shared/types'
+import type { ActionDef, Backup, SettingDef } from '@shared/types'
+import { settingIndex, settingText } from '@shared/settings'
+import { FileBrowser } from '../components/FileBrowser'
 import { Footer } from '../components/Footer'
 import { Glyph } from '../components/Glyph'
 import { ActionRow, OptionRow } from '../components/Option'
 import { ask } from '../components/Modal'
 import { focusFirst, usePad } from '../nav'
 import { api, type Ctx } from '../state'
-import { gt, usePrefs, useT } from '../prefs'
+import { inputState } from '../input'
+import { getEnv, gt, usePrefs, useT } from '../prefs'
 import { addToSteam } from '../steam'
 
 const FOLDERS = '\u0000folders'
 const BACKUPS = '\u0000backups'
+
+/** A controller (or the Deck) picks files with the launcher's own browser; a mouse with the system's dialog. */
+const ownBrowser = (): boolean => inputState().mode === 'pad' || getEnv().steamDeck
 
 export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
   const t = useT()
@@ -18,13 +24,15 @@ export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
   const g = ctx.games.find((x) => x.id === ctx.selected)!
   const s = ctx.statuses[g.id]
   const defs = useMemo(() => g.settings ?? [], [g])
-  const pages = useMemo(() => [...new Set(defs.map((d) => d.page)), FOLDERS, BACKUPS], [defs])
+  const acts = useMemo(() => g.actions ?? [], [g])
+  const pages = useMemo(() => [...new Set([...defs.map((d) => d.page), ...acts.map((a) => a.page)]), FOLDERS, BACKUPS], [defs, acts])
   const [page, setPage] = useState(pages[0])
   const [values, setValues] = useState<Record<string, string>>({})
   const [focused, setFocused] = useState<{ title: string; help: string } | null>(null)
   const [focusedKey, setFocusedKey] = useState<string | null>(null)
   const [backups, setBackups] = useState<Backup[] | null>(null)
   const [working, setWorking] = useState(false)
+  const [picking, setPicking] = useState<ActionDef | null>(null)
 
   useEffect(() => {
     if (defs.length) void api.readSettings(g.id).then(setValues).catch(() => setValues({}))
@@ -37,35 +45,36 @@ export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
   // the help shows the first row's until the focus moves
   useEffect(() => {
     const d = defs.find((x) => x.page === page)
+    const a = acts.find((x) => x.page === page)
     if (page === FOLDERS) setFocused({ title: t('set.folders'), help: t('set.foldersHelp') })
     else if (page === BACKUPS) setFocused({ title: t('set.backups'), help: t('bk.help') })
     else if (d) {
       setFocused({ title: gt(g, d.label), help: gt(g, d.help) })
       setFocusedKey(d.key)
+    } else if (a) {
+      setFocused({ title: gt(g, a.label), help: gt(g, a.help) })
+      setFocusedKey(null)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, lang])
 
   const pageName = (p: string): string => (p === FOLDERS ? t('set.folders') : p === BACKUPS ? t('set.backups') : gt(g, p))
 
-  const index = (d: SettingDef): number => {
-    const raw = values[d.key]
-    const n = raw === undefined ? d.default : parseInt(raw, 10) - (d.first ?? 0)
-    return Number.isFinite(n) ? Math.min(Math.max(n, 0), d.values.length - 1) : d.default
-  }
+  const index = (d: SettingDef): number => settingIndex(d, values[d.key])
 
   const change = (d: SettingDef, to: number): void => {
     const i = index(d)
     const n = Math.min(Math.max(to, 0), d.values.length - 1)
-    if (n === i) return
-    const v = String(n + (d.first ?? 0))
+    // (a setting never chosen shows its default: choosing the default itself still stores it)
+    if (n === i && values[d.key] !== undefined) return
+    const v = settingText(d, n)
     setValues((old) => ({ ...old, [d.key]: v }))
     api.writeSettings(g.id, { [d.key]: v }).catch((e: Error) => ctx.toast(e.message))
   }
 
   const reset = (): void => {
     const all: Record<string, string> = {}
-    for (const d of defs.filter((x) => x.page === page)) all[d.key] = String(d.default + (d.first ?? 0))
+    for (const d of defs.filter((x) => x.page === page)) all[d.key] = settingText(d, d.default)
     setValues((old) => ({ ...old, ...all }))
     api.writeSettings(g.id, all).catch((e: Error) => ctx.toast(e.message))
   }
@@ -76,6 +85,26 @@ export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
   }
 
   const isOptions = page !== FOLDERS && page !== BACKUPS
+  const busy = !!ctx.tasks[g.id] && !ctx.tasks[g.id]?.done
+
+  // an action: asked first when it says so, its file chosen, then run (a setup run shows on the Install screen)
+  const runAction = async (a: ActionDef, picked?: string): Promise<void> => {
+    try {
+      const message = await api.action(g.id, a.key, picked)
+      await ctx.refresh(g.id)
+      if (message) ctx.toast(message, 'info')
+      else ctx.go('install')
+    } catch (e) {
+      ctx.toast((e as Error).message)
+    }
+  }
+  const startAction = async (a: ActionDef): Promise<void> => {
+    if (a.confirm && (await ask(gt(g, a.label), gt(g, a.help), [t('act.continue'), t('common.cancel')])) !== 0) return
+    if (!a.pick) return runAction(a)
+    if (ownBrowser()) return setPicking(a)
+    const p = await api.pickFile(a.pick)
+    if (p) await runAction(a, p)
+  }
 
   const backupNow = async (): Promise<void> => {
     setWorking(true)
@@ -94,7 +123,7 @@ export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
     if (a === 'back') ctx.go('library')
     else if (a === 'l1') turn(-1)
     else if (a === 'r1') turn(1)
-    else if (a === 'x' && isOptions) reset()
+    else if (a === 'x' && isOptions && shown.length) reset()
     else if (a === 'x' && page === BACKUPS && !working) void backupNow()
     else if (a === 'left' || a === 'right') {
       const d = defs.find((x) => x.key === focusedKey)
@@ -102,7 +131,7 @@ export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
     }
   })
 
-  const open = (what: 'game' | 'saves' | 'settings'): void => {
+  const open = (what: 'game' | 'saves' | 'settings' | 'logs'): void => {
     api.open(g.id, what).catch((e: Error) => ctx.toast(e.message))
   }
 
@@ -125,6 +154,7 @@ export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
   const size = (bytes: number): string => (bytes < 1 << 20 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 2 ** 20).toFixed(1)} MB`)
 
   const shown = defs.filter((d) => d.page === page)
+  const shownActs = acts.filter((a) => a.page === page)
   const info = (title: string, help: string) => () => {
     setFocused({ title, help })
     setFocusedKey(null)
@@ -167,11 +197,24 @@ export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
                 autofocus={i === 0}
               />
             ))}
+          {isOptions &&
+            shownActs.map((a, i) => (
+              <ActionRow
+                key={a.key}
+                label={gt(g, a.label)}
+                value={gt(g, a.button ?? t('act.run'))}
+                onPress={() => void startAction(a)}
+                disabled={!s?.hasSources || busy || !!s?.running}
+                autofocus={i === 0 && !shown.length}
+                onFocus={info(gt(g, a.label), gt(g, a.help))}
+              />
+            ))}
           {page === FOLDERS && (
             <>
               <ActionRow label={t('lib.gameFolder')} value={s?.dir ?? t('set.notInstalled')} mono onPress={() => open('game')} disabled={!s?.dir} autofocus onFocus={info(t('set.folders'), t('set.foldersHelp'))} />
               <ActionRow label={t('set.memoryCard')} value={t('common.open')} onPress={() => open('saves')} onFocus={info(t('set.folders'), t('set.foldersHelp'))} />
               {g.project && <ActionRow label={t('set.settingsFolder')} value={t('common.open')} onPress={() => open('settings')} onFocus={info(t('set.folders'), t('set.foldersHelp'))} />}
+              {g.logs && <ActionRow label={t('set.logs')} value={t('common.open')} onPress={() => open('logs')} disabled={!s?.dir} onFocus={info(t('set.folders'), t('set.foldersHelp'))} />}
               <ActionRow label={t('set.disc')} value={s?.iso ?? t('set.notChosen')} mono onPress={() => ctx.go('install')} onFocus={info(t('set.folders'), t('set.foldersHelp'))} />
               <ActionRow label={t('steam.add')} onPress={() => void addToSteam(ctx, g.id)} disabled={!s?.built} onFocus={info(t('steam.add'), t('steam.addHelp'))} />
             </>
@@ -204,10 +247,10 @@ export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
               {focused?.help ?? ''}
             </span>
           </div>
-          {isOptions && defs.length > 0 && (
+          {isOptions && shown.length > 0 && (
             <div className="panel col" style={{ padding: '18px 24px', gap: 6 }}>
               <span className="faint" style={{ fontSize: 13 }}>
-                {t('set.savedTo')}
+                {shown.every((d) => d.file === 'launcher') ? t('set.launcherKept') : shown.some((d) => d.file === 'launcher') ? t('set.mixedKept') : t('set.savedTo')}
               </span>
             </div>
           )}
@@ -224,13 +267,24 @@ export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
       <Footer
         hints={[
           { act: 'updown', text: t('hint.choose') },
-          ...(isOptions ? [{ act: 'leftright' as const, text: t('hint.change') }] : []),
+          ...(isOptions && shown.length ? [{ act: 'leftright' as const, text: t('hint.change') }] : []),
           { act: 'shoulders', text: t('hint.page') },
           { act: 'back', text: t('hint.back') },
-          ...(isOptions && defs.length ? [{ act: 'x' as const, text: t('set.restorePage') }] : []),
+          ...(isOptions && shown.length ? [{ act: 'x' as const, text: t('set.restorePage') }] : []),
           ...(page === BACKUPS ? [{ act: 'x' as const, text: t('bk.now') }] : [])
         ]}
       />
+      {picking?.pick && (
+        <FileBrowser
+          kind={picking.pick}
+          onClose={() => setPicking(null)}
+          onPick={(p) => {
+            const a = picking
+            setPicking(null)
+            void runAction(a, p)
+          }}
+        />
+      )}
     </div>
   )
 }

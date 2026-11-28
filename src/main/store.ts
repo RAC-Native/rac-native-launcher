@@ -16,7 +16,8 @@ export interface WindowState {
 }
 
 interface StoreData {
-  games: Record<string, { dir?: string }>
+  /** per game: its folder, and the settings the launcher keeps itself (manifest settings with file "launcher") */
+  games: Record<string, { dir?: string; settings?: Record<string, string> }>
   lastGame?: string
   prefs?: Partial<Prefs>
   window?: WindowState
@@ -54,6 +55,16 @@ export function gameDir(id: string): string | undefined {
 export function setGameDir(id: string, dir: string): void {
   const d = load()
   d.games[id] = { ...d.games[id], dir }
+  save()
+}
+
+export function gameSettings(id: string): Record<string, string> {
+  return { ...load().games[id]?.settings }
+}
+
+export function setGameSettings(id: string, values: Record<string, string>): void {
+  const d = load()
+  d.games[id] = { ...d.games[id], settings: { ...d.games[id]?.settings, ...values } }
   save()
 }
 

@@ -1,7 +1,7 @@
 import { app, BrowserWindow, clipboard, dialog, ipcMain, screen, shell } from 'electron'
 import { join } from 'node:path'
 import { mkdir, writeFile } from 'node:fs/promises'
-import type { EnvInfo, Prefs } from '@shared/types'
+import type { EnvInfo, GameManifest, Prefs } from '@shared/types'
 import * as games from './games'
 import * as backups from './backups'
 import * as steam from './steam'
@@ -9,8 +9,7 @@ import * as artwork from './artwork'
 import * as files from './files'
 import * as diag from './diag'
 import * as updater from './updater'
-import { dataDir } from './paths'
-import { readSettings, writeSettings } from './settings'
+import { readSettings, settingsFolder, writeSettings } from './settings'
 import { tr } from './lang'
 import * as store from './store'
 
@@ -136,10 +135,10 @@ function createWindow(): void {
   }
 }
 
-function settingsProject(id: string): string {
+function withSettings(id: string): GameManifest {
   const m = games.manifest(id)
   if (!m.project) throw new Error(tr('err.noSettings', { game: m.title }))
-  return m.project
+  return m
 }
 
 /** Out of the way while a game runs (macOS cannot minimize a full screen window: it leaves full screen first). */
@@ -217,11 +216,20 @@ function registerIpc(): void {
     // (the game is its own process: it keeps running; a moment first, so a start that fails is still reported)
     if (mode === 'quit') setTimeout(() => void stopRumble().then(() => app.exit(0)), 1500)
   })
-  ipcMain.handle('readSettings', (_e, id: string) => readSettings(settingsProject(id)))
-  ipcMain.handle('writeSettings', (_e, id: string, values: Record<string, string>) => writeSettings(settingsProject(id), values))
-  ipcMain.handle('open', async (_e, id: string, what: 'game' | 'saves' | 'settings') => {
+  ipcMain.handle('readSettings', (_e, id: string) => readSettings(withSettings(id)))
+  ipcMain.handle('writeSettings', (_e, id: string, values: Record<string, string>) => writeSettings(withSettings(id), values))
+  ipcMain.handle('pickFile', async (_e, kind: 'iso' | 'zip') => {
+    const r = await dialog.showOpenDialog(win!, {
+      title: kind === 'iso' ? tr('dlg.pickIso') : tr('dlg.pickZip'),
+      properties: ['openFile'],
+      filters: [kind === 'iso' ? { name: tr('dlg.isoFilter'), extensions: ['iso'] } : { name: tr('dlg.zipFilter'), extensions: ['zip'] }, { name: tr('dlg.allFiles'), extensions: ['*'] }]
+    })
+    return r.canceled ? null : (r.filePaths[0] ?? null)
+  })
+  ipcMain.handle('action', (_e, id: string, key: string, picked?: string) => games.action(id, key, picked))
+  ipcMain.handle('open', async (_e, id: string, what: 'game' | 'saves' | 'settings' | 'logs') => {
     const s = await games.status(id)
-    const p = what === 'game' ? s.dir : what === 'saves' ? games.savesDir(id) : dataDir(settingsProject(id))
+    const p = what === 'game' ? s.dir : what === 'saves' ? games.savesDir(id) : what === 'logs' ? games.logsDir(id) : settingsFolder(withSettings(id))
     if (!p) throw new Error(tr('err.noFolder'))
     await mkdir(p, { recursive: true })
     const err = await shell.openPath(p)
@@ -275,7 +283,7 @@ function registerIpc(): void {
     return steam.add({ ...sc, art }, mode)
   })
 
-  ipcMain.handle('listDir', (_e, path: string | null, kind: 'iso' | 'folder') => files.listDir(path, kind))
+  ipcMain.handle('listDir', (_e, path: string | null, kind: 'iso' | 'folder' | 'zip') => files.listDir(path, kind))
   ipcMain.handle('places', () => files.places())
   ipcMain.handle('diskSpace', (_e, id: string, dir: string) => files.diskSpace(dir, games.manifest(id).diskGB ?? 8))
 

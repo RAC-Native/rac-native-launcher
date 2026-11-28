@@ -2,15 +2,17 @@
 import { app } from 'electron'
 import { spawn, execFile, type ChildProcess } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { readFile, stat } from 'node:fs/promises'
-import { join, resolve } from 'node:path'
-import type { DiscInfo, GameEvent, GameManifest, GameProgress, GameStatus, PlatformCmd, UpdateInfo } from '@shared/types'
+import { copyFile, mkdir, readFile, stat, writeFile } from 'node:fs/promises'
+import { basename, join, resolve } from 'node:path'
+import type { ActionDef, DiscInfo, GameEvent, GameManifest, GameProgress, GameStatus, PlatformCmd, UpdateInfo } from '@shared/types'
 import { bootName, readSystemCnf } from './iso'
 import { dataDir, defaultInstallDir } from './paths'
 import * as backups from './backups'
 import { RunLog } from './diag'
 import { tr } from './lang'
+import { branchOf, settingArgs, settingVars } from './settings'
 import * as store from './store'
+import { zipEntries } from './zip'
 
 const WIN = process.platform === 'win32'
 
@@ -189,14 +191,14 @@ export async function install(id: string, iso: string, dirArg?: string): Promise
         return
       }
       emit({ gameId: id, type: 'step', n: 0, total: 4, message: tr('job.downloading') })
-      const code = await runJob(id, 'install', ['git', 'clone', '--progress', '--branch', m.branch ?? 'main', m.repo!, dir], join(dir, '..'))
+      const code = await runJob(id, 'install', ['git', 'clone', '--progress', '--branch', await branchOf(m), m.repo!, dir], join(dir, '..'))
       if (code !== 0) {
         emit({ gameId: id, type: 'done', ok: false, message: tr('job.downloadFailed') })
         return
       }
     }
     store.setGameDir(id, dir)
-    const argv = [...cmdFor(m.setup!), ...fill(m.setupArgs ?? [], { iso, dir })]
+    const argv = [...cmdFor(m.setup!), ...fill(m.setupArgs ?? [], { iso, dir }), ...(await settingArgs(m, 'setup'))]
     const code = await runJob(id, 'install', argv, dir)
     emit({ gameId: id, type: 'done', ok: code === 0, message: code === 0 ? tr('job.ready', { game: m.title }) : tr('job.setupStopped', { code }) })
   })()
@@ -211,7 +213,8 @@ export async function update(id: string): Promise<void> {
   emit({ gameId: id, type: 'start', kind: 'update' })
   void (async () => {
     await safeBackup(id, 'update')
-    const code = await runJob(id, 'update', [...cmdFor(m.setup!), ...(m.updateArgs ?? ['--update'])], dir)
+    const argv = [...cmdFor(m.setup!), ...(m.updateArgs ?? ['--update']), ...(await settingArgs(m, 'update'))]
+    const code = await runJob(id, 'update', argv, dir)
     emit({ gameId: id, type: 'done', ok: code === 0, message: code === 0 ? tr('job.updated') : tr('job.updateStopped', { code }) })
   })()
 }
@@ -247,7 +250,7 @@ export async function checkUpdates(id: string): Promise<UpdateInfo> {
   const info: UpdateInfo = { available: false, commits: [], rebuildDue: [] }
   if (!dir) return info
   if (existsSync(join(dir, '.git'))) {
-    const branch = m.branch ?? 'main'
+    const branch = await branchOf(m)
     info.head = (await run('git', ['rev-parse', '--short', 'HEAD'], dir)).out.trim()
     const f = await run('git', ['fetch', '-q', 'origin', branch], dir)
     if (f.code !== 0) info.error = 'Could not reach the repository.'
@@ -292,6 +295,8 @@ export async function launch(id: string, onExit: () => void, detach = false): Pr
   const exe = exePath(id)!
   const args = runArgs(id, s)
   if (args.some((a) => a === '')) throw new Error(tr('err.noDisc'))
+  // (the Settings' own: --debug-tools...; not in a Steam shortcut, which starts the game as it is)
+  args.push(...(await settingArgs(m, 'run')))
   // the game's output goes to its log (userData/logs/<id>.log): what a crash report shows
   const log = new RunLog(id)
   const child = spawn(exe, args, { cwd: s.dir, stdio: ['ignore', log.fd, log.fd], windowsHide: false, detached: detach })
@@ -326,6 +331,62 @@ async function safeBackup(id: string, reason: 'install' | 'update'): Promise<voi
   } catch (e) {
     emit({ gameId: id, type: 'log', line: tr('job.backupFailed', { error: (e as Error).message }) })
   }
+}
+
+// --- the Settings screen's actions: the setup again with some arguments, or files from a zip -----------------------
+
+/** Runs one of the manifest's actions; `picked` is the file it asked for. A setup run is a job (its events as an
+ * install's); a zip's files are copied at once and the message says how many. */
+export async function action(id: string, key: string, picked?: string): Promise<string | undefined> {
+  busy(id)
+  const m = manifest(id)
+  const a = m.actions?.find((x) => x.key === key)
+  if (!a) throw new Error(tr('err.unknownGame', { id: key }))
+  if (running.has(id)) throw new Error(tr('err.closeFirst'))
+  const s = await status(id)
+  if (!s.dir || !s.hasSources) throw new Error(tr('err.notInstalled', { game: m.title }))
+  if (a.unzip) return unzipInto(a, s.dir, picked ?? '')
+  if (!m.setup) throw new Error(tr('err.notInstalled', { game: m.title }))
+  if (!s.iso && (m.setupArgs ?? []).some((x) => x.includes('{iso}'))) throw new Error(tr('err.noIsoYet'))
+  const vars = { ...(await settingVars(m)), iso: s.iso ?? '', dir: s.dir, picked: picked ?? '' }
+  const argv = [...cmdFor(m.setup), ...fill(m.setupArgs ?? [], vars), ...(await settingArgs(m, 'setup', a.omit)), ...fill(a.args ?? [], vars)]
+  const dir = s.dir
+  emit({ gameId: id, type: 'start', kind: 'install' })
+  void (async () => {
+    const code = await runJob(id, 'install', argv, dir)
+    const label = m.l10n?.[store.prefs().lang]?.[a.label] ?? a.label
+    emit({ gameId: id, type: 'done', ok: code === 0, message: code === 0 ? tr('job.actionDone', { action: label }) : tr('job.actionStopped', { action: label, code }) })
+  })()
+  return undefined
+}
+
+/** A zip's files whose names match (wherever they sit in it: nothing can be written outside `into`); a different file
+ * already there is kept as <name>.bak first. */
+async function unzipInto(a: ActionDef, dir: string, zip: string): Promise<string> {
+  const u = a.unzip!
+  const re = new RegExp(u.match, 'i')
+  const max = u.maxBytes ?? 1 << 20
+  const entries = zipEntries(await readFile(zip)).filter((e) => !e.name.endsWith('/'))
+  const take = entries.filter((e) => re.test(basename(e.name)) && e.size <= max)
+  if (!take.length) throw new Error(tr('act.unzipNone', { file: basename(zip) }))
+  const into = join(dir, u.into)
+  await mkdir(into, { recursive: true })
+  for (const e of take) {
+    const dst = join(into, basename(e.name).toLowerCase())
+    const bytes = e.read()
+    if (existsSync(dst)) {
+      if ((await readFile(dst)).equals(bytes)) continue
+      await copyFile(dst, dst + '.bak')
+    }
+    await writeFile(dst, bytes)
+  }
+  return tr('act.unzipped', { n: take.length, skipped: entries.length - take.length })
+}
+
+export function logsDir(id: string): string | undefined {
+  const m = manifest(id)
+  const dir = dirOf(id)
+  return dir && m.logs ? join(dir, m.logs) : undefined
 }
 
 export function savesDir(id: string): string | undefined {

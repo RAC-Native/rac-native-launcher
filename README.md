@@ -83,7 +83,11 @@ Notes:
 ## How it works
 
 - `games/*.json`: one manifest per game (its repository, disc check, setup and update commands, executable,
-  settings, and the planets the map shows). A game marked `"status": "planned"` shows as an uncharted planet.
+  settings, actions, and the planets the map shows). A game marked `"status": "planned"` shows as an uncharted planet.
+  A setting is a line of one of the port's settings files (`settingsFiles`: `key=value` or `key value`, in its config or
+  data folder) or one the launcher keeps itself (`"file": "launcher"`); once chosen, its value can add arguments to the
+  game's start (`runArgs`), the setup (`setupArgs`) or an update (`updateArgs`), and pick the branch updates follow
+  (`branch`). An action is a Settings button that runs the setup again with some arguments, or copies files from a zip.
 - The ports write `progress.json` in their data folder (`~/Library/Application Support/<port>` on macOS,
   `%APPDATA%\<port>` on Windows, `~/.local/share/<port>` on Linux): the current planet, the planets reached, the
   share of the galaxy explored and the time played. The map's planet and the progress follow it.
