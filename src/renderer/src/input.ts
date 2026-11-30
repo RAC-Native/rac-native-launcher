@@ -1,11 +1,12 @@
-// Which input the player uses now (the keyboard and mouse, or a controller, and which kind), for the button pictures:
-// the last one touched wins. A controller's kind is told from its USB vendor (in the Gamepad API's id).
+// Which input the player uses now (the keyboard and mouse, a touch screen, or a controller, and which kind), for the
+// button pictures: the last one touched wins. A touch screen shows no button pictures and no focus ring (the page's
+// <html data-input="touch">). A controller's kind is told from its USB vendor (in the Gamepad API's id).
 import { useSyncExternalStore } from 'react'
 import { getEnv, getPrefs, usePrefs } from './prefs'
 
 export type Family = 'xbox' | 'playstation' | 'nintendo' | 'deck'
 export interface InputState {
-  mode: 'keyboard' | 'pad'
+  mode: 'keyboard' | 'pad' | 'touch'
   family: Family
   /** the controller used last (its index), for the rumble */
   pad: number | null
@@ -18,6 +19,7 @@ function set(p: Partial<InputState>): void {
   const next = { ...state, ...p }
   if (next.mode === state.mode && next.family === state.family && next.pad === state.pad) return
   state = next
+  document.documentElement.dataset.input = next.mode
   subs.forEach((f) => f())
 }
 
@@ -46,6 +48,10 @@ export function noteKeyboard(): void {
   set({ mode: 'keyboard' })
 }
 
+export function noteTouch(): void {
+  set({ mode: 'touch' })
+}
+
 export function notePad(gp: Gamepad): void {
   set({ mode: 'pad', family: familyOf(gp.id), pad: gp.index })
 }
@@ -60,7 +66,7 @@ function subscribe(f: () => void): () => void {
 }
 
 /** The pictures to show: the keyboard's keys, or a controller family's buttons (the chosen family when not "auto"). */
-export function useInput(): { mode: 'keyboard' | 'pad'; family: Family; swap: boolean } {
+export function useInput(): { mode: InputState['mode']; family: Family; swap: boolean } {
   const s = useSyncExternalStore(subscribe, inputState)
   const p = usePrefs()
   const family = p.glyphs === 'auto' ? s.family : p.glyphs

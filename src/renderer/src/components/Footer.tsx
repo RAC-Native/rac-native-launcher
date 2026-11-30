@@ -1,6 +1,7 @@
 import { Glyph, type Act } from './Glyph'
 import { useHold } from '../nav'
 import { useT } from '../prefs'
+import { useInput } from '../input'
 
 export interface Hint {
   act: Act
@@ -11,6 +12,9 @@ export interface Hint {
 export function Footer({ hints, note }: { hints: Hint[]; note?: string }): React.JSX.Element {
   const hold = useHold()
   const t = useT()
+  const { mode } = useInput()
+  // (on a touch screen the buttons are tapped: no controller's pictures, only the quit gauge while B is held)
+  if (mode === 'touch' && hold === 0) return <></>
   return (
     <footer className="footer">
       {hints.map((h) => (

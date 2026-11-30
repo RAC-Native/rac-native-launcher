@@ -210,7 +210,7 @@ export function Install({ ctx }: { ctx: Ctx }): React.JSX.Element {
                 <button className="btn primary" data-nav disabled={!disc?.supported || lowSpace} onClick={() => void start()}>
                   {t('inst.start')}
                 </button>
-                <span className="faint">{t('inst.runsOnce')}</span>
+                <span className={disc?.supported ? 'faint' : 'muted'}>{disc?.supported || lowSpace ? t('inst.runsOnce') : t('inst.needDisc')}</span>
               </div>
             </div>
           )}

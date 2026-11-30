@@ -27,7 +27,15 @@ export function OptionRow({
     >
       <span className="n">{label}</span>
       <span className="v">
-        <span className="arr">&#8249;</span>
+        <span
+          className="arr"
+          onClick={(e) => {
+            e.stopPropagation()
+            onChange(index === 0 ? values.length - 1 : index - 1)
+          }}
+        >
+          &#8249;
+        </span>
         <span className="val">{values[index]}</span>
         <span className="arr">&#8250;</span>
       </span>

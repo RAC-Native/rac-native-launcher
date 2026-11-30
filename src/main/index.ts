@@ -80,8 +80,8 @@ function createWindow(): void {
   const startFull = !process.env.LAUNCHER_SHOT && (p.fullscreen || store.windowState()?.fullscreen === true)
   win = new BrowserWindow({
     ...b,
-    minWidth: 1024,
-    minHeight: 640,
+    minWidth: process.env.LAUNCHER_SIZE ? 320 : 1024,
+    minHeight: process.env.LAUNCHER_SIZE ? 320 : 640,
     // (only set when wanted: an explicit `fullscreen: false` disables the full screen button on macOS)
     ...(startFull ? { fullscreen: true } : {}),
     backgroundColor: '#050814',

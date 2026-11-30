@@ -83,7 +83,7 @@ function face(family: Family, pos: Pos): React.JSX.Element {
 /** One button's picture. */
 export function Glyph({ act }: { act: Act }): React.JSX.Element {
   const { mode, family, swap } = useInput()
-  if (mode === 'keyboard') return <span className="key">{KEYS[act]}</span>
+  if (mode !== 'pad') return <span className="key">{KEYS[act]}</span>
   switch (act) {
     case 'confirm':
       return face(family, swap ? 'e' : 's')

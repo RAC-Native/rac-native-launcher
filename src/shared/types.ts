@@ -38,6 +38,8 @@ export interface SettingDef {
   releases?: boolean[]
   /** per value: the {key} placeholder's text in the actions' arguments */
   vars?: string[]
+  /** only on these platforms (process.platform: win32, linux, darwin); left out elsewhere, where it does nothing */
+  platforms?: string[]
 }
 
 /** A settings file of the game's: in its config or data folder (paths.ts), "key=value" or "key value" lines. */
@@ -151,6 +153,10 @@ export interface UpdateInfo {
   /** the setup's own check: what it would redo (a rebuild is due) */
   rebuildDue: string[]
   head?: string
+  /** HEAD as a release: "v0.8.3", or "v0.8.3+2" with commits after it (none before the first release) */
+  version?: string
+  /** the release an update goes to (the Stable channel's newest tag), when it is not HEAD's */
+  target?: string
   error?: string
 }
 

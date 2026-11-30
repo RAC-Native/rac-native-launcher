@@ -46,6 +46,7 @@ export function loadManifests(): GameManifest[] {
   manifests = readdirSync(dir)
     .filter((f) => f.endsWith('.json'))
     .map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')) as GameManifest)
+    .map((m) => ({ ...m, settings: m.settings?.filter((d) => !d.platforms || d.platforms.includes(process.platform)) }))
     .sort((a, b) => a.order - b.order)
   return manifests
 }
@@ -295,12 +296,18 @@ export async function checkUpdates(id: string): Promise<UpdateInfo> {
     info.head = (await run('git', ['rev-parse', '--short', 'HEAD'], dir)).out.trim()
     const f = await run('git', ['fetch', '-q', '--tags', 'origin', branch], dir)
     if (f.code !== 0) info.error = 'Could not reach the repository.'
-    const target = ((await followsReleases(m)) && (await latestTag(dir))) || `origin/${branch}`
+    const tag = (await followsReleases(m)) && (await latestTag(dir))
+    const target = tag || `origin/${branch}`
+    // (git describe: "v0.8.3-2-g0e1a7d2" shown as "v0.8.3+2")
+    const d = (await run('git', ['describe', '--tags', '--match', 'v*'], dir)).out.trim()
+    const dm = /^(v[\d.]+)(?:-(\d+)-g[0-9a-f]+)?$/.exec(d)
+    if (dm) info.version = dm[2] ? `${dm[1]}+${dm[2]}` : dm[1]
     const log = await run('git', ['log', '--format=%h%x09%s', `HEAD..${target}`], dir)
     info.commits = log.out.split('\n').filter(Boolean).map((l) => {
       const [hash, ...rest] = l.split('\t')
       return { hash, subject: rest.join('\t') }
     })
+    if (tag && info.commits.length) info.target = tag
   }
   if (m.check) {
     const [cmd, ...args] = cmdFor(m.check)

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ActionDef, Backup, SettingDef } from '@shared/types'
 import { settingIndex, settingText } from '@shared/settings'
 import { FileBrowser } from '../components/FileBrowser'
@@ -155,6 +155,20 @@ export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
 
   const shown = defs.filter((d) => d.page === page)
   const shownActs = acts.filter((a) => a.page === page)
+  const pos = focusedKey ? shown.findIndex((d) => d.key === focusedKey) + 1 : 0
+  // (a long page fades out where it goes on, so the cut row reads as "more below")
+  const listRef = useRef<HTMLDivElement>(null)
+  const [more, setMore] = useState({ up: false, down: false })
+  const measure = useCallback(() => {
+    const el = listRef.current
+    if (el) setMore({ up: el.scrollTop > 4, down: el.scrollTop + el.clientHeight < el.scrollHeight - 4 })
+  }, [])
+  useEffect(() => {
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [measure, page, shown.length, backups?.length])
+
   const info = (title: string, help: string) => () => {
     setFocused({ title, help })
     setFocusedKey(null)
@@ -181,7 +195,7 @@ export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
       </header>
 
       <div className="body">
-        <div className="col grow scroll" role="list">
+        <div ref={listRef} onScroll={measure} className={'col grow scroll' + (more.up ? ' more-up' : '') + (more.down ? ' more-down' : '')} role="list">
           {isOptions &&
             shown.map((d, i) => (
               <OptionRow
@@ -239,8 +253,13 @@ export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
 
         <aside className="col" style={{ width: 380, flexShrink: 0, gap: 16 }}>
           <div className="panel col" style={{ padding: 24, gap: 12 }}>
-            <span className="label" style={{ color: 'var(--cyan)' }}>
+            <span className="label row" style={{ color: 'var(--cyan)' }}>
               {pageName(page)}
+              {isOptions && pos > 0 && shown.length > 5 && (
+                <span className="faint" style={{ marginLeft: 'auto' }}>
+                  {t('set.position', { n: pos, total: shown.length })}
+                </span>
+              )}
             </span>
             <span style={{ fontFamily: 'var(--display)', fontSize: 22, fontWeight: 500 }}>{focused?.title ?? ''}</span>
             <span className="muted" style={{ lineHeight: 1.5 }}>

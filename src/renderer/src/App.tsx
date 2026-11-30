@@ -245,9 +245,7 @@ export function App(): React.JSX.Element {
         </svg>
         <span className="brand">RAC Native</span>
         <span className="brand-sub">{t('app.sub')}</span>
-        <span className="right mono muted" style={{ fontSize: 13 }}>
-          {statuses[selected]?.dir ?? ''}
-        </span>
+        <span className="right" />
         {launcherUpd?.available && (
           <button className="upd-pill" data-nav onClick={() => go('prefs')} title={t('lu.available', { v: launcherUpd.latest ?? '' })}>
             {t('lu.pill', { v: launcherUpd.latest ?? '' })}

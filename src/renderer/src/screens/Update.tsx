@@ -38,6 +38,24 @@ export function Update({ ctx }: { ctx: Ctx }): React.JSX.Element {
     }
   }
 
+  const upToDate = !!u && !u.available && !u.error
+  const onlyRebuild = !!u && u.commits.length === 0 && u.rebuildDue.length > 0
+  const title = running
+    ? (task?.step?.message ?? t('st.updating'))
+    : task?.done && task.kind === 'update'
+      ? task.done.message
+      : upToDate
+        ? t('upd.upToDate')
+        : onlyRebuild
+          ? t('up.rebuild')
+          : t('up.ready')
+
+  const recheckButton = (): React.JSX.Element => (
+    <button className={'btn' + (upToDate && !running ? ' primary' : '')} data-nav data-autofocus={(upToDate && !running) || undefined} onClick={() => void recheck()} disabled={checking || running}>
+                  {checking ? t('lib.checking') : t('up.again')}
+                </button>
+  )
+
   const recheck = async (): Promise<void> => {
     setChecking(true)
     await ctx.refresh(g.id)
@@ -49,12 +67,13 @@ export function Update({ ctx }: { ctx: Ctx }): React.JSX.Element {
       <header className="head">
         <div className="col" style={{ gap: 2 }}>
           <span className="label" style={{ color: u?.available ? 'var(--warn)' : g.accent }}>
-            {u?.available ? t('st.updateReady') : t('lib.update')}
+            {u?.available ? (onlyRebuild ? t('up.rebuild') : t('st.updateReady')) : t('lib.update')}
           </span>
           <span className="t">{g.fullTitle}</span>
         </div>
         <span className="chip" style={{ marginLeft: 'auto', height: 32 }}>
-          {u?.head ?? t('up.noGit')} {u?.commits.length ? `→ ${u.commits[0].hash} · ${t('up.changes', { n: u.commits.length })}` : ''}
+          {u?.version ?? u?.head ?? t('up.noGit')}{' '}
+          {u?.commits.length ? `→ ${u.target ?? u.commits[0].hash} · ${t('up.changes', { n: u.commits.length })}` : ''}
         </span>
       </header>
 
@@ -63,7 +82,7 @@ export function Update({ ctx }: { ctx: Ctx }): React.JSX.Element {
           <span className="label">{t('up.whatChanges')}</span>
           {!u && <div className="msg muted">{t('lib.checking')}</div>}
           {u?.error && <div className="msg bad">{u.error}</div>}
-          {u && !u.available && !u.error && <div className="msg good">{t('upd.upToDate')}</div>}
+          {upToDate && <div className="msg good">{t('up.nothingNew')}</div>}
           {u?.commits.map((c) => (
             <div className="change" key={c.hash}>
               <span className="h">{c.hash}</span>
@@ -81,7 +100,7 @@ export function Update({ ctx }: { ctx: Ctx }): React.JSX.Element {
         <aside className="col" style={{ width: 400, flexShrink: 0, gap: 16 }}>
           <div className="panel col" style={{ padding: 24, gap: 14, borderColor: running ? 'var(--accent)' : undefined }}>
             <span style={{ fontFamily: 'var(--display)', fontSize: 22, fontWeight: 500 }}>
-              {running ? (task?.step?.message ?? t('st.updating')) : task?.done && task.kind === 'update' ? task.done.message : t('up.ready')}
+              {title}
             </span>
             {running && (
               <div className={'bar' + (task?.percent == null ? ' indeterminate' : '')}>
@@ -93,12 +112,13 @@ export function Update({ ctx }: { ctx: Ctx }): React.JSX.Element {
                 {t('inst.elapsed', { t: duration(t, now - task.started) })}
               </span>
             )}
-            <span className="muted" style={{ fontSize: 14 }}>
+            <span className="muted up-how" style={{ fontSize: 14 }}>
               {t('up.how')}
             </span>
             <div className="row">
+              {upToDate && !running && recheckButton()}
               {!running && (
-                <button className="btn primary" data-nav data-autofocus disabled={!s?.hasSources || s?.running} onClick={() => void start()}>
+                <button className={'btn' + (upToDate ? ' small' : ' primary')} data-nav data-autofocus={!upToDate || undefined} disabled={!s?.hasSources || s?.running} onClick={() => void start()}>
                   {t('up.now')}
                 </button>
               )}
@@ -107,9 +127,7 @@ export function Update({ ctx }: { ctx: Ctx }): React.JSX.Element {
                   {t('common.cancel')}
                 </button>
               )}
-              <button className="btn" data-nav onClick={() => void recheck()} disabled={checking || running}>
-                {checking ? t('lib.checking') : t('up.again')}
-              </button>
+              {!(upToDate && !running) && recheckButton()}
             </div>
             {s?.running && <span className="faint">{t('up.closeGame')}</span>}
           </div>

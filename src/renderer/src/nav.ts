@@ -7,7 +7,7 @@
 // the focus moves inside it only.
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { sfx } from './sound'
-import { confirmSwapped, notePad, noteKeyboard, rumble } from './input'
+import { confirmSwapped, notePad, noteKeyboard, noteTouch, rumble } from './input'
 
 export type PadAction = 'back' | 'y' | 'x' | 'l1' | 'r1' | 'start' | 'select' | 'left' | 'right' | 'fullscreen' | 'quit'
 type Dir = 'up' | 'down' | 'left' | 'right'
@@ -169,12 +169,22 @@ function start(): void {
   window.addEventListener('keydown', onKey)
   let mx = -1
   let my = -1
+  // (a tap also sends mouse events after it: they do not count as the mouse)
+  let touchedAt = 0
+  window.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch') {
+      touchedAt = Date.now()
+      noteTouch()
+    }
+  })
+  const byMouse = (): boolean => Date.now() - touchedAt > 800
   window.addEventListener('mousemove', (e) => {
+    if (!byMouse()) return
     if (mx >= 0 && Math.abs(e.screenX - mx) + Math.abs(e.screenY - my) > 12) noteKeyboard()
     mx = e.screenX
     my = e.screenY
   })
-  window.addEventListener('mousedown', () => noteKeyboard())
+  window.addEventListener('mousedown', () => byMouse() && noteKeyboard())
   window.addEventListener('gamepadconnected', (e) => connectSubs.forEach((f) => f(e.gamepad)))
 
   // gamepads (standard mapping): 0 bottom, 1 right, 2 left, 3 top, 4 L1, 5 R1, 8 select, 9 start, 12-15 D-pad;
