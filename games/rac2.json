@@ -41,7 +41,7 @@
       "Stable": "Stabile",
       "Window": "Finestra",
       "Display": "Schermo",
-      "Runs the setup again, translating the game's code even if it is up to date, then rebuilds. Your saves and settings are kept.": "Riavvia il setup traducendo il codice del gioco anche se è aggiornato, poi ricompila. Salvataggi e impostazioni restano.",
+      "Runs the setup again, translating the game's code and writing the renderer's assets from your disc even if they are up to date, then rebuilds. Your saves and settings are kept.": "Riavvia il setup traducendo il codice del gioco e riscrivendo gli asset del renderer dal tuo disco anche se sono aggiornati, poi ricompila. Salvataggi e impostazioni restano.",
       "Full": "Completo",
       "Aspect Ratio": "Proporzioni",
       "Fit to Screen": "Adatta allo schermo",
@@ -70,7 +70,7 @@
       "Render Resolution": "Risoluzione di rendering",
       "Fill Screen": "Riempi schermo",
       "Field of View": "Campo visivo",
-      "Starts the game with --debug-tools: the profiler and the debug tools' overlay (R3), for testing and bug reports.": "Avvia il gioco con --debug-tools: il profiler e l'overlay degli strumenti di debug (R3), per i test e le segnalazioni di bug.",
+      "Starts the game with --debug-tools: the profiler and the debug tools' overlay (F2), for testing and bug reports.": "Avvia il gioco con --debug-tools: il profiler e l'overlay degli strumenti di debug (F2), per i test e le segnalazioni di bug.",
       "Translate the game's code again": "Traduci di nuovo il codice del gioco",
       "Low": "Basso",
       "A multiple of the original's field of view.": "Un multiplo del campo visivo originale.",
@@ -255,12 +255,12 @@
     {"key": "graphics", "label": "Graphics", "page": "Graphics", "values": ["Original", "Enhanced"], "default": 0, "help": "Original draws the original's picture whatever the rows below hold. Enhanced adds the ambient occlusion as set here."},
     {"key": "ambient_occlusion", "label": "Ambient Occlusion", "page": "Graphics", "values": ["Off", "MXAO", "MXAO 1/2"], "default": 1, "help": "Darkens the corners and creases. MXAO 1/2 runs at half resolution."},
     {"key": "ao_intensity", "label": "AO Intensity", "page": "Graphics", "values": ["25%", "50%", "75%", "100%", "125%"], "stored": ["25", "50", "75", "100", "125"], "default": 2, "help": "The ambient occlusion's strength."},
-    {"key": "debug_tools", "label": "Debug Tools", "page": "Launcher", "values": ["Off", "On"], "default": 0, "file": "launcher", "runArgs": [[], ["--debug-tools"]], "help": "Starts the game with --debug-tools: the profiler and the debug tools' overlay (R3), for testing and bug reports."},
-    {"key": "update_channel", "label": "Update Channel", "page": "Launcher", "values": ["Stable", "Development"], "default": 0, "file": "launcher", "updateArgs": [["--channel", "stable"], ["--channel", "development"]], "help": "Stable gets the releases (main while there is none); Development the newest changes on main."},
-    {"key": "jobs", "label": "Parallel Jobs", "page": "Launcher", "values": ["Automatic", "1", "2", "4", "8", "16"], "stored": ["0", "1", "2", "4", "8", "16"], "default": 0, "file": "launcher", "setupArgs": [[], ["-j", "1"], ["-j", "2"], ["-j", "4"], ["-j", "8"], ["-j", "16"]], "help": "How many jobs the setup runs at once. Automatic is fine; 1 is the slowest and uses the least memory."}
+    {"key": "debug_tools", "label": "Debug Tools", "page": "Launcher", "values": ["Off", "On"], "default": 0, "file": "launcher", "runArgs": [[], ["--debug-tools"]], "help": "Starts the game with --debug-tools: the profiler and the debug tools' overlay (F2), for testing and bug reports."},
+    {"key": "update_channel", "label": "Update Channel", "page": "Launcher", "values": ["Stable", "Development"], "default": 0, "file": "launcher", "updateArgs": [["--channel", "stable"], ["--channel", "development"]], "releases": [true, false], "help": "Stable gets the releases (main while there is none); Development the newest changes on main."},
+    {"key": "jobs", "label": "Parallel Jobs", "page": "Launcher", "values": ["Automatic", "1", "2", "4", "8", "16"], "stored": ["0", "1", "2", "4", "8", "16"], "default": 0, "file": "launcher", "setupArgs": [[], ["-j", "1"], ["-j", "2"], ["-j", "4"], ["-j", "8"], ["-j", "16"]], "updateArgs": [[], ["-j", "1"], ["-j", "2"], ["-j", "4"], ["-j", "8"], ["-j", "16"]], "help": "How many jobs the setup runs at once. Automatic is fine; 1 is the slowest and uses the least memory."}
   ],
   "actions": [
-    {"key": "force", "label": "Translate the game's code again", "page": "Launcher", "button": "Set up", "confirm": true, "args": ["--force"], "help": "Runs the setup again, translating the game's code even if it is up to date, then rebuilds. Your saves and settings are kept."}
+    {"key": "force", "label": "Translate the game's code again", "page": "Launcher", "button": "Set up", "confirm": true, "args": ["--force"], "help": "Runs the setup again, translating the game's code and writing the renderer's assets from your disc even if they are up to date, then rebuilds. Your saves and settings are kept."}
   ],
   "coverPlanet": "yeedil",
   "planets": [

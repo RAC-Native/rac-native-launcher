@@ -12,7 +12,7 @@ No game data is included or downloaded: every port is built on your computer fro
 - **Install** a port from your disc image: choose the `.iso` (or drop it on the window), the launcher checks the disc,
   the free space and shows the time left while the port builds.
 - **Update** a port, and **back up its memory card** first (before every install and update; the newest copies
-  are kept, 5 by default). *Settings → Backups* makes a copy by hand or restores one.
+  are kept, 10 by default). *Settings → Backups* makes a copy by hand or restores one.
 - **Launch** it. If the game stops with an error, the launcher shows its last lines, opens the full log, copies the
   system info, or opens a GitHub issue with all of it filled in (nothing is sent until you submit it).
 - **Add to Steam**: a game or the launcher itself, as a non-Steam shortcut with its own artwork (Big Picture and the

@@ -4,7 +4,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { GameManifest, SettingDef, SettingsFileDef } from '@shared/types'
-import { settingIndex } from '@shared/settings'
+import { settingIndex, settingText } from '@shared/settings'
 import { configDir, dataDir } from './paths'
 import * as store from './store'
 
@@ -96,8 +96,20 @@ export async function writeSettings(m: GameManifest, values: Record<string, stri
     byFile.set(fileOf(d), f)
   }
   for (const [name, vals] of byFile) {
-    if (name === 'launcher') store.setGameSettings(m.id, vals)
-    else await writeFileValues(settingsFile(m, name), fileDef(m, name).sep, vals)
+    if (name === 'launcher') {
+      store.setGameSettings(m.id, vals)
+      continue
+    }
+    // The file's other settings that have no line yet get their default, as the game writes them on its first save: a
+    // game reads a missing line as "from an older file" (rac2-native: no graphics line, with the ambient occlusion
+    // off, puts the High preset back), so a file with one line could start the game other than the screen shows.
+    const path = settingsFile(m, name)
+    const sep = fileDef(m, name).sep
+    const have = await readFileValues(path, sep)
+    for (const d of m.settings ?? []) {
+      if (fileOf(d) === name && !(d.key in have) && !(d.key in vals)) vals[d.key] = settingText(d, d.default)
+    }
+    await writeFileValues(path, sep, vals)
   }
 }
 
@@ -131,4 +143,11 @@ export async function branchOf(m: GameManifest): Promise<string> {
     return d.branch[settingIndex(d, values[d.key])] ?? m.branch ?? 'main'
   }
   return m.branch ?? 'main'
+}
+
+/** The updates follow the newest release tag (an update channel's Stable), not the branch's tip. */
+export async function followsReleases(m: GameManifest): Promise<boolean> {
+  const d = m.settings?.find((x) => x.releases)
+  if (!d?.releases) return false
+  return d.releases[settingIndex(d, (await readSettings(m))[d.key])] ?? false
 }

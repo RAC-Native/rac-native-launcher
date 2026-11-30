@@ -227,10 +227,15 @@ export function Library({ ctx }: { ctx: Ctx }): React.JSX.Element {
 
       <Footer
         hints={[
-          { act: 'confirm', text: s?.built ? t('lib.launch') : t('lib.install') },
-          { act: 'y', text: t('lib.settings') },
-          { act: 'x', text: t('lib.update') },
-          { act: 'shoulders', text: t('lib.setCourse') }
+          // (only what the buttons do here: a planned game has nothing to install, set or update yet)
+          ...(g.status === 'planned'
+            ? []
+            : [
+                { act: 'confirm' as const, text: s?.built ? t('lib.launch') : t('lib.install') },
+                { act: 'y' as const, text: t('lib.settings') },
+                ...(s?.built ? [{ act: 'x' as const, text: t('lib.update') }] : [])
+              ]),
+          { act: 'shoulders' as const, text: t('lib.setCourse') }
         ]}
         note={t('lib.note')}
       />

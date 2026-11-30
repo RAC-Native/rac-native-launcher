@@ -33,6 +33,9 @@ export interface SettingDef {
   updateArgs?: string[][]
   /** per value: the git branch the updates follow (an update channel) */
   branch?: string[]
+  /** per value: the updates follow the newest release tag (v<x>.<y>.<z>) instead of the branch's tip, as the port's
+   * own setup does on its Stable channel (the branch while there is no release) */
+  releases?: boolean[]
   /** per value: the {key} placeholder's text in the actions' arguments */
   vars?: string[]
 }
@@ -91,8 +94,9 @@ export interface GameManifest {
   exe?: { posix: string; win32: string }
   /** the game's arguments, with {iso} */
   runArgs?: string[]
-  /** the file where the setup keeps the disc image's path (relative to the game's folder) */
-  isoFile?: string
+  /** where the setup keeps the disc image (relative to the game's folder): a text file whose first line is its path,
+   * or a link to it (.iso); the first that names an existing image is taken */
+  isoFile?: string | string[]
   /** the memory card folder (relative to the game's folder) */
   saves?: string
   /** the folder with the setup's and the game's logs (relative to the game's folder) */

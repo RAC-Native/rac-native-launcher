@@ -1,7 +1,7 @@
 // The games: their manifests, their state on this machine, and the jobs on them (install, update, start).
 import { app } from 'electron'
 import { spawn, execFile, type ChildProcess } from 'node:child_process'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
 import { copyFile, mkdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { basename, join, resolve } from 'node:path'
 import type { ActionDef, DiscInfo, GameEvent, GameManifest, GameProgress, GameStatus, PlatformCmd, UpdateInfo } from '@shared/types'
@@ -10,11 +10,23 @@ import { dataDir, defaultInstallDir } from './paths'
 import * as backups from './backups'
 import { RunLog } from './diag'
 import { tr } from './lang'
-import { branchOf, settingArgs, settingVars } from './settings'
+import { branchOf, followsReleases, settingArgs, settingVars } from './settings'
 import * as store from './store'
 import { zipEntries } from './zip'
 
 const WIN = process.platform === 'win32'
+
+/** The environment of the setups and git. An app opened from the Finder gets only /usr/bin:/bin:/usr/sbin:/sbin, without
+ * Homebrew's folders, where the ports' setups find cmake, glslc and spirv-cross. */
+function jobEnv(): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...process.env, PYTHONUNBUFFERED: '1', GIT_TERMINAL_PROMPT: '0' }
+  if (process.platform === 'darwin') {
+    const have = (env.PATH ?? '').split(':').filter(Boolean)
+    const add = ['/opt/homebrew/bin', '/opt/homebrew/sbin', '/usr/local/bin'].filter((p) => !have.includes(p))
+    env.PATH = [...add, ...have].join(':')
+  }
+  return env
+}
 
 let manifests: GameManifest[] = []
 const tasks = new Map<string, { child: ChildProcess; kind: 'install' | 'update' }>()
@@ -67,13 +79,21 @@ function hasSources(m: GameManifest, dir: string): boolean {
 }
 
 async function isoOf(m: GameManifest, dir: string): Promise<string | undefined> {
-  if (!m.isoFile) return undefined
-  try {
-    const first = (await readFile(join(dir, m.isoFile), 'utf8')).split(/\r?\n/)[0].trim()
-    return first && existsSync(first) ? first : undefined
-  } catch {
-    return undefined
+  for (const f of [m.isoFile ?? []].flat()) {
+    const p = join(dir, f)
+    try {
+      // (a link the setup made to the image: the image itself, never the link, is passed on)
+      if (/\.iso$/i.test(f)) {
+        if (existsSync(p)) return realpathSync(p)
+        continue
+      }
+      const first = (await readFile(p, 'utf8')).split(/\r?\n/)[0].trim()
+      if (first && existsSync(first)) return first
+    } catch {
+      /* not there: the next one */
+    }
   }
+  return undefined
 }
 
 async function progressOf(m: GameManifest): Promise<GameProgress | undefined> {
@@ -136,10 +156,13 @@ function runJob(id: string, kind: 'install' | 'update', argv: string[], cwd: str
   return new Promise((done) => {
     const child = spawn(argv[0], argv.slice(1), {
       cwd,
-      env: { ...process.env, PYTHONUNBUFFERED: '1', GIT_TERMINAL_PROMPT: '0' },
+      env: jobEnv(),
       detached: !WIN,
       windowsHide: true
     })
+    // (no input: a setup's prompts take their default, and setup.cmd's "pause" after a failure returns at once
+    // instead of holding the job until the player cancels it)
+    child.stdin?.end()
     tasks.set(id, { child, kind })
     let tail = ''
     const feed = (chunk: Buffer): void => {
@@ -198,6 +221,11 @@ export async function install(id: string, iso: string, dirArg?: string): Promise
       }
     }
     store.setGameDir(id, dir)
+    // (the Stable channel: the newest release, as the port's own update would take it; the branch while there is none)
+    if (await followsReleases(m)) {
+      const tag = await latestTag(dir)
+      if (tag && (await run('git', ['checkout', '-q', tag], dir)).code === 0) emit({ gameId: id, type: 'log', line: `Release ${tag}` })
+    }
     const argv = [...cmdFor(m.setup!), ...fill(m.setupArgs ?? [], { iso, dir }), ...(await settingArgs(m, 'setup'))]
     const code = await runJob(id, 'install', argv, dir)
     emit({ gameId: id, type: 'done', ok: code === 0, message: code === 0 ? tr('job.ready', { game: m.title }) : tr('job.setupStopped', { code }) })
@@ -234,7 +262,7 @@ export async function cancel(id: string): Promise<void> {
 
 function run(cmd: string, args: string[], cwd: string): Promise<{ code: number; out: string }> {
   return new Promise((done) => {
-    execFile(cmd, args, { cwd, windowsHide: true, timeout: 60_000, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } }, (err, stdout) => {
+    execFile(cmd, args, { cwd, windowsHide: true, timeout: 60_000, env: jobEnv() }, (err, stdout) => {
       // (err.code is the exit status, or a string such as ENOENT when the command could not run)
       const c = (err as { code?: unknown } | null)?.code
       const code = err ? (typeof c === 'number' ? c : 1) : 0
@@ -243,7 +271,20 @@ function run(cmd: string, args: string[], cwd: string): Promise<{ code: number; 
   })
 }
 
-/** New commits on the game's branch (git clones) and what the setup would redo now. */
+/** The newest v<x>.<y>.<z> tag of the clone (fetched with --tags), as the ports' setups pick their Stable release. */
+async function latestTag(dir: string): Promise<string | undefined> {
+  const out = (await run('git', ['tag', '-l', 'v*'], dir)).out
+  const tags = out
+    .split('\n')
+    .map((t) => t.trim())
+    .map((t) => ({ t, v: /^v(\d+)\.(\d+)\.(\d+)$/.exec(t)?.slice(1).map(Number) }))
+    .filter((x): x is { t: string; v: number[] } => !!x.v)
+  tags.sort((a, b) => a.v[0] - b.v[0] || a.v[1] - b.v[1] || a.v[2] - b.v[2])
+  return tags.at(-1)?.t
+}
+
+/** New commits on the game's branch, or up to its newest release on a Stable channel (git clones), and what the setup
+ * would redo now. */
 export async function checkUpdates(id: string): Promise<UpdateInfo> {
   const m = manifest(id)
   const dir = dirOf(id)
@@ -252,9 +293,10 @@ export async function checkUpdates(id: string): Promise<UpdateInfo> {
   if (existsSync(join(dir, '.git'))) {
     const branch = await branchOf(m)
     info.head = (await run('git', ['rev-parse', '--short', 'HEAD'], dir)).out.trim()
-    const f = await run('git', ['fetch', '-q', 'origin', branch], dir)
+    const f = await run('git', ['fetch', '-q', '--tags', 'origin', branch], dir)
     if (f.code !== 0) info.error = 'Could not reach the repository.'
-    const log = await run('git', ['log', '--format=%h%x09%s', `HEAD..origin/${branch}`], dir)
+    const target = ((await followsReleases(m)) && (await latestTag(dir))) || `origin/${branch}`
+    const log = await run('git', ['log', '--format=%h%x09%s', `HEAD..${target}`], dir)
     info.commits = log.out.split('\n').filter(Boolean).map((l) => {
       const [hash, ...rest] = l.split('\t')
       return { hash, subject: rest.join('\t') }
@@ -347,9 +389,10 @@ export async function action(id: string, key: string, picked?: string): Promise<
   if (!s.dir || !s.hasSources) throw new Error(tr('err.notInstalled', { game: m.title }))
   if (a.unzip) return unzipInto(a, s.dir, picked ?? '')
   if (!m.setup) throw new Error(tr('err.notInstalled', { game: m.title }))
-  if (!s.iso && (m.setupArgs ?? []).some((x) => x.includes('{iso}'))) throw new Error(tr('err.noIsoYet'))
   const vars = { ...(await settingVars(m)), iso: s.iso ?? '', dir: s.dir, picked: picked ?? '' }
-  const argv = [...cmdFor(m.setup), ...fill(m.setupArgs ?? [], vars), ...(await settingArgs(m, 'setup', a.omit)), ...fill(a.args ?? [], vars)]
+  // (no disc image known: its option is left out, and the setup finds the one it set up before)
+  const setupArgs = s.iso ? m.setupArgs ?? [] : withoutOption(m.setupArgs ?? [], '{iso}')
+  const argv = [...cmdFor(m.setup), ...fill(setupArgs, vars), ...(await settingArgs(m, 'setup', a.omit)), ...fill(a.args ?? [], vars)]
   const dir = s.dir
   emit({ gameId: id, type: 'start', kind: 'install' })
   void (async () => {
@@ -358,6 +401,17 @@ export async function action(id: string, key: string, picked?: string): Promise<
     emit({ gameId: id, type: 'done', ok: code === 0, message: code === 0 ? tr('job.actionDone', { action: label }) : tr('job.actionStopped', { action: label, code }) })
   })()
   return undefined
+}
+
+/** The arguments without the placeholder and the option before it ("--iso {iso}"). */
+function withoutOption(args: string[], placeholder: string): string[] {
+  const out: string[] = []
+  for (const a of args) {
+    if (a.includes(placeholder)) {
+      if (out.length && out[out.length - 1].startsWith('-')) out.pop()
+    } else out.push(a)
+  }
+  return out
 }
 
 /** A zip's files whose names match (wherever they sit in it: nothing can be written outside `into`); a different file
