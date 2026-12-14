@@ -83,7 +83,7 @@ Build on the system you are building for: electron-builder makes each system's p
 
 The CI (`.github/workflows/build.yml`) builds all three when a release is published, or when started by
 hand (Actions > Build > Run workflow: the packages are then in the run's artifacts). Pushes and pull requests start
-nothing, to save the paid minutes: before merging, run `npm run typecheck` and the system's `npm run dist:...` here. To release, set `version` in `package.json`, then publish a GitHub release tagged `v<version>`
+nothing, to save the paid minutes: before merging, run `npm run typecheck`, `npm test` and the system's `npm run dist:...` here. To release, set `version` in `package.json`, then publish a GitHub release tagged `v<version>`
 (for example `v0.2.0`): the CI builds it and attaches the `.AppImage`, the `Setup .exe` and the two `.dmg`
 (Apple silicon and Intel) to the release.
 
