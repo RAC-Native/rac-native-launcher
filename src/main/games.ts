@@ -19,9 +19,10 @@ import { zipEntries } from './zip'
 const WIN = process.platform === 'win32'
 
 /** The environment of the setups and git. An app opened from the Finder gets only /usr/bin:/bin:/usr/sbin:/sbin, without
- * Homebrew's folders, where the ports' setups find cmake, glslc and spirv-cross. */
+ * Homebrew's folders, where the ports' setups find cmake, glslc and spirv-cross. The programs' messages are in English
+ * (LANGUAGE, read by gettext): git's progress is read below, and the logs end up in bug reports. */
 function jobEnv(): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = { ...process.env, PYTHONUNBUFFERED: '1', GIT_TERMINAL_PROMPT: '0' }
+  const env: NodeJS.ProcessEnv = { ...process.env, PYTHONUNBUFFERED: '1', GIT_TERMINAL_PROMPT: '0', LANGUAGE: 'en' }
   if (process.platform === 'darwin') {
     const have = (env.PATH ?? '').split(':').filter(Boolean)
     const add = ['/opt/homebrew/bin', '/opt/homebrew/sbin', '/usr/local/bin'].filter((p) => !have.includes(p))
@@ -188,7 +189,8 @@ function runJob(id: string, kind: 'install' | 'update', argv: string[], cwd: str
         else {
           const gp = /(?:Receiving objects|Resolving deltas):\s+(\d+)%/.exec(line)
           if (gp) emit({ gameId: id, type: 'percent', value: +gp[1] })
-          emit({ gameId: id, type: 'log', line })
+          // (git prints a progress line for each percent: the log keeps the last one)
+          if (!gp || +gp[1] === 100) emit({ gameId: id, type: 'log', line })
         }
       }
     }
@@ -232,6 +234,13 @@ async function moveClone(id: string, dir: string, branch: string): Promise<Place
   return undefined
 }
 
+/** The sources and their engine as they were before a move. */
+async function putBack(id: string, dir: string, from: Place): Promise<void> {
+  const back = await moveBack(run, dir, from)
+  if (back && hasSubmodules(dir)) await run('git', SUBMODULES.slice(1), dir, LONG)
+  emit({ gameId: id, type: 'log', line: tr(back ? 'job.putBack' : 'job.putBackFailed', { commit: from.commit.slice(0, 8) }) })
+}
+
 /** The setup's arguments for a folder already set up: without a known disc image its option is left out, and the setup
  * finds the one it set up before. */
 function setupArgsFor(m: GameManifest, iso: string | undefined, vars: Record<string, string>): string[] {
@@ -255,10 +264,8 @@ async function updateLine(id: string, m: GameManifest, dir: string, line: string
     if (code !== 0) failed = tr('job.updateStopped', { code })
   }
   if (failed) {
-    const back = await moveBack(run, dir, from)
-    if (back && hasSubmodules(dir)) await run('git', SUBMODULES.slice(1), dir, LONG)
+    await putBack(id, dir, from)
     if (existsSync(kept)) await rename(kept, exe)
-    emit({ gameId: id, type: 'log', line: tr(back ? 'job.putBack' : 'job.putBackFailed', { commit: from.commit.slice(0, 8) }) })
   } else await rm(kept, { force: true })
   emit({ gameId: id, type: 'done', ok: !failed, message: failed ?? tr('job.updated') })
 }
@@ -314,14 +321,20 @@ export async function update(id: string): Promise<void> {
   emit({ gameId: id, type: 'start', kind: 'update' })
   void (async () => {
     await safeBackup(id, 'update')
+    let from: Place | undefined
     if (isClone(dir)) {
       const line = await lineOf(m)
       if (line) return updateLine(id, m, dir, line)
       // (leaving a line: the channels' branch first, or the port's own update would leave the sources as they are)
-      if (isLine(m, (await place(run, dir)).branch) && !(await moveClone(id, dir, await branchOf(m)))) return
+      if (isLine(m, (await place(run, dir)).branch)) {
+        from = await moveClone(id, dir, await branchOf(m))
+        if (!from) return
+      }
     }
     const argv = [...cmdFor(m.setup!), ...(m.updateArgs ?? ['--update']), ...(await settingArgs(m, 'update'))]
     const code = await runJob(id, 'update', argv, dir)
+    // (the port's own update puts back its program, and the sources as far as the branch it started from)
+    if (code !== 0 && from) await putBack(id, dir, from)
     emit({ gameId: id, type: 'done', ok: code === 0, message: code === 0 ? tr('job.updated') : tr('job.updateStopped', { code }) })
   })()
 }
