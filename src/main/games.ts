@@ -2,7 +2,7 @@
 import { app } from 'electron'
 import { spawn, execFile, type ChildProcess } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
-import { copyFile, mkdir, readFile, stat, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { basename, join, resolve } from 'node:path'
 import type { ActionDef, DiscInfo, GameEvent, GameManifest, GameProgress, GameStatus, PlatformCmd, UpdateInfo } from '@shared/types'
 import { bootName, readSystemCnf } from './iso'
@@ -10,7 +10,9 @@ import { dataDir, defaultInstallDir } from './paths'
 import * as backups from './backups'
 import { RunLog } from './diag'
 import { tr } from './lang'
-import { branchOf, followsReleases, settingArgs, settingVars } from './settings'
+import { fetchBranch, hasSubmodules, isClone, moveBack, moveTo, place, SUBMODULES, type Place } from './repo'
+import { branchOf, followsReleases, isLine, lineOf, settingArgs, settingVars, writeSettings } from './settings'
+import { settingText } from '@shared/settings'
 import * as store from './store'
 import { zipEntries } from './zip'
 
@@ -144,6 +146,12 @@ export async function locate(id: string, dir: string): Promise<GameStatus> {
   const m = manifest(id)
   if (!hasSources(m, dir)) throw new Error(tr('err.notFolder', { dir, game: m.project ?? m.title }))
   store.setGameDir(id, dir)
+  // (a clone already on a line, or on none: the setting says what the folder holds, so that nothing switches by itself)
+  const d = m.settings?.find((x) => x.line)
+  if (d?.line && isClone(dir)) {
+    const i = d.line.indexOf((await place(run, dir)).branch ?? null)
+    await writeSettings(m, { [d.key]: settingText(d, i >= 0 ? i : d.default) })
+  }
   return status(id)
 }
 
@@ -201,6 +209,60 @@ function busy(id: string): void {
   if (tasks.has(id)) throw new Error(tr('err.busy'))
 }
 
+/** The submodules (engine/, the shared engine) at the commits the checkout pins; true when there is nothing to do. The
+ * ports' setups do it too: done here first, its download shows as a step of its own and its failure as what it is. */
+async function syncSubmodules(id: string, kind: 'install' | 'update', dir: string): Promise<boolean> {
+  if (!isClone(dir) || !hasSubmodules(dir)) return true
+  emit({ gameId: id, type: 'step', n: 0, total: 4, message: tr('job.engine') })
+  return (await runJob(id, kind, SUBMODULES, dir)) === 0
+}
+
+/** Moves the clone to origin's newest `branch`; undefined (and the job's end told) when it could not. */
+async function moveClone(id: string, dir: string, branch: string): Promise<Place | undefined> {
+  emit({ gameId: id, type: 'step', n: 0, total: 4, message: tr('job.downloading') })
+  // (a download as long as a slow connection takes)
+  const r = await moveTo((c, a, d) => run(c, a, d, LONG), dir, branch)
+  if (r.ok) {
+    const now = await place(run, dir)
+    emit({ gameId: id, type: 'log', line: `${r.from.branch ?? 'HEAD'} ${r.from.commit.slice(0, 8)} -> ${branch} ${now.commit.slice(0, 8)}` })
+    return r.from
+  }
+  const why = { offline: 'job.downloadFailed', changes: 'job.localChanges', commits: 'job.localCommits', checkout: 'job.switchFailed' } as const
+  emit({ gameId: id, type: 'done', ok: false, message: tr(why[r.why], { dir, branch }) })
+  return undefined
+}
+
+/** The setup's arguments for a folder already set up: without a known disc image its option is left out, and the setup
+ * finds the one it set up before. */
+function setupArgsFor(m: GameManifest, iso: string | undefined, vars: Record<string, string>): string[] {
+  return fill(iso ? m.setupArgs ?? [] : withoutOption(m.setupArgs ?? [], '{iso}'), vars)
+}
+
+/** An update on a line (a branch the port's own update does not follow): the branch's newest commit, its engine, then the
+ * setup. When that fails, the previous sources, engine and program are put back, as the port's own update does. */
+async function updateLine(id: string, m: GameManifest, dir: string, line: string): Promise<void> {
+  const iso = await isoOf(m, dir)
+  const from = await moveClone(id, dir, line)
+  if (!from) return
+  const exe = join(dir, WIN ? m.exe!.win32 : m.exe!.posix)
+  const kept = exe + '.launcher-bak'
+  if (existsSync(exe)) await copyFile(exe, kept)
+  let failed: string | undefined
+  if (!(await syncSubmodules(id, 'update', dir))) failed = tr('job.engineFailed')
+  else {
+    const argv = [...cmdFor(m.setup!), ...setupArgsFor(m, iso, { iso: iso ?? '', dir }), ...(await settingArgs(m, 'setup'))]
+    const code = await runJob(id, 'update', argv, dir)
+    if (code !== 0) failed = tr('job.updateStopped', { code })
+  }
+  if (failed) {
+    const back = await moveBack(run, dir, from)
+    if (back && hasSubmodules(dir)) await run('git', SUBMODULES.slice(1), dir, LONG)
+    if (existsSync(kept)) await rename(kept, exe)
+    emit({ gameId: id, type: 'log', line: tr(back ? 'job.putBack' : 'job.putBackFailed', { commit: from.commit.slice(0, 8) }) })
+  } else await rm(kept, { force: true })
+  emit({ gameId: id, type: 'done', ok: !failed, message: failed ?? tr('job.updated') })
+}
+
 export async function install(id: string, iso: string, dirArg?: string): Promise<void> {
   busy(id)
   const m = manifest(id)
@@ -209,7 +271,9 @@ export async function install(id: string, iso: string, dirArg?: string): Promise
   emit({ gameId: id, type: 'start', kind: 'install' })
   void (async () => {
     await safeBackup(id, 'install')
-    if (!hasSources(m, dir)) {
+    const line = await lineOf(m)
+    const there = hasSources(m, dir)
+    if (!there) {
       if (existsSync(dir) && readdirSync(dir).length) {
         emit({ gameId: id, type: 'done', ok: false, message: tr('err.notEmpty', { dir, game: m.project ?? m.title }) })
         return
@@ -222,10 +286,18 @@ export async function install(id: string, iso: string, dirArg?: string): Promise
       }
     }
     store.setGameDir(id, dir)
+    // (a folder already there, on another version of the port than the settings ask for: a line, or back to the channels)
+    if (there && isClone(dir) && (line || isLine(m, (await place(run, dir)).branch))) {
+      if (!(await moveClone(id, dir, await branchOf(m)))) return
+    }
     // (the Stable channel: the newest release, as the port's own update would take it; the branch while there is none)
     if (await followsReleases(m)) {
       const tag = await latestTag(dir)
       if (tag && (await run('git', ['checkout', '-q', tag], dir)).code === 0) emit({ gameId: id, type: 'log', line: `Release ${tag}` })
+    }
+    if (!(await syncSubmodules(id, 'install', dir))) {
+      emit({ gameId: id, type: 'done', ok: false, message: tr('job.engineFailed') })
+      return
     }
     const argv = [...cmdFor(m.setup!), ...fill(m.setupArgs ?? [], { iso, dir }), ...(await settingArgs(m, 'setup'))]
     const code = await runJob(id, 'install', argv, dir)
@@ -242,6 +314,12 @@ export async function update(id: string): Promise<void> {
   emit({ gameId: id, type: 'start', kind: 'update' })
   void (async () => {
     await safeBackup(id, 'update')
+    if (isClone(dir)) {
+      const line = await lineOf(m)
+      if (line) return updateLine(id, m, dir, line)
+      // (leaving a line: the channels' branch first, or the port's own update would leave the sources as they are)
+      if (isLine(m, (await place(run, dir)).branch) && !(await moveClone(id, dir, await branchOf(m)))) return
+    }
     const argv = [...cmdFor(m.setup!), ...(m.updateArgs ?? ['--update']), ...(await settingArgs(m, 'update'))]
     const code = await runJob(id, 'update', argv, dir)
     emit({ gameId: id, type: 'done', ok: code === 0, message: code === 0 ? tr('job.updated') : tr('job.updateStopped', { code }) })
@@ -261,9 +339,11 @@ export async function cancel(id: string): Promise<void> {
   }
 }
 
-function run(cmd: string, args: string[], cwd: string): Promise<{ code: number; out: string }> {
+const LONG = 15 * 60_000
+
+function run(cmd: string, args: string[], cwd: string, timeout = 60_000): Promise<{ code: number; out: string }> {
   return new Promise((done) => {
-    execFile(cmd, args, { cwd, windowsHide: true, timeout: 60_000, env: jobEnv() }, (err, stdout) => {
+    execFile(cmd, args, { cwd, windowsHide: true, timeout, env: jobEnv() }, (err, stdout) => {
       // (err.code is the exit status, or a string such as ENOENT when the command could not run)
       const c = (err as { code?: unknown } | null)?.code
       const code = err ? (typeof c === 'number' ? c : 1) : 0
@@ -294,8 +374,7 @@ export async function checkUpdates(id: string): Promise<UpdateInfo> {
   if (existsSync(join(dir, '.git'))) {
     const branch = await branchOf(m)
     info.head = (await run('git', ['rev-parse', '--short', 'HEAD'], dir)).out.trim()
-    const f = await run('git', ['fetch', '-q', '--tags', 'origin', branch], dir)
-    if (f.code !== 0) info.error = 'Could not reach the repository.'
+    if (!(await fetchBranch(run, dir, branch))) info.error = 'Could not reach the repository.'
     const tag = (await followsReleases(m)) && (await latestTag(dir))
     const target = tag || `origin/${branch}`
     // (git describe: "v0.8.3-2-g0e1a7d2" shown as "v0.8.3+2")
@@ -308,6 +387,10 @@ export async function checkUpdates(id: string): Promise<UpdateInfo> {
       return { hash, subject: rest.join('\t') }
     })
     if (tag && info.commits.length) info.target = tag
+    // (another version of the port asked for, which may have nothing newer: from a line back to the last release)
+    const line = await lineOf(m)
+    const at = (await place(run, dir)).branch
+    if (line ? at !== line : isLine(m, at)) info.switchTo = tag || branch
   }
   if (m.check) {
     const [cmd, ...args] = cmdFor(m.check)
@@ -317,7 +400,7 @@ export async function checkUpdates(id: string): Promise<UpdateInfo> {
       if (r.code === 10) info.rebuildDue = r.out.split('\n').map((l) => l.trim()).filter(Boolean)
     }
   }
-  info.available = info.commits.length > 0 || info.rebuildDue.length > 0
+  info.available = !!info.switchTo || info.commits.length > 0 || info.rebuildDue.length > 0
   return info
 }
 
@@ -397,9 +480,7 @@ export async function action(id: string, key: string, picked?: string): Promise<
   if (a.unzip) return unzipInto(a, s.dir, picked ?? '')
   if (!m.setup) throw new Error(tr('err.notInstalled', { game: m.title }))
   const vars = { ...(await settingVars(m)), iso: s.iso ?? '', dir: s.dir, picked: picked ?? '' }
-  // (no disc image known: its option is left out, and the setup finds the one it set up before)
-  const setupArgs = s.iso ? m.setupArgs ?? [] : withoutOption(m.setupArgs ?? [], '{iso}')
-  const argv = [...cmdFor(m.setup), ...fill(setupArgs, vars), ...(await settingArgs(m, 'setup', a.omit)), ...fill(a.args ?? [], vars)]
+  const argv = [...cmdFor(m.setup), ...setupArgsFor(m, s.iso, vars), ...(await settingArgs(m, 'setup', a.omit)), ...fill(a.args ?? [], vars)]
   const dir = s.dir
   emit({ gameId: id, type: 'start', kind: 'install' })
   void (async () => {
