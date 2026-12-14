@@ -13,6 +13,9 @@ No game data is included or downloaded: every port is built on your computer fro
   the free space and shows the time left while the port builds.
 - **Update** a port, and **back up its memory card** first (before every install and update; the newest copies
   are kept, 10 by default). *Settings → Backups* makes a copy by hand or restores one.
+- **Choose the version** of a port (*Settings → Launcher → Game Version*, rac1 and rac2): the released port, or the one
+  being made on the shared engine, [rac-engine](https://github.com/RAC-Native/rac-engine) (branch `native/1.0`). The next
+  install or update switches to it, and back, keeping your saves and settings.
 - **Launch** it. If the game stops with an error, the launcher shows its last lines, opens the full log, copies the
   system info, or opens a GitHub issue with all of it filled in (nothing is sent until you submit it).
 - **Add to Steam**: a game or the launcher itself, as a non-Steam shortcut with its own artwork (Big Picture and the
@@ -87,7 +90,12 @@ Notes:
   A setting is a line of one of the port's settings files (`settingsFiles`: `key=value` or `key value`, in its config or
   data folder) or one the launcher keeps itself (`"file": "launcher"`); once chosen, its value can add arguments to the
   game's start (`runArgs`), the setup (`setupArgs`) or an update (`updateArgs`), and pick the branch updates follow
-  (`branch`). An action is a Settings button that runs the setup again with some arguments, or copies files from a zip.
+  (`branch`) or the branch the launcher itself keeps the clone on (`line`, below). An action is a Settings button that runs the setup again with some arguments, or copies files from a zip.
+- **The shared engine** is the git submodule `engine/` of the ports' newer branches. The launcher installs with
+  `git clone`, then runs `git submodule update --init --recursive`, so `engine/` is at the commit those sources pin.
+  A port's own `setup --update` only follows its release channels, so on a `line` branch the launcher does the update:
+  fetch, checkout, engine, then the plain setup; if that fails it puts back the sources, the engine and the program
+  (`src/main/repo.ts`, tested by `npm test`). Edited files and unpublished commits are never overwritten.
 - The ports write `progress.json` in their data folder (`~/Library/Application Support/<port>` on macOS,
   `%APPDATA%\<port>` on Windows, `~/.local/share/<port>` on Linux): the current planet, the planets reached, the
   share of the galaxy explored and the time played. The map's planet and the progress follow it.
@@ -109,3 +117,25 @@ Development switches (environment variables):
 A game's manifest can translate its own texts (kicker, chips, settings) with `"l10n": { "it": { "English text":
 "translation" } }`, and give the space its build needs with `"diskGB"`. The launcher's own texts are in
 `src/shared/i18n.ts`: every language must have every key (the typecheck fails otherwise).
+
+## Adding a port
+
+What a port's repository needs before its manifest can say `"status": "available"`:
+
+| Need | Why |
+| ---- | --- |
+| `setup.sh` (and `setup.cmd` for Windows) taking `--iso <image>` and `--no-play` | the install; nothing may wait for an answer (there is no input) |
+| `--update`, or a `line` in the manifest | the updates: with a `line` the launcher fetches the sources and runs the plain setup |
+| a setup run again without `--iso` that finds the disc it was given before | the updates and the Settings' actions |
+| `--check`, which changes nothing and exits with 10 when a setup is due, printing why | the *Rebuild due* notice (other exit codes are ignored) |
+| `[n/N] step` and `  42%` lines | the progress (without them the log still shows) |
+| a file in `isoFile` that gives the disc image's path, and `exe`, `saves`, `logs` | launching, backups, the log |
+| a repository anyone can clone over https | the launcher has no GitHub login (`GIT_TERMINAL_PROMPT=0`) |
+
+State on 2026-12-14 of the two still `"planned"`:
+
+- **rac3** (`wip/view-once`, private repository): the setup fetches the engine and takes `--iso`, `--update` and `--check`.
+  Missing: `--no-play` (an unknown option stops it), `setup.cmd`, exit code 10 from `--check` (it exits with 1), the
+  `[n/N]` steps.
+- **deadlocked** (`native/engine`, private repository): no setup yet; the README lists the steps by hand (build,
+  `dl-unpack`, `dl-levelcore`, `dl-worldexport`).
