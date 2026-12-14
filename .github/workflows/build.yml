@@ -1,12 +1,9 @@
-# Builds the launcher for Linux, Windows and macOS on every push and pull request
-# (the packages are kept as the run's artifacts), and attaches them to a GitHub
-# release when one is published.
+# Builds the launcher for Linux, Windows and macOS when a GitHub release is published, and attaches the
+# packages to it. Started by hand (Actions > Build > Run workflow) it keeps them as the run's artifacts.
+# Not on pushes and pull requests: the minutes of a private repository are paid for.
 name: Build
 
 on:
-  push:
-    branches: [main]
-  pull_request:
   release:
     types: [published]
   workflow_dispatch:
