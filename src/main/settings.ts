@@ -135,8 +135,22 @@ export async function settingVars(m: GameManifest): Promise<Record<string, strin
   return out
 }
 
-/** The git branch the updates follow: an update channel setting's, else the manifest's. */
+/** The branch the launcher keeps the clone on (SettingDef.line), undefined when the update channel decides. */
+export async function lineOf(m: GameManifest): Promise<string | undefined> {
+  const d = m.settings?.find((x) => x.line)
+  if (!d?.line) return undefined
+  return d.line[settingIndex(d, (await readSettings(m))[d.key])] ?? undefined
+}
+
+/** Whether `branch` is one of the game's lines. */
+export function isLine(m: GameManifest, branch: string | undefined): boolean {
+  return !!branch && !!m.settings?.some((d) => d.line?.includes(branch))
+}
+
+/** The git branch the updates follow: the line, else an update channel setting's, else the manifest's. */
 export async function branchOf(m: GameManifest): Promise<string> {
+  const line = await lineOf(m)
+  if (line) return line
   const d = m.settings?.find((x) => x.branch)
   if (d?.branch) {
     const values = await readSettings(m)
@@ -147,6 +161,7 @@ export async function branchOf(m: GameManifest): Promise<string> {
 
 /** The updates follow the newest release tag (an update channel's Stable), not the branch's tip. */
 export async function followsReleases(m: GameManifest): Promise<boolean> {
+  if (await lineOf(m)) return false
   const d = m.settings?.find((x) => x.releases)
   if (!d?.releases) return false
   return d.releases[settingIndex(d, (await readSettings(m))[d.key])] ?? false

@@ -36,6 +36,9 @@ export interface SettingDef {
   /** per value: the updates follow the newest release tag (v<x>.<y>.<z>) instead of the branch's tip, as the port's
    * own setup does on its Stable channel (the branch while there is no release) */
   releases?: boolean[]
+  /** per value: a branch the clone is kept on whatever the update channel says, one the port's own update does not
+   * follow (the builds with the shared engine): the launcher updates it itself (main/repo.ts); null: the channel's */
+  line?: (string | null)[]
   /** per value: the {key} placeholder's text in the actions' arguments */
   vars?: string[]
   /** only on these platforms (process.platform: win32, linux, darwin); left out elsewhere, where it does nothing */
@@ -157,6 +160,8 @@ export interface UpdateInfo {
   version?: string
   /** the release an update goes to (the Stable channel's newest tag), when it is not HEAD's */
   target?: string
+  /** the settings ask for another version of the port (SettingDef.line) than the one checked out: where an update goes */
+  switchTo?: string
   error?: string
 }
 

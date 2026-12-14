@@ -52,6 +52,8 @@ jobs:
 
       - run: npm run typecheck
 
+      - run: npm test
+
       # electron-builder publishes nothing itself: the release job attaches the files.
       # The app is not signed, so it must not look for a signing identity either.
       - run: npm run ${{ matrix.script }} -- ${{ matrix.args }} --publish never

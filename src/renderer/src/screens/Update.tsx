@@ -39,7 +39,7 @@ export function Update({ ctx }: { ctx: Ctx }): React.JSX.Element {
   }
 
   const upToDate = !!u && !u.available && !u.error
-  const onlyRebuild = !!u && u.commits.length === 0 && u.rebuildDue.length > 0
+  const onlyRebuild = !!u && !u.switchTo && u.commits.length === 0 && u.rebuildDue.length > 0
   const title = running
     ? (task?.step?.message ?? t('st.updating'))
     : task?.done && task.kind === 'update'
@@ -83,6 +83,7 @@ export function Update({ ctx }: { ctx: Ctx }): React.JSX.Element {
           {!u && <div className="msg muted">{t('lib.checking')}</div>}
           {u?.error && <div className="msg bad">{u.error}</div>}
           {upToDate && <div className="msg good">{t('up.nothingNew')}</div>}
+          {u?.switchTo && <div className="msg">{t('up.switch', { to: u.switchTo })}</div>}
           {u?.commits.map((c) => (
             <div className="change" key={c.hash}>
               <span className="h">{c.hash}</span>
