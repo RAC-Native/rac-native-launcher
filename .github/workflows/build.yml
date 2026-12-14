@@ -1,11 +1,11 @@
 # Builds the launcher for Linux, Windows and macOS when a GitHub release is published, and attaches the
-# packages to it. Started by hand (Actions > Build > Run workflow) it keeps them as the run's artifacts.
+# packages to it (a pre-release starts nothing: its packages are made and attached by hand). Started by hand (Actions > Build > Run workflow) it keeps them as the run's artifacts.
 # Not on pushes and pull requests: the minutes of a private repository are paid for.
 name: Build
 
 on:
   release:
-    types: [published]
+    types: [released]
   workflow_dispatch:
 
 concurrency:
