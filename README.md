@@ -85,7 +85,8 @@ The CI (`.github/workflows/build.yml`) builds all three when a release is publis
 hand (Actions > Build > Run workflow: the packages are then in the run's artifacts). Pushes and pull requests start
 nothing, to save the paid minutes: before merging, run `npm run typecheck`, `npm test` and the system's `npm run dist:...` here. To release, set `version` in `package.json`, then publish a GitHub release tagged `v<version>`
 (for example `v0.2.0`): the CI builds it and attaches the `.AppImage`, the `Setup .exe` and the two `.dmg`
-(Apple silicon and Intel) to the release.
+(Apple silicon and Intel) to the release. A pre-release starts nothing: build its packages here (Linux can make
+the Windows one too) and attach them by hand.
 
 Notes:
 
