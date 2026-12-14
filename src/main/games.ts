@@ -3,6 +3,7 @@ import { app } from 'electron'
 import { spawn, execFile, type ChildProcess } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
 import { copyFile, mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { homedir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
 import type { ActionDef, DiscInfo, GameEvent, GameManifest, GameProgress, GameStatus, PlatformCmd, UpdateInfo } from '@shared/types'
 import { bootName, readSystemCnf } from './iso'
@@ -33,6 +34,8 @@ function jobEnv(): NodeJS.ProcessEnv {
 
 let manifests: GameManifest[] = []
 const tasks = new Map<string, { child: ChildProcess; kind: 'install' | 'update' }>()
+/** The command a game's setup last asked for, to install the packages it misses. */
+const packages = new Map<string, string>()
 const running = new Map<string, ChildProcess>()
 let emit: (e: GameEvent) => void = () => {}
 
@@ -161,6 +164,20 @@ export async function locate(id: string, dir: string): Promise<GameStatus> {
 // eslint-disable-next-line no-control-regex
 const ANSI = /\x1b\[[0-9;?]*[A-Za-z]/g
 
+/** How to install git on this system: a command, or its site. */
+function howToGetGit(): string {
+  if (WIN) return 'https://git-scm.com/download/win'
+  if (process.platform === 'darwin') return 'xcode-select --install'
+  let ids = ''
+  try {
+    ids = readFileSync('/etc/os-release', 'utf8').split('\n').filter((l) => /^ID(_LIKE)?=/.test(l)).join(' ')
+  } catch { /* no such file: git's own page */ }
+  if (/debian|ubuntu/.test(ids)) return 'sudo apt install git'
+  if (/fedora|rhel/.test(ids)) return 'sudo dnf install git'
+  if (/\barch\b/.test(ids)) return 'sudo pacman -S git'
+  return 'https://git-scm.com/download/linux'
+}
+
 /** Runs a command for a game's job, turning its output into events (lines, the setup's [n/N] steps, its % lines). */
 function runJob(id: string, kind: 'install' | 'update', argv: string[], cwd: string): Promise<number> {
   return new Promise((done) => {
@@ -174,6 +191,7 @@ function runJob(id: string, kind: 'install' | 'update', argv: string[], cwd: str
     // instead of holding the job until the player cancels it)
     child.stdin?.end()
     tasks.set(id, { child, kind })
+    packages.delete(id)
     let tail = ''
     const feed = (chunk: Buffer): void => {
       tail += chunk.toString('utf8')
@@ -188,9 +206,13 @@ function runJob(id: string, kind: 'install' | 'update', argv: string[], cwd: str
         else if (pc) emit({ gameId: id, type: 'percent', value: +pc[1] })
         else {
           const gp = /(?:Receiving objects|Resolving deltas):\s+(\d+)%/.exec(line)
+          const counted = /^remote: \w+ objects:\s+(\d+)%/.exec(line)
           if (gp) emit({ gameId: id, type: 'percent', value: +gp[1] })
+          // (the setup's own words for the packages it misses: "sudo apt install cmake ...")
+          if (/^\s*sudo (apt|dnf|pacman) /.test(line)) packages.set(id, line.trim())
           // (git prints a progress line for each percent: the log keeps the last one)
-          if (!gp || +gp[1] === 100) emit({ gameId: id, type: 'log', line })
+          const progress = gp ?? counted
+          if (!progress || +progress[1] === 100) emit({ gameId: id, type: 'log', line })
         }
       }
     }
@@ -205,6 +227,12 @@ function runJob(id: string, kind: 'install' | 'update', argv: string[], cwd: str
       done(code ?? 1)
     })
   })
+}
+
+/** Why a job's setup stopped: the packages it misses with the command for them, else its exit code. */
+function stopped(id: string, key: 'job.setupStopped' | 'job.updateStopped', code: number): string {
+  const cmd = packages.get(id)
+  return cmd ? tr('job.needPackages', { cmd }) : tr(key, { code })
 }
 
 function busy(id: string): void {
@@ -261,7 +289,7 @@ async function updateLine(id: string, m: GameManifest, dir: string, line: string
   else {
     const argv = [...cmdFor(m.setup!), ...setupArgsFor(m, iso, { iso: iso ?? '', dir }), ...(await settingArgs(m, 'setup'))]
     const code = await runJob(id, 'update', argv, dir)
-    if (code !== 0) failed = tr('job.updateStopped', { code })
+    if (code !== 0) failed = stopped(id, 'job.updateStopped', code)
   }
   if (failed) {
     await putBack(id, dir, from)
@@ -286,6 +314,12 @@ export async function install(id: string, iso: string, dirArg?: string): Promise
         return
       }
       emit({ gameId: id, type: 'step', n: 0, total: 4, message: tr('job.downloading') })
+      if ((await run('git', ['--version'], homedir())).code !== 0) {
+        emit({ gameId: id, type: 'done', ok: false, message: tr('job.noGit', { how: howToGetGit() }) })
+        return
+      }
+      // (the first game's install: ~/RAC-Native is not there yet, and nothing can run in a folder that does not exist)
+      await mkdir(join(dir, '..'), { recursive: true })
       const code = await runJob(id, 'install', ['git', 'clone', '--progress', '--branch', await branchOf(m), m.repo!, dir], join(dir, '..'))
       if (code !== 0) {
         emit({ gameId: id, type: 'done', ok: false, message: tr('job.downloadFailed') })
@@ -308,7 +342,7 @@ export async function install(id: string, iso: string, dirArg?: string): Promise
     }
     const argv = [...cmdFor(m.setup!), ...fill(m.setupArgs ?? [], { iso, dir }), ...(await settingArgs(m, 'setup'))]
     const code = await runJob(id, 'install', argv, dir)
-    emit({ gameId: id, type: 'done', ok: code === 0, message: code === 0 ? tr('job.ready', { game: m.title }) : tr('job.setupStopped', { code }) })
+    emit({ gameId: id, type: 'done', ok: code === 0, message: code === 0 ? tr('job.ready', { game: m.title }) : stopped(id, 'job.setupStopped', code) })
   })()
 }
 
@@ -335,7 +369,7 @@ export async function update(id: string): Promise<void> {
     const code = await runJob(id, 'update', argv, dir)
     // (the port's own update puts back its program, and the sources as far as the branch it started from)
     if (code !== 0 && from) await putBack(id, dir, from)
-    emit({ gameId: id, type: 'done', ok: code === 0, message: code === 0 ? tr('job.updated') : tr('job.updateStopped', { code }) })
+    emit({ gameId: id, type: 'done', ok: code === 0, message: code === 0 ? tr('job.updated') : stopped(id, 'job.updateStopped', code) })
   })()
 }
 

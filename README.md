@@ -39,6 +39,17 @@ Where it keeps things (`<userData>` is `~/Library/Application Support/RAC Native
 | memory card backups     | `<userData>/backups/<game>/<date>-<reason>/`                           |
 | the games' output (log) | `<userData>/logs/<game>.log` (macOS: `~/Library/Logs/RAC Native Launcher`) |
 
+## What a player needs (Linux)
+
+The games are compiled on the player's computer. A fresh Ubuntu 26.04 Desktop has Python and the graphics drivers, and lacks
+two things; the launcher names each one, with the command to install it, when an install needs it:
+
+- git: `sudo apt install git`
+- the compiler and the development packages: the port's setup lists the ones missing, and the launcher shows its command.
+
+The AppImage needs nothing installed (its runtime is static: `toolsets.appimage` in `package.json`; electron-builder's older
+default needs `libfuse2`, which Ubuntu no longer installs, and without it a double click does nothing).
+
 ## Run it from the sources
 
 You need:
