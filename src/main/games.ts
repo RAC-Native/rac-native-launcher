@@ -424,9 +424,9 @@ export async function checkUpdates(id: string): Promise<UpdateInfo> {
     if (!(await fetchBranch(run, dir, branch))) info.error = 'Could not reach the repository.'
     const tag = (await followsReleases(m)) && (await latestTag(dir))
     const target = tag || `origin/${branch}`
-    // (git describe: "v0.8.3-2-g0e1a7d2" shown as "v0.8.3+2")
+    // (git describe: "v0.8.3-2-g0e1a7d2" shown as "v0.8.3+2"; a test build's preview tag too: "v0.9.0-preview.1+2")
     const d = (await run('git', ['describe', '--tags', '--match', 'v*'], dir)).out.trim()
-    const dm = /^(v[\d.]+)(?:-(\d+)-g[0-9a-f]+)?$/.exec(d)
+    const dm = /^(v[\d.]+(?:-[a-z]+\.\d+)?)(?:-(\d+)-g[0-9a-f]+)?$/.exec(d)
     if (dm) info.version = dm[2] ? `${dm[1]}+${dm[2]}` : dm[1]
     const log = await run('git', ['log', '--format=%h%x09%s', `HEAD..${target}`], dir)
     info.commits = log.out.split('\n').filter(Boolean).map((l) => {
