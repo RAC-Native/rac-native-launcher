@@ -81,7 +81,7 @@
       "Debug Tools": "Strumenti di debug",
       "The window's size. Automatic: the display's shape, 85% of its height.": "La dimensione della finestra. Automatico: la forma dello schermo, all'85% della sua altezza.",
       "V-Sync": "V-Sync",
-      "Stable gets the releases (main while there is none); Development the newest changes on main.": "Stabile scarica le release (main finché non ce ne sono); Sviluppo le ultime modifiche su main.",
+      "Stable gets the releases (main while there is none); Development the newest changes from the dev branch, before they are released (new fixes sooner, and new bugs too).": "Stabile scarica le release (main finché non ce ne sono); Sviluppo le ultime modifiche del branch dev, prima che escano (correzioni prima, ma anche bug nuovi).",
       "HUD": "HUD",
       "Draws the 3D at this multiple of the window's resolution.": "Disegna il 3D a questo multiplo della risoluzione della finestra.",
       "Moves the corners of the HUD to the edges of a box of this shape.": "Sposta gli angoli dell'HUD ai bordi di un riquadro di questa forma.",
@@ -273,7 +273,7 @@
     {"key": "ao_intensity", "label": "AO Intensity", "page": "Graphics", "values": ["25%", "50%", "75%", "100%", "125%"], "stored": ["25", "50", "75", "100", "125"], "default": 2, "help": "The ambient occlusion's strength."},
     {"key": "debug_tools", "label": "Debug Tools", "page": "Launcher", "values": ["Off", "On"], "default": 0, "file": "launcher", "runArgs": [[], ["--debug-tools"]], "help": "Starts the game with --debug-tools: the profiler and the debug tools' overlay (F2), for testing and bug reports."},
     {"key": "game_version", "label": "Game Version", "page": "Launcher", "values": ["Released port", "Shared engine (preview)"], "stored": ["port", "engine"], "default": 0, "file": "launcher", "line": [null, "dev"], "help": "Shared engine builds the version in the making, on the engine all the ports share (branch dev): newer, less tested, and the Update Channel does not apply to it. Takes effect at the next install or update; your saves and settings are kept."},
-    {"key": "update_channel", "label": "Update Channel", "page": "Launcher", "values": ["Stable", "Development"], "default": 0, "file": "launcher", "updateArgs": [["--channel", "stable"], ["--channel", "development"]], "releases": [true, false], "help": "Stable gets the releases (main while there is none); Development the newest changes on main."},
+    {"key": "update_channel", "label": "Update Channel", "page": "Launcher", "values": ["Stable", "Development"], "default": 0, "file": "launcher", "updateArgs": [["--channel", "stable"], ["--channel", "development"]], "branch": ["main", "dev"], "releases": [true, false], "help": "Stable gets the releases (main while there is none); Development the newest changes from the dev branch, before they are released (new fixes sooner, and new bugs too)."},
     {"key": "jobs", "label": "Parallel Jobs", "page": "Launcher", "values": ["Automatic", "1", "2", "4", "8", "16"], "stored": ["0", "1", "2", "4", "8", "16"], "default": 0, "file": "launcher", "setupArgs": [[], ["-j", "1"], ["-j", "2"], ["-j", "4"], ["-j", "8"], ["-j", "16"]], "updateArgs": [[], ["-j", "1"], ["-j", "2"], ["-j", "4"], ["-j", "8"], ["-j", "16"]], "help": "How many jobs the setup runs at once. Automatic is fine; 1 is the slowest and uses the least memory."}
   ],
   "actions": [
