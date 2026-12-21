@@ -152,3 +152,7 @@ State on 2026-12-14 of the two still `"planned"`:
   `[n/N]` steps.
 - **deadlocked** (`native/engine`, private repository): no setup yet; the README lists the steps by hand (build,
   `dl-unpack`, `dl-levelcore`, `dl-worldexport`).
+
+## Licence
+
+MIT ([LICENSE](LICENSE)), RAC-Native contributors ([CREDITS.md](CREDITS.md)). The npm dependencies keep their own licences.
