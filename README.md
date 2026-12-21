@@ -14,7 +14,7 @@ No game data is included or downloaded: every port is built on your computer fro
 - **Update** a port, and **back up its memory card** first (before every install and update; the newest copies
   are kept, 10 by default). *Settings → Backups* makes a copy by hand or restores one.
 - **Choose the version** of a port (*Settings → Launcher → Game Version*, rac1 and rac2): the released port, or the one
-  being made on the shared engine, [rac-engine](https://github.com/RAC-Native/rac-engine) (branch `native/1.0`). The next
+  being made on the shared engine, [rac-engine](https://github.com/RAC-Native/rac-engine) (branch `dev`). The next
   install or update switches to it, and back, keeping your saves and settings.
 - **Launch** it. If the game stops with an error, the launcher shows its last lines, opens the full log, copies the
   system info, or opens a GitHub issue with all of it filled in (nothing is sent until you submit it).
