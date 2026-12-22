@@ -106,7 +106,8 @@ Notes:
   (`branch`) or the branch the launcher itself keeps the clone on (`line`, below; none of the ports uses one now).
   `retired` lists what an older launcher left behind: lines a clone may still be on (the next update moves it to the
   update channel's branch) and settings that are gone (their value turned once into the settings that replace them:
-  the old Game Version's *Shared engine* became the Development channel). An action is a Settings button that runs the setup again with some arguments, or copies files from a zip.
+  the old Game Version's *Shared engine* became the Development channel). `oldSaves` names where older versions of a port kept
+  the memory card (rac2 0.1.0: `saves/mc0`): backups copy it with the card, a restore puts each folder back where it was. An action is a Settings button that runs the setup again with some arguments, or copies files from a zip.
 - **The shared engine** is the git submodule `engine/` of the ports. The launcher installs with
   `git clone`, then runs `git submodule update --init --recursive`, so `engine/` is at the commit those sources pin.
   A port's own `setup --update` only follows its release channels, so on a `line` branch the launcher does the update:
