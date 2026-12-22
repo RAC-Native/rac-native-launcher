@@ -17,7 +17,7 @@ export interface WindowState {
 
 interface StoreData {
   /** per game: its folder, and the settings the launcher keeps itself (manifest settings with file "launcher") */
-  games: Record<string, { dir?: string; settings?: Record<string, string> }>
+  games: Record<string, { dir?: string; settings?: Record<string, string>; devPlay?: DevPlay }>
   lastGame?: string
   prefs?: Partial<Prefs>
   window?: WindowState
@@ -58,6 +58,18 @@ export function setGameDir(id: string, dir: string): void {
   save()
 }
 
+/** A developer's own way to start a game (launcher.json only, never in a manifest): Play runs `command` (the
+ * game's folder, if any, as its working folder), and `data` is the folder whose progress.json the map reads. */
+export interface DevPlay {
+  command: string[]
+  data?: string
+}
+
+export function devPlay(id: string): DevPlay | undefined {
+  const p = load().games[id]?.devPlay
+  return p && Array.isArray(p.command) && p.command.length && p.command.every((x) => typeof x === 'string') ? p : undefined
+}
+
 export function gameSettings(id: string): Record<string, string> {
   return { ...load().games[id]?.settings }
 }
@@ -65,6 +77,14 @@ export function gameSettings(id: string): Record<string, string> {
 export function setGameSettings(id: string, values: Record<string, string>): void {
   const d = load()
   d.games[id] = { ...d.games[id], settings: { ...d.games[id]?.settings, ...values } }
+  save()
+}
+
+export function dropGameSettings(id: string, keys: string[]): void {
+  const d = load()
+  const settings = { ...d.games[id]?.settings }
+  for (const k of keys) delete settings[k]
+  d.games[id] = { ...d.games[id], settings }
   save()
 }
 

@@ -3,29 +3,256 @@
   "order": 3,
   "title": "Up Your Arsenal",
   "fullTitle": "Ratchet & Clank: Up Your Arsenal",
-  "kicker": "Sector 3",
+  "kicker": "Sector 3 · rac3-native",
   "accent": "#C8F27A",
-  "status": "planned",
-  "chips": ["Planned"],
+  "status": "available",
+  "project": "rac3-native",
+  "repo": "https://github.com/RAC-Native/rac3-native-game.git",
+  "branch": "main",
+  "disc": {
+    "boot": [
+      "SCUS_973.53"
+    ],
+    "serial": "SCUS-97353",
+    "region": "NTSC-U",
+    "versions": [
+      "1.00"
+    ]
+  },
+  "setup": {
+    "posix": [
+      "bash",
+      "setup.sh"
+    ],
+    "win32": [
+      "cmd.exe",
+      "/d",
+      "/c",
+      "setup.cmd"
+    ]
+  },
+  "setupArgs": [
+    "--iso",
+    "{iso}",
+    "--no-play"
+  ],
+  "updateArgs": [
+    "--update"
+  ],
+  "check": {
+    "posix": [
+      "python3",
+      "tools/setup.py",
+      "--check"
+    ],
+    "win32": [
+      ".toolchain/msys64/clang64/bin/python.exe",
+      "tools/setup.py",
+      "--check"
+    ]
+  },
+  "exe": {
+    "posix": "build/rac3-native",
+    "win32": "build/rac3-native.exe"
+  },
+  "runArgs": [],
+  "isoFile": [
+    "assets/iso/disc-path.txt",
+    "assets/iso/rac3-ntsc-u.iso"
+  ],
+  "saves": "data:memcard",
+  "logs": "build",
+  "diskGB": 12,
+  "chips": [
+    "NTSC-U · SCUS-97353 v1.00",
+    "Shared engine",
+    "Vulkan"
+  ],
   "l10n": {
     "it": {
       "Sector 3": "Settore 3",
-      "Planned": "In programma"
+      "Debug Tools": "Strumenti di debug",
+      "Off": "No",
+      "On": "Sì",
+      "Update Channel": "Canale aggiornamenti",
+      "Stable gets the releases; Development the newest changes from the dev branch, before they are released (new fixes sooner, and new bugs too).": "Stabile scarica le release; Sviluppo le ultime modifiche del branch dev, prima che escano (correzioni prima, ma anche bug nuovi).",
+      "Stable": "Stabile",
+      "Development": "Sviluppo",
+      "Parallel Jobs": "Processi in parallelo",
+      "How many jobs the setup runs at once. Automatic is fine; 1 is the slowest and uses the least memory.": "Quanti processi il setup esegue insieme. Automatico va bene; 1 è il più lento e usa meno memoria.",
+      "Automatic": "Automatico"
     },
     "fr": {
       "Sector 3": "Secteur 3",
-      "Planned": "Prévu"
+      "Debug Tools": "Outils de débogage",
+      "Off": "Non",
+      "On": "Oui",
+      "Update Channel": "Canal de mise à jour",
+      "Stable": "Stable",
+      "Development": "Développement",
+      "Parallel Jobs": "Tâches en parallèle",
+      "Automatic": "Automatique"
     },
     "es": {
-      "Planned": "Previsto"
+      "Debug Tools": "Herramientas de depuración",
+      "Off": "No",
+      "On": "Sí",
+      "Update Channel": "Canal de actualización",
+      "Stable": "Estable",
+      "Development": "Desarrollo",
+      "Parallel Jobs": "Tareas en paralelo",
+      "Automatic": "Automático"
     },
     "de": {
       "Sector 3": "Sektor 3",
-      "Planned": "Geplant"
+      "Debug Tools": "Debug-Werkzeuge",
+      "Off": "Aus",
+      "On": "An",
+      "Update Channel": "Update-Kanal",
+      "Stable": "Stabil",
+      "Development": "Entwicklung",
+      "Parallel Jobs": "Parallele Jobs",
+      "Automatic": "Automatisch"
     }
   },
+  "settings": [
+    {
+      "key": "debug_tools",
+      "label": "Debug Tools",
+      "page": "Launcher",
+      "values": [
+        "Off",
+        "On"
+      ],
+      "default": 0,
+      "file": "launcher",
+      "runArgs": [
+        [],
+        [
+          "--debug-tools"
+        ]
+      ],
+      "help": "Starts the game with --debug-tools: its debug menu and overlays, for testing and bug reports."
+    },
+    {
+      "key": "update_channel",
+      "label": "Update Channel",
+      "page": "Launcher",
+      "values": [
+        "Stable",
+        "Development"
+      ],
+      "default": 0,
+      "file": "launcher",
+      "updateArgs": [
+        [
+          "--channel",
+          "stable"
+        ],
+        [
+          "--channel",
+          "development"
+        ]
+      ],
+      "branch": [
+        "main",
+        "dev"
+      ],
+      "releases": [
+        true,
+        false
+      ],
+      "help": "Stable gets the releases; Development the newest changes from the dev branch, before they are released (new fixes sooner, and new bugs too)."
+    },
+    {
+      "key": "jobs",
+      "label": "Parallel Jobs",
+      "page": "Launcher",
+      "values": [
+        "Automatic",
+        "1",
+        "2",
+        "4",
+        "8",
+        "16"
+      ],
+      "stored": [
+        "0",
+        "1",
+        "2",
+        "4",
+        "8",
+        "16"
+      ],
+      "default": 0,
+      "file": "launcher",
+      "setupArgs": [
+        [],
+        [
+          "-j",
+          "1"
+        ],
+        [
+          "-j",
+          "2"
+        ],
+        [
+          "-j",
+          "4"
+        ],
+        [
+          "-j",
+          "8"
+        ],
+        [
+          "-j",
+          "16"
+        ]
+      ],
+      "updateArgs": [
+        [],
+        [
+          "-j",
+          "1"
+        ],
+        [
+          "-j",
+          "2"
+        ],
+        [
+          "-j",
+          "4"
+        ],
+        [
+          "-j",
+          "8"
+        ],
+        [
+          "-j",
+          "16"
+        ]
+      ],
+      "help": "How many jobs the setup runs at once. Automatic is fine; 1 is the slowest and uses the least memory."
+    }
+  ],
   "coverPlanet": "florana",
   "planets": [
-    { "id": "florana", "name": "Florana", "system": "Solana", "colors": ["#2E7A3A", "#1E5A2A", "#5BAA3A", "#2E5A1E", "#C8F27A"], "layers": { "band": 0.4, "land": 1, "cloud": 0.5 } }
+    {
+      "id": "florana",
+      "name": "Florana",
+      "system": "Solana",
+      "colors": [
+        "#2E7A3A",
+        "#1E5A2A",
+        "#5BAA3A",
+        "#2E5A1E",
+        "#C8F27A"
+      ],
+      "layers": {
+        "band": 0.4,
+        "land": 1,
+        "cloud": 0.5
+      }
+    }
   ]
 }

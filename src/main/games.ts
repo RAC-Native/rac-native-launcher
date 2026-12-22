@@ -12,7 +12,7 @@ import * as backups from './backups'
 import { RunLog } from './diag'
 import { tr } from './lang'
 import { fetchBranch, hasSubmodules, isClone, moveBack, moveTo, place, SUBMODULES, type Place } from './repo'
-import { branchOf, followsReleases, isLine, lineOf, settingArgs, settingVars, writeSettings } from './settings'
+import { branchOf, followsReleases, isLine, lineOf, migrateRetired, settingArgs, settingVars, writeSettings } from './settings'
 import { settingText } from '@shared/settings'
 import * as store from './store'
 import { zipEntries } from './zip'
@@ -104,9 +104,10 @@ async function isoOf(m: GameManifest, dir: string): Promise<string | undefined> 
 }
 
 async function progressOf(m: GameManifest): Promise<GameProgress | undefined> {
-  if (!m.project) return undefined
+  const data = store.devPlay(m.id)?.data ?? (m.project && dataDir(m.project))
+  if (!data) return undefined
   try {
-    return JSON.parse(await readFile(join(dataDir(m.project), 'progress.json'), 'utf8')) as GameProgress
+    return JSON.parse(await readFile(join(data, 'progress.json'), 'utf8')) as GameProgress
   } catch {
     return undefined
   }
@@ -114,9 +115,11 @@ async function progressOf(m: GameManifest): Promise<GameProgress | undefined> {
 
 export async function status(id: string): Promise<GameStatus> {
   const m = manifest(id)
+  await migrateRetired(m)
   const dir = dirOf(id)
   const s: GameStatus = { id, dir, hasSources: false, built: false, running: running.has(id), busy: tasks.get(id)?.kind }
   s.progress = await progressOf(m)
+  if (store.devPlay(id)) return { ...s, built: true, devPlay: true }
   if (!dir) return s
   s.hasSources = hasSources(m, dir)
   s.built = !!m.exe && existsSync(join(dir, WIN ? m.exe.win32 : m.exe.posix))
@@ -299,6 +302,7 @@ async function updateLine(id: string, m: GameManifest, dir: string, line: string
 }
 
 export async function install(id: string, iso: string, dirArg?: string): Promise<void> {
+  if (store.devPlay(id)) throw new Error(tr('err.devPlay', { game: manifest(id).title }))
   busy(id)
   const m = manifest(id)
   if (m.status !== 'available' || !m.setup || !m.repo) throw new Error(tr('err.notInstallable', { game: m.title }))
@@ -349,6 +353,8 @@ export async function install(id: string, iso: string, dirArg?: string): Promise
 export async function update(id: string): Promise<void> {
   busy(id)
   const m = manifest(id)
+  if (store.devPlay(id)) throw new Error(tr('err.devPlay', { game: m.title }))
+  await migrateRetired(m)
   const dir = dirOf(id)
   if (!dir || !m.setup) throw new Error(tr('err.notInstalled', { game: m.title }))
   if (running.has(id)) throw new Error(tr('err.closeFirst'))
@@ -415,18 +421,19 @@ async function latestTag(dir: string): Promise<string | undefined> {
  * would redo now. */
 export async function checkUpdates(id: string): Promise<UpdateInfo> {
   const m = manifest(id)
+  await migrateRetired(m)
   const dir = dirOf(id)
   const info: UpdateInfo = { available: false, commits: [], rebuildDue: [] }
-  if (!dir) return info
+  if (!dir || store.devPlay(id)) return info
   if (existsSync(join(dir, '.git'))) {
     const branch = await branchOf(m)
     info.head = (await run('git', ['rev-parse', '--short', 'HEAD'], dir)).out.trim()
     if (!(await fetchBranch(run, dir, branch))) info.error = 'Could not reach the repository.'
     const tag = (await followsReleases(m)) && (await latestTag(dir))
     const target = tag || `origin/${branch}`
-    // (git describe: "v0.8.3-2-g0e1a7d2" shown as "v0.8.3+2")
+    // (git describe: "v0.8.3-2-g0e1a7d2" shown as "v0.8.3+2"; a test build's preview tag too: "v0.9.0-preview.1+2")
     const d = (await run('git', ['describe', '--tags', '--match', 'v*'], dir)).out.trim()
-    const dm = /^(v[\d.]+)(?:-(\d+)-g[0-9a-f]+)?$/.exec(d)
+    const dm = /^(v[\d.]+(?:-[a-z]+\.\d+)?)(?:-(\d+)-g[0-9a-f]+)?$/.exec(d)
     if (dm) info.version = dm[2] ? `${dm[1]}+${dm[2]}` : dm[1]
     const log = await run('git', ['log', '--format=%h%x09%s', `HEAD..${target}`], dir)
     info.commits = log.out.split('\n').filter(Boolean).map((l) => {
@@ -466,6 +473,8 @@ export function runArgs(id: string, s: GameStatus): string[] {
 
 /** `detach`: the game is its own process group, left running when the launcher quits right after. */
 export async function launch(id: string, onExit: () => void, detach = false): Promise<void> {
+  const dev = store.devPlay(id)
+  if (dev) return launchDev(id, dev, onExit)
   const m = manifest(id)
   const s = await status(id)
   if (!s.dir || !s.built || !m.exe) throw new Error(tr('err.notBuilt', { game: m.title }))
@@ -505,7 +514,7 @@ export async function launch(id: string, onExit: () => void, detach = false): Pr
 /** A copy of the memory card before an install or update rewrites the game's folder (never stops the job). */
 async function safeBackup(id: string, reason: 'install' | 'update'): Promise<void> {
   try {
-    const b = await backups.make(id, savesDir(id), reason)
+    const b = await backups.make(id, cardDir(id), reason, false, oldSavesDirs(id))
     if (b) emit({ gameId: id, type: 'log', line: tr('job.backedUp', { files: b.files }) })
   } catch (e) {
     emit({ gameId: id, type: 'log', line: tr('job.backupFailed', { error: (e as Error).message }) })
@@ -516,6 +525,31 @@ async function safeBackup(id: string, reason: 'install' | 'update'): Promise<voi
 
 /** Runs one of the manifest's actions; `picked` is the file it asked for. A setup run is a job (its events as an
  * install's); a zip's files are copied at once and the message says how many. */
+/** Play through the developer's own command (store.ts DevPlay): it may only start the game and return (as a script
+ * that hands it to systemd-run does), so its end is not the game's; an exit code other than 0 is still reported. */
+async function launchDev(id: string, dev: store.DevPlay, onExit: () => void): Promise<void> {
+  if (running.has(id)) return
+  const log = new RunLog(id)
+  const [cmd, ...args] = dev.command
+  const child = spawn(cmd, args, { cwd: dirOf(id) ?? homedir(), stdio: ['ignore', log.fd, log.fd], detached: true })
+  child.unref()
+  running.set(id, child)
+  emit({ gameId: id, type: 'running', running: true })
+  let ended = false
+  const end = (code: number | null, why?: string): void => {
+    if (ended) return
+    ended = true
+    if (why) log.note(why)
+    log.close()
+    running.delete(id)
+    const crash = code !== 0 ? { code: code ?? -1, signal: null, tail: log.tail(80) } : undefined
+    emit({ gameId: id, type: 'running', running: false, code, crash })
+    onExit()
+  }
+  child.on('error', (e) => end(-1, `Could not start ${cmd}: ${e.message}\n`))
+  child.on('close', (code) => end(code))
+}
+
 export async function action(id: string, key: string, picked?: string): Promise<string | undefined> {
   busy(id)
   const m = manifest(id)
@@ -578,12 +612,31 @@ export function logsDir(id: string): string | undefined {
   return dir && m.logs ? join(dir, m.logs) : undefined
 }
 
+function savesPath(m: GameManifest, id: string, p: string): string | undefined {
+  if (p.startsWith('data:')) return m.project ? join(dataDir(m.project), p.slice(5)) : undefined
+  const dir = dirOf(id)
+  return dir ? join(dir, p) : undefined
+}
+
+/** The memory card folder: the port's own, or while that is not there an older version's (oldSaves) that is. */
 export function savesDir(id: string): string | undefined {
   const m = manifest(id)
   if (!m.saves) return undefined
-  if (m.saves.startsWith('data:')) return m.project ? join(dataDir(m.project), m.saves.slice(5)) : undefined
-  const dir = dirOf(id)
-  return dir ? join(dir, m.saves) : undefined
+  const now = savesPath(m, id, m.saves)
+  if (now && existsSync(now)) return now
+  return oldSavesDirs(id).find((p) => existsSync(p)) ?? now
+}
+
+/** The folders older versions of the port kept the memory card in (GameManifest.oldSaves). */
+export function oldSavesDirs(id: string): string[] {
+  const m = manifest(id)
+  return (m.oldSaves ?? []).map((p) => savesPath(m, id, p)).filter((p): p is string => !!p)
+}
+
+/** The port's own memory card folder, whether or not it is there yet: where backups go back to. */
+export function cardDir(id: string): string | undefined {
+  const m = manifest(id)
+  return m.saves ? savesPath(m, id, m.saves) : undefined
 }
 
 export async function exists(p: string): Promise<boolean> {

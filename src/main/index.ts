@@ -255,10 +255,10 @@ function registerIpc(): void {
   })
 
   ipcMain.handle('backups', (_e, id: string) => backups.list(id))
-  ipcMain.handle('backup', (_e, id: string) => backups.make(id, games.savesDir(id), 'manual'))
+  ipcMain.handle('backup', (_e, id: string) => backups.make(id, games.cardDir(id), 'manual', false, games.oldSavesDirs(id)))
   ipcMain.handle('restore', async (_e, id: string, backupId: string) => {
     if ((await games.status(id)).running) throw new Error(tr('err.closeFirst'))
-    await backups.restore(id, games.savesDir(id), backupId)
+    await backups.restore(id, games.cardDir(id), backupId, games.oldSavesDirs(id))
   })
 
   ipcMain.handle('addToSteam', async (_e, id: string | null, mode: 'ask' | 'close' | 'anyway') => {

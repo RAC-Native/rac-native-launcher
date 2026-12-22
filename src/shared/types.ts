@@ -91,6 +91,9 @@ export interface GameManifest {
   project?: string
   repo?: string
   branch?: string
+  /** what an older launcher left behind: lines (SettingDef.line) a clone may still be on, which the next update leaves
+   * for the update channel's branch; and launcher settings that are gone, each value turned into others (by key) once */
+  retired?: { lines?: string[]; settings?: { key: string; value: string; set: Record<string, string> }[] }
   disc?: { boot: string[]; serial: string; region: string; versions: string[] }
   setup?: PlatformCmd
   setupArgs?: string[]
@@ -104,6 +107,9 @@ export interface GameManifest {
   isoFile?: string | string[]
   /** the memory card folder (relative to the game's folder) */
   saves?: string
+  /** where older versions of the port kept the memory card (the same syntax as saves): backed up and restored with it,
+   * and shown when saves is not there yet (a port that moved its card copies it once and leaves the old folder) */
+  oldSaves?: string[]
   /** the folder with the setup's and the game's logs (relative to the game's folder) */
   logs?: string
   chips: string[]
@@ -147,6 +153,8 @@ export interface GameStatus {
   running: boolean
   progress?: GameProgress
   busy?: 'install' | 'update'
+  /** started by the developer's own command (store.ts DevPlay): nothing to install or update */
+  devPlay?: boolean
 }
 
 export interface UpdateInfo {
