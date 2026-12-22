@@ -142,9 +142,21 @@ export async function lineOf(m: GameManifest): Promise<string | undefined> {
   return d.line[settingIndex(d, (await readSettings(m))[d.key])] ?? undefined
 }
 
-/** Whether `branch` is one of the game's lines. */
+/** Whether `branch` is one of the game's lines, or one an older launcher kept clones on (GameManifest.retired.lines). */
 export function isLine(m: GameManifest, branch: string | undefined): boolean {
-  return !!branch && !!m.settings?.some((d) => d.line?.includes(branch))
+  return !!branch && (!!m.settings?.some((d) => d.line?.includes(branch)) || !!m.retired?.lines?.includes(branch))
+}
+
+/** Turns the values of settings an older launcher kept (GameManifest.retired.settings) into the settings that replace
+ * them, once: the old value is dropped from launcher.json. */
+export async function migrateRetired(m: GameManifest): Promise<void> {
+  const rules = m.retired?.settings
+  if (!rules?.length) return
+  const kept = store.gameSettings(m.id)
+  const gone = rules.filter((r) => r.key in kept)
+  if (!gone.length) return
+  for (const r of gone) if (kept[r.key] === r.value) await writeSettings(m, r.set)
+  store.dropGameSettings(m.id, gone.map((r) => r.key))
 }
 
 /** The git branch the updates follow: the line, else an update channel setting's, else the manifest's. */

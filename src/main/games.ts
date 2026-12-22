@@ -12,7 +12,7 @@ import * as backups from './backups'
 import { RunLog } from './diag'
 import { tr } from './lang'
 import { fetchBranch, hasSubmodules, isClone, moveBack, moveTo, place, SUBMODULES, type Place } from './repo'
-import { branchOf, followsReleases, isLine, lineOf, settingArgs, settingVars, writeSettings } from './settings'
+import { branchOf, followsReleases, isLine, lineOf, migrateRetired, settingArgs, settingVars, writeSettings } from './settings'
 import { settingText } from '@shared/settings'
 import * as store from './store'
 import { zipEntries } from './zip'
@@ -114,6 +114,7 @@ async function progressOf(m: GameManifest): Promise<GameProgress | undefined> {
 
 export async function status(id: string): Promise<GameStatus> {
   const m = manifest(id)
+  await migrateRetired(m)
   const dir = dirOf(id)
   const s: GameStatus = { id, dir, hasSources: false, built: false, running: running.has(id), busy: tasks.get(id)?.kind }
   s.progress = await progressOf(m)
@@ -349,6 +350,7 @@ export async function install(id: string, iso: string, dirArg?: string): Promise
 export async function update(id: string): Promise<void> {
   busy(id)
   const m = manifest(id)
+  await migrateRetired(m)
   const dir = dirOf(id)
   if (!dir || !m.setup) throw new Error(tr('err.notInstalled', { game: m.title }))
   if (running.has(id)) throw new Error(tr('err.closeFirst'))
@@ -415,6 +417,7 @@ async function latestTag(dir: string): Promise<string | undefined> {
  * would redo now. */
 export async function checkUpdates(id: string): Promise<UpdateInfo> {
   const m = manifest(id)
+  await migrateRetired(m)
   const dir = dirOf(id)
   const info: UpdateInfo = { available: false, commits: [], rebuildDue: [] }
   if (!dir) return info

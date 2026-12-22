@@ -91,6 +91,9 @@ export interface GameManifest {
   project?: string
   repo?: string
   branch?: string
+  /** what an older launcher left behind: lines (SettingDef.line) a clone may still be on, which the next update leaves
+   * for the update channel's branch; and launcher settings that are gone, each value turned into others (by key) once */
+  retired?: { lines?: string[]; settings?: { key: string; value: string; set: Record<string, string> }[] }
   disc?: { boot: string[]; serial: string; region: string; versions: string[] }
   setup?: PlatformCmd
   setupArgs?: string[]
