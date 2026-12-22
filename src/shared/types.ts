@@ -107,6 +107,9 @@ export interface GameManifest {
   isoFile?: string | string[]
   /** the memory card folder (relative to the game's folder) */
   saves?: string
+  /** where older versions of the port kept the memory card (the same syntax as saves): backed up and restored with it,
+   * and shown when saves is not there yet (a port that moved its card copies it once and leaves the old folder) */
+  oldSaves?: string[]
   /** the folder with the setup's and the game's logs (relative to the game's folder) */
   logs?: string
   chips: string[]

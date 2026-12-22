@@ -508,7 +508,7 @@ export async function launch(id: string, onExit: () => void, detach = false): Pr
 /** A copy of the memory card before an install or update rewrites the game's folder (never stops the job). */
 async function safeBackup(id: string, reason: 'install' | 'update'): Promise<void> {
   try {
-    const b = await backups.make(id, savesDir(id), reason)
+    const b = await backups.make(id, cardDir(id), reason, false, oldSavesDirs(id))
     if (b) emit({ gameId: id, type: 'log', line: tr('job.backedUp', { files: b.files }) })
   } catch (e) {
     emit({ gameId: id, type: 'log', line: tr('job.backupFailed', { error: (e as Error).message }) })
@@ -581,12 +581,31 @@ export function logsDir(id: string): string | undefined {
   return dir && m.logs ? join(dir, m.logs) : undefined
 }
 
+function savesPath(m: GameManifest, id: string, p: string): string | undefined {
+  if (p.startsWith('data:')) return m.project ? join(dataDir(m.project), p.slice(5)) : undefined
+  const dir = dirOf(id)
+  return dir ? join(dir, p) : undefined
+}
+
+/** The memory card folder: the port's own, or while that is not there an older version's (oldSaves) that is. */
 export function savesDir(id: string): string | undefined {
   const m = manifest(id)
   if (!m.saves) return undefined
-  if (m.saves.startsWith('data:')) return m.project ? join(dataDir(m.project), m.saves.slice(5)) : undefined
-  const dir = dirOf(id)
-  return dir ? join(dir, m.saves) : undefined
+  const now = savesPath(m, id, m.saves)
+  if (now && existsSync(now)) return now
+  return oldSavesDirs(id).find((p) => existsSync(p)) ?? now
+}
+
+/** The folders older versions of the port kept the memory card in (GameManifest.oldSaves). */
+export function oldSavesDirs(id: string): string[] {
+  const m = manifest(id)
+  return (m.oldSaves ?? []).map((p) => savesPath(m, id, p)).filter((p): p is string => !!p)
+}
+
+/** The port's own memory card folder, whether or not it is there yet: where backups go back to. */
+export function cardDir(id: string): string | undefined {
+  const m = manifest(id)
+  return m.saves ? savesPath(m, id, m.saves) : undefined
 }
 
 export async function exists(p: string): Promise<boolean> {

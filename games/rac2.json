@@ -18,7 +18,8 @@
   "exe": { "posix": "build/rac2-native", "win32": "build/rac2-native.exe" },
   "runArgs": ["{iso}"],
   "isoFile": "assets/iso-path.txt",
-  "saves": "saves/mc0",
+  "saves": "data:memcard",
+  "oldSaves": ["saves/mc0"],
   "diskGB": 8,
   "chips": ["NTSC-U · SCUS-97268 v1.01", "GS replica + MRP", "Vulkan"],
   "l10n": {
