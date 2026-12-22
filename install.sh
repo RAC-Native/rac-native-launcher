@@ -59,10 +59,10 @@ import json, sys
 for r in json.load(sys.stdin):
     if r.get("draft"): continue
     for a in r.get("assets", []):
-        if a["name"].endswith("-linux.AppImage") and (a.get("digest") or "").startswith("sha256:"):
+        if a["name"].endswith(".AppImage") and (a.get("digest") or "").startswith("sha256:"):
             print(r["tag_name"], a["browser_download_url"], a["digest"][7:]); sys.exit()
 ') || true
-[ $# -eq 3 ] || die "no release with a Linux AppImage and its checksum was found"
+[ $# -eq 3 ] || die "no release with a Linux AppImage (and its checksum) was found"
 TAG=$1 URL=$2 SUM=$3
 
 if [ -x "$APP" ] && printf '%s  %s\n' "$SUM" "$APP" | sha256sum -c --status 2>/dev/null; then
