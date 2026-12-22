@@ -68,6 +68,14 @@ export function setGameSettings(id: string, values: Record<string, string>): voi
   save()
 }
 
+export function dropGameSettings(id: string, keys: string[]): void {
+  const d = load()
+  const settings = { ...d.games[id]?.settings }
+  for (const k of keys) delete settings[k]
+  d.games[id] = { ...d.games[id], settings }
+  save()
+}
+
 // Steam Deck / SteamOS game mode, Big Picture
 export const STEAM_DECK = process.env.SteamDeck === '1'
 export const BIG_PICTURE = process.env.SteamGamepadUI === '1' || process.env.SteamTenfoot === '1'

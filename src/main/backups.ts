@@ -45,18 +45,39 @@ export async function list(id: string): Promise<Backup[]> {
   return out.sort((a, b) => b.date.localeCompare(a.date))
 }
 
-/** Copies the memory card folder; null when there is nothing in it to keep. */
-export async function make(id: string, saves: string | undefined, reason: Backup['reason'], keepAll = false): Promise<Backup | null> {
-  if (!saves || !existsSync(saves)) return null
-  const size = await walk(saves)
-  if (!size.files) return null
+async function filled(dir: string | undefined): Promise<{ files: number; bytes: number } | null> {
+  if (!dir || !existsSync(dir)) return null
+  const size = await walk(dir)
+  return size.files ? size : null
+}
+
+/** Copies the memory card folder (as card/), and an older version's folders that have files (as old-<n>/, by their
+ * place in `old`); null when there is nothing in any of them to keep. */
+export async function make(
+  id: string,
+  saves: string | undefined,
+  reason: Backup['reason'],
+  keepAll = false,
+  old: string[] = []
+): Promise<Backup | null> {
+  const parts: [string, string][] = []
+  let files = 0
+  let bytes = 0
+  for (const [dir, as] of [[saves, 'card'], ...old.map((d, n) => [d, `old-${n}`])] as [string | undefined, string][]) {
+    const size = await filled(dir)
+    if (!size) continue
+    parts.push([dir!, as])
+    files += size.files
+    bytes += size.bytes
+  }
+  if (!parts.length) return null
   const date = new Date().toISOString()
   const name = `${date.replace(/[:.]/g, '-')}-${reason}`
   const dir = join(root(id), name)
   const tmp = dir + '.part'
   await mkdir(tmp, { recursive: true })
-  await cp(saves, join(tmp, 'card'), { recursive: true, preserveTimestamps: true })
-  const meta: Backup = { id: name, date, reason, files: size.files, bytes: size.bytes }
+  for (const [src, as] of parts) await cp(src, join(tmp, as), { recursive: true, preserveTimestamps: true })
+  const meta: Backup = { id: name, date, reason, files, bytes }
   await writeFile(join(tmp, 'backup.json'), JSON.stringify(meta, null, 2))
   await rename(tmp, dir)
   if (!keepAll) await prune(id)
@@ -69,18 +90,8 @@ async function prune(id: string): Promise<void> {
   for (const b of all.slice(keep)) await rm(join(root(id), b.id), { recursive: true, force: true })
 }
 
-/** Puts a copy back: the current card is copied first (reason "restore"), then replaced file by file. */
-export async function restore(id: string, saves: string | undefined, backupId: string): Promise<void> {
-  if (!saves) throw new Error(tr('err.noSaves'))
-  const all = await list(id)
-  const b = all.find((x) => x.id === backupId)
-  if (!b) throw new Error(tr('err.noBackup'))
-  const src = join(root(id), b.id, 'card')
-  // (the folder's name comes from the listing, never from the caller: it must stay inside the backups folder)
-  if (relative(root(id), src).startsWith('..')) throw new Error(tr('err.noBackup'))
-  // (no pruning yet: it could remove the very copy being restored)
-  await make(id, saves, 'restore', true)
-  // the card is moved aside, the copy put in its place, then the old one removed
+/** One folder of a copy put back: the folder moved aside, the copy put in its place, then the old one removed. */
+async function putBack(src: string, saves: string): Promise<void> {
   const aside = saves + '.before-restore'
   await rm(aside, { recursive: true, force: true })
   if (existsSync(saves)) await rename(saves, aside)
@@ -92,5 +103,22 @@ export async function restore(id: string, saves: string | undefined, backupId: s
     throw e
   }
   await rm(aside, { recursive: true, force: true })
+}
+
+/** Puts a copy back: the current folders are copied first (reason "restore"), then each folder the copy holds is
+ * replaced (card/ in the card folder, old-<n>/ in the older version's folder). */
+export async function restore(id: string, saves: string | undefined, backupId: string, old: string[] = []): Promise<void> {
+  if (!saves) throw new Error(tr('err.noSaves'))
+  const all = await list(id)
+  const b = all.find((x) => x.id === backupId)
+  if (!b) throw new Error(tr('err.noBackup'))
+  const base = join(root(id), b.id)
+  // (the folder's name comes from the listing, never from the caller: it must stay inside the backups folder)
+  if (relative(root(id), base).startsWith('..')) throw new Error(tr('err.noBackup'))
+  const parts = [[join(base, 'card'), saves], ...old.map((d, n) => [join(base, `old-${n}`), d])].filter(([src]) => existsSync(src))
+  if (!parts.length) throw new Error(tr('err.noBackup'))
+  // (no pruning yet: it could remove the very copy being restored)
+  await make(id, saves, 'restore', true, old)
+  for (const [src, dst] of parts) await putBack(src, dst)
   await prune(id)
 }
