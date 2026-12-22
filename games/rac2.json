@@ -21,7 +21,6 @@
   "saves": "data:memcard",
   "oldSaves": ["saves/mc0"],
   "diskGB": 8,
-  "chips": ["NTSC-U · SCUS-97268 v1.01", "GS replica + MRP", "Vulkan"],
   "l10n": {
     "it": {
       "Sector 2 · rac2-native": "Settore 2 · rac2-native",

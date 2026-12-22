@@ -63,11 +63,6 @@
   "saves": "data:memcard",
   "logs": "build",
   "diskGB": 12,
-  "chips": [
-    "NTSC-U · SCUS-97353 v1.00",
-    "Shared engine",
-    "Vulkan"
-  ],
   "l10n": {
     "it": {
       "Sector 3": "Settore 3",
