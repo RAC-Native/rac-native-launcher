@@ -39,6 +39,18 @@ Where it keeps things (`<userData>` is `~/Library/Application Support/RAC Native
 | memory card backups     | `<userData>/backups/<game>/<date>-<reason>/`                           |
 | the games' output (log) | `<userData>/logs/<game>.log` (macOS: `~/Library/Logs/RAC Native Launcher`) |
 
+## Install it
+
+On Linux (x86_64), for your user only, no sudo:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/RAC-Native/rac-native-launcher/main/install.sh | sh
+```
+
+It downloads the newest release's AppImage (pre-releases included), checks its SHA-256, and adds the launcher to the
+applications menu (`install.sh` says what it writes where). Run it again to update or repair it; the launcher also
+updates itself from then on. `... | sh -s -- --uninstall` removes it, and leaves the games, saves and settings.
+
 ## What a player needs (Linux)
 
 The games are compiled on the player's computer. A fresh Ubuntu 26.04 Desktop has Python and the graphics drivers, and lacks
