@@ -239,7 +239,7 @@ function startAmbience(a: Bus): void {
   for (const n of ambNodes) n.start()
   // a far sonar ping every 7 to 15 s, through the echo
   const ping = (): void => {
-    if (bus && on && !document.hidden) {
+    if (bus && on && !playing && !document.hidden) {
       const t = c.currentTime
       const o = c.createOscillator()
       o.frequency.setValueAtTime(1760, t)
@@ -255,9 +255,18 @@ function startAmbience(a: Bus): void {
   window.setTimeout(ping, 4000)
 }
 
-/** Fades the ambience in or out (started the first time it is wanted). */
+let playing = false
+
+/** A game is running (or none is): the ambience fades out while one runs, and back in after. */
+export function gameRunning(yes: boolean): void {
+  if (playing === yes) return
+  playing = yes
+  ambience(on && !document.hidden)
+}
+
+/** Fades the ambience in or out (started the first time it is wanted; never while a game runs). */
 export function ambience(want: boolean): void {
-  if (want && ambVol === 0) want = false
+  if (want && (ambVol === 0 || playing)) want = false
   if (!want && !bus) return
   const a = audio()
   if (!a) return

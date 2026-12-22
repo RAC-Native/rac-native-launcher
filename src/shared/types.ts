@@ -112,7 +112,6 @@ export interface GameManifest {
   oldSaves?: string[]
   /** the folder with the setup's and the game's logs (relative to the game's folder) */
   logs?: string
-  chips: string[]
   settings?: SettingDef[]
   /** the settings files the settings name (besides settings.ini in the data folder) */
   settingsFiles?: Record<string, SettingsFileDef>

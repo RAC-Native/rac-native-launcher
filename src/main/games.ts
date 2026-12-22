@@ -504,8 +504,9 @@ export async function launch(id: string, onExit: () => void, detach = false): Pr
     if (failed) return
     log.close()
     running.delete(id)
-    // an exit code other than 0, or a signal (a crash), is reported; closing the game's window is code 0
-    const crashed = (code !== null && code !== 0) || (code === null && !!signal)
+    // an exit code other than 0, or a signal (a crash), is reported; closing the game's window is code 0, and the
+    // signals (or a shell's 128+n codes) that ask a program to close, as a desktop does, are not crashes either
+    const crashed = !closedByUser(code, signal) && ((code !== null && code !== 0) || (code === null && !!signal))
     emit({ gameId: id, type: 'running', running: false, code, crash: crashed ? { code, signal, tail: log.tail(80) } : undefined })
     onExit()
   })
@@ -525,13 +526,20 @@ async function safeBackup(id: string, reason: 'install' | 'update'): Promise<voi
 
 /** Runs one of the manifest's actions; `picked` is the file it asked for. A setup run is a job (its events as an
  * install's); a zip's files are copied at once and the message says how many. */
-/** Play through the developer's own command (store.ts DevPlay): it may only start the game and return (as a script
- * that hands it to systemd-run does), so its end is not the game's; an exit code other than 0 is still reported. */
+/** A close the player asked for (the window's close, Alt+F4, the desktop's log out): not a crash. */
+function closedByUser(code: number | null, signal: NodeJS.Signals | null): boolean {
+  return ['SIGTERM', 'SIGINT', 'SIGHUP'].includes(signal ?? '') || code === 129 || code === 130 || code === 143
+}
+
+/** Play through the developer's own command (store.ts DevPlay). The command may only start the game and return (a
+ * script that hands it to systemd-run does): then `running`, when given, says while the game runs (exit code 0), and
+ * the launcher waits for it as for its own game. Only a start command that fails is reported. */
 async function launchDev(id: string, dev: store.DevPlay, onExit: () => void): Promise<void> {
   if (running.has(id)) return
   const log = new RunLog(id)
   const [cmd, ...args] = dev.command
-  const child = spawn(cmd, args, { cwd: dirOf(id) ?? homedir(), stdio: ['ignore', log.fd, log.fd], detached: true })
+  const cwd = dirOf(id) ?? homedir()
+  const child = spawn(cmd, args, { cwd, stdio: ['ignore', log.fd, log.fd], detached: true })
   child.unref()
   running.set(id, child)
   emit({ gameId: id, type: 'running', running: true })
@@ -546,8 +554,20 @@ async function launchDev(id: string, dev: store.DevPlay, onExit: () => void): Pr
     emit({ gameId: id, type: 'running', running: false, code, crash })
     onExit()
   }
+  // the game, once the command has started it: up to 60 s to appear, then until it is gone
+  const follow = async (): Promise<void> => {
+    const [rc, ...ra] = dev.running!
+    const t0 = Date.now()
+    let seen = false
+    for (;;) {
+      await new Promise((r) => setTimeout(r, 1500))
+      const up = (await run(rc, ra, cwd, 10_000)).code === 0
+      if (up) seen = true
+      else if (seen || Date.now() - t0 > 60_000) return end(0)
+    }
+  }
   child.on('error', (e) => end(-1, `Could not start ${cmd}: ${e.message}\n`))
-  child.on('close', (code) => end(code))
+  child.on('close', (code) => (code === 0 && dev.running?.length ? void follow() : end(code)))
 }
 
 export async function action(id: string, key: string, picked?: string): Promise<string | undefined> {

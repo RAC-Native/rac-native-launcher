@@ -230,13 +230,6 @@ export function Library({ ctx }: { ctx: Ctx }): React.JSX.Element {
                 {gt(g, g.kicker)}
               </span>
               <h1 className="title">{g.title}</h1>
-              <div className="row tl-chips">
-                {g.chips.map((c) => (
-                  <span className="chip" key={c}>
-                    {gt(g, c)}
-                  </span>
-                ))}
-              </div>
               {g.status !== "planned" && (
                 <div className="row" style={{ fontWeight: 500 }}>
                   <span className="dot" style={{ background: st.tone }} />
@@ -311,13 +304,6 @@ export function Library({ ctx }: { ctx: Ctx }): React.JSX.Element {
             {gt(g, g.kicker)}
           </span>
           <h1 className="title">{g.title}</h1>
-          <div className="row">
-            {g.chips.map((c) => (
-              <span className="chip" key={c}>
-                {gt(g, c)}
-              </span>
-            ))}
-          </div>
           {g.status !== "planned" && (
             <div className="row" style={{ fontWeight: 500 }}>
               <span className="dot" style={{ background: st.tone }} />

@@ -20,11 +20,9 @@
   "isoFile": ["assets/iso/disc-path.txt", "assets/iso/rac1-ntsc-u.iso", "assets/iso/rac1-pal.iso"],
   "saves": "data:memcard",
   "diskGB": 6,
-  "chips": ["NTSC-U · SCUS-97199", "PAL · SCES-50916", "Native renderer"],
   "l10n": {
     "it": {
       "Sector 1 · rac1-native": "Settore 1 · rac1-native",
-      "Native renderer": "Renderer nativo",
       "Add a data disc": "Aggiungi un disco dati",
       "The game's point lights per pixel; All adds the emitters and hand-placed lights.": "Le luci puntiformi del gioco per pixel; Tutte aggiunge gli emettitori e le luci piazzate a mano.",
       "Bug fix: Ratchet no longer slips off a Hydrodisplacer faucet he steps onto from some sides.": "Correzione: Ratchet non scivola più da un rubinetto dell'Idrospostatore su cui sale da certi lati.",
@@ -162,7 +160,6 @@
     },
     "fr": {
       "Sector 1 · rac1-native": "Secteur 1 · rac1-native",
-      "Native renderer": "Rendu natif",
       "Add a data disc": "Ajouter un disque de données",
       "Italian": "Italien",
       "Movie Subtitles": "Sous-titres des films",
@@ -254,7 +251,6 @@
       "Surface Detail": "Détail des surfaces"
     },
     "es": {
-      "Native renderer": "Renderizador nativo",
       "Add a data disc": "Añadir un disco de datos",
       "Italian": "Italiano",
       "Movie Subtitles": "Subtítulos de vídeos",
@@ -347,7 +343,6 @@
     },
     "de": {
       "Sector 1 · rac1-native": "Sektor 1 · rac1-native",
-      "Native renderer": "Nativer Renderer",
       "Add a data disc": "Datendisc hinzufügen",
       "Italian": "Italienisch",
       "Movie Subtitles": "Film-Untertitel",
