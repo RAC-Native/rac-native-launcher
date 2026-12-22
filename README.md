@@ -7,6 +7,9 @@ included).
 
 No game data is included or downloaded: every port is built on your computer from **your own copy** of the game.
 
+*Ratchet & Clank* is a trademark of Sony Interactive Entertainment. This project is not affiliated with, authorised or
+endorsed by Sony Interactive Entertainment or Insomniac Games.
+
 ## What it does
 
 - **Install** a port from your disc image: choose the `.iso` (or drop it on the window), the launcher checks the disc,
