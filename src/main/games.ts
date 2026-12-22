@@ -104,9 +104,10 @@ async function isoOf(m: GameManifest, dir: string): Promise<string | undefined> 
 }
 
 async function progressOf(m: GameManifest): Promise<GameProgress | undefined> {
-  if (!m.project) return undefined
+  const data = store.devPlay(m.id)?.data ?? (m.project && dataDir(m.project))
+  if (!data) return undefined
   try {
-    return JSON.parse(await readFile(join(dataDir(m.project), 'progress.json'), 'utf8')) as GameProgress
+    return JSON.parse(await readFile(join(data, 'progress.json'), 'utf8')) as GameProgress
   } catch {
     return undefined
   }
@@ -118,6 +119,7 @@ export async function status(id: string): Promise<GameStatus> {
   const dir = dirOf(id)
   const s: GameStatus = { id, dir, hasSources: false, built: false, running: running.has(id), busy: tasks.get(id)?.kind }
   s.progress = await progressOf(m)
+  if (store.devPlay(id)) return { ...s, built: true, devPlay: true }
   if (!dir) return s
   s.hasSources = hasSources(m, dir)
   s.built = !!m.exe && existsSync(join(dir, WIN ? m.exe.win32 : m.exe.posix))
@@ -300,6 +302,7 @@ async function updateLine(id: string, m: GameManifest, dir: string, line: string
 }
 
 export async function install(id: string, iso: string, dirArg?: string): Promise<void> {
+  if (store.devPlay(id)) throw new Error(tr('err.devPlay', { game: manifest(id).title }))
   busy(id)
   const m = manifest(id)
   if (m.status !== 'available' || !m.setup || !m.repo) throw new Error(tr('err.notInstallable', { game: m.title }))
@@ -350,6 +353,7 @@ export async function install(id: string, iso: string, dirArg?: string): Promise
 export async function update(id: string): Promise<void> {
   busy(id)
   const m = manifest(id)
+  if (store.devPlay(id)) throw new Error(tr('err.devPlay', { game: m.title }))
   await migrateRetired(m)
   const dir = dirOf(id)
   if (!dir || !m.setup) throw new Error(tr('err.notInstalled', { game: m.title }))
@@ -420,7 +424,7 @@ export async function checkUpdates(id: string): Promise<UpdateInfo> {
   await migrateRetired(m)
   const dir = dirOf(id)
   const info: UpdateInfo = { available: false, commits: [], rebuildDue: [] }
-  if (!dir) return info
+  if (!dir || store.devPlay(id)) return info
   if (existsSync(join(dir, '.git'))) {
     const branch = await branchOf(m)
     info.head = (await run('git', ['rev-parse', '--short', 'HEAD'], dir)).out.trim()
@@ -469,6 +473,8 @@ export function runArgs(id: string, s: GameStatus): string[] {
 
 /** `detach`: the game is its own process group, left running when the launcher quits right after. */
 export async function launch(id: string, onExit: () => void, detach = false): Promise<void> {
+  const dev = store.devPlay(id)
+  if (dev) return launchDev(id, dev, onExit)
   const m = manifest(id)
   const s = await status(id)
   if (!s.dir || !s.built || !m.exe) throw new Error(tr('err.notBuilt', { game: m.title }))
@@ -519,6 +525,31 @@ async function safeBackup(id: string, reason: 'install' | 'update'): Promise<voi
 
 /** Runs one of the manifest's actions; `picked` is the file it asked for. A setup run is a job (its events as an
  * install's); a zip's files are copied at once and the message says how many. */
+/** Play through the developer's own command (store.ts DevPlay): it may only start the game and return (as a script
+ * that hands it to systemd-run does), so its end is not the game's; an exit code other than 0 is still reported. */
+async function launchDev(id: string, dev: store.DevPlay, onExit: () => void): Promise<void> {
+  if (running.has(id)) return
+  const log = new RunLog(id)
+  const [cmd, ...args] = dev.command
+  const child = spawn(cmd, args, { cwd: dirOf(id) ?? homedir(), stdio: ['ignore', log.fd, log.fd], detached: true })
+  child.unref()
+  running.set(id, child)
+  emit({ gameId: id, type: 'running', running: true })
+  let ended = false
+  const end = (code: number | null, why?: string): void => {
+    if (ended) return
+    ended = true
+    if (why) log.note(why)
+    log.close()
+    running.delete(id)
+    const crash = code !== 0 ? { code: code ?? -1, signal: null, tail: log.tail(80) } : undefined
+    emit({ gameId: id, type: 'running', running: false, code, crash })
+    onExit()
+  }
+  child.on('error', (e) => end(-1, `Could not start ${cmd}: ${e.message}\n`))
+  child.on('close', (code) => end(code))
+}
+
 export async function action(id: string, key: string, picked?: string): Promise<string | undefined> {
   busy(id)
   const m = manifest(id)

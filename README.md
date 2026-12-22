@@ -123,6 +123,10 @@ Notes:
   update channel's branch) and settings that are gone (their value turned once into the settings that replace them:
   the old Game Version's *Shared engine* became the Development channel). `oldSaves` names where older versions of a port kept
   the memory card (rac2 0.1.0: `saves/mc0`): backups copy it with the card, a restore puts each folder back where it was. An action is a Settings button that runs the setup again with some arguments, or copies files from a zip.
+- **devPlay** (for developers, in `launcher.json` only, never in a manifest): `"games": {"rac1": {"devPlay": {"command":
+  ["/path/to/your/start-script", "rac1"], "data": "/folder/with/progress.json"}}}`. Play runs that command instead of
+  the build, and the game shows nothing to install or update; `data` is the folder whose `progress.json` the map reads.
+  Remove the entry to go back.
 - **The shared engine** is the git submodule `engine/` of the ports. The launcher installs with
   `git clone`, then runs `git submodule update --init --recursive`, so `engine/` is at the commit those sources pin.
   A port's own `setup --update` only follows its release channels, so on a `line` branch the launcher does the update:
