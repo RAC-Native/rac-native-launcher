@@ -6,22 +6,17 @@
   "kicker": "Sector 4",
   "accent": "#FF8A7A",
   "status": "planned",
-  "chips": ["Planned"],
   "l10n": {
     "it": {
-      "Sector 4": "Settore 4",
-      "Planned": "In programma"
+      "Sector 4": "Settore 4"
     },
     "fr": {
-      "Sector 4": "Secteur 4",
-      "Planned": "Prévu"
+      "Sector 4": "Secteur 4"
     },
     "es": {
-      "Planned": "Previsto"
     },
     "de": {
-      "Sector 4": "Sektor 4",
-      "Planned": "Geplant"
+      "Sector 4": "Sektor 4"
     }
   },
   "coverPlanet": "dreadzone",

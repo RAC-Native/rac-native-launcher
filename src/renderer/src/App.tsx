@@ -11,7 +11,10 @@ import { QuickMenu } from './components/QuickMenu'
 import { CrashDialog } from './components/CrashDialog'
 import { Questions } from './components/Modal'
 import { Icon } from './components/Footer'
-import { ambience, applySound, sfx } from './sound'
+import { ambience, applySound, gameRunning, sfx } from './sound'
+
+/** the games running now: the ambience is silent while there is one */
+const playing = new Set<string>()
 import { onPadConnected, setGlobalPad } from './nav'
 import { familyOf, rumble, stopRumble } from './input'
 import { getPrefs, setPref, usePrefs, useT, t as tNow } from './prefs'
@@ -127,6 +130,9 @@ export function App(): React.JSX.Element {
     () =>
       api.onEvent((e) => {
         if (e.type === 'running') {
+          if (e.running) playing.add(e.gameId)
+          else playing.delete(e.gameId)
+          gameRunning(playing.size > 0)
           void refresh(e.gameId)
           if (!e.running && e.crash) {
             setCrash({ gameId: e.gameId, info: e.crash })

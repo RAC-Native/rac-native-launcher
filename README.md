@@ -126,7 +126,9 @@ Notes:
 - **devPlay** (for developers, in `launcher.json` only, never in a manifest): `"games": {"rac1": {"devPlay": {"command":
   ["/path/to/your/start-script", "rac1"], "data": "/folder/with/progress.json"}}}`. Play runs that command instead of
   the build, and the game shows nothing to install or update; `data` is the folder whose `progress.json` the map reads.
-  Remove the entry to go back.
+  A command that only starts the game and returns (one that hands it to `systemd-run`) adds `"running": ["systemctl",
+  "--user", "is-active", "-q", "<unit>"]`: the launcher then waits for the game as for its own (running state, sound,
+  coming back). Remove the entry to go back.
 - **The shared engine** is the git submodule `engine/` of the ports. The launcher installs with
   `git clone`, then runs `git submodule update --init --recursive`, so `engine/` is at the commit those sources pin.
   A port's own `setup --update` only follows its release channels, so on a `line` branch the launcher does the update:
@@ -150,7 +152,7 @@ Development switches (environment variables):
 | `LAUNCHER_EVAL=<js>`           | with `LAUNCHER_SHOT`: runs this in the page first and prints its result    |
 | `LAUNCHER_STEAM_ROOT=<dir>`    | *Add to Steam* writes to this Steam folder instead (and never closes Steam) |
 
-A game's manifest can translate its own texts (kicker, chips, settings) with `"l10n": { "it": { "English text":
+A game's manifest can translate its own texts (kicker, settings) with `"l10n": { "it": { "English text":
 "translation" } }`, and give the space its build needs with `"diskGB"`. The launcher's own texts are in
 `src/shared/i18n.ts`: every language must have every key (the typecheck fails otherwise).
 
