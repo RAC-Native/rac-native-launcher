@@ -49,6 +49,7 @@ export function Library({ ctx }: { ctx: Ctx }): React.JSX.Element {
     try {
       rumble("launch");
       await api.launch(g.id);
+      if (s.devPlay) ctx.toast(t("lib.devStarted", { game: g.title }));
     } catch (e) {
       ctx.toast((e as Error).message);
     }
@@ -67,7 +68,7 @@ export function Library({ ctx }: { ctx: Ctx }): React.JSX.Element {
       if (a === "l1") step(-1);
       else if (a === "r1") step(1);
       else if (a === "y" && g.status === "available") ctx.go("settings");
-      else if (a === "x" && s?.built) ctx.go("update");
+      else if (a === "x" && s?.built && !s.devPlay) ctx.go("update");
     },
     { holdQuits: true },
   );
@@ -149,7 +150,7 @@ export function Library({ ctx }: { ctx: Ctx }): React.JSX.Element {
   );
 
   if (compact) {
-    const upd = g.status === "available" && s?.built ? u : undefined;
+    const upd = g.status === "available" && s?.built && !s.devPlay ? u : undefined;
     return (
       <div className="screen library tl">
         <div className="tl-main">
@@ -328,7 +329,7 @@ export function Library({ ctx }: { ctx: Ctx }): React.JSX.Element {
           )}
           {buttons}
 
-          {g.status === "available" && s?.built && (
+          {g.status === "available" && s?.built && !s.devPlay && (
             <div className="panel transmissions">
               <span className="label" style={{ color: "var(--cyan)" }}>
                 {t("lib.transmissions")}
@@ -517,7 +518,7 @@ export function Library({ ctx }: { ctx: Ctx }): React.JSX.Element {
                   text: s?.built ? t("lib.launch") : t("lib.install"),
                 },
                 { act: "y" as const, text: t("lib.settings") },
-                ...(s?.built
+                ...(s?.built && !s.devPlay
                   ? [{ act: "x" as const, text: t("lib.update") }]
                   : []),
               ]),

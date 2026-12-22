@@ -153,6 +153,8 @@ export interface GameStatus {
   running: boolean
   progress?: GameProgress
   busy?: 'install' | 'update'
+  /** started by the developer's own command (store.ts DevPlay): nothing to install or update */
+  devPlay?: boolean
 }
 
 export interface UpdateInfo {
