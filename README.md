@@ -101,7 +101,9 @@ hand (Actions > Build > Run workflow: the packages are then in the run's artifac
 nothing, to save the paid minutes: before merging, run `npm run typecheck`, `npm test` and the system's `npm run dist:...` here. To release, set `version` in `package.json`, then publish a GitHub release tagged `v<version>`
 (for example `v0.2.0`): the CI builds it and attaches the `.AppImage`, the `Setup .exe` and the two `.dmg`
 (Apple silicon and Intel) to the release. A pre-release starts nothing: build its packages here (Linux can make
-the Windows one too) and attach them by hand.
+the Windows one too) and attach them by hand, with their names as built: `latest.yml` and `latest-linux.yml`
+name those files (`RAC-Native-Launcher-<version>.AppImage`, `RAC-Native-Launcher-Setup-<version>.exe` and its `.blockmap`), and
+the installed launchers update only from files of those names.
 
 Notes:
 
