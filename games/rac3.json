@@ -6,6 +6,7 @@
   "kicker": "Sector 3 · rac3-native",
   "accent": "#C8F27A",
   "status": "available",
+  "platforms": ["win32", "linux"],
   "project": "rac3-native",
   "repo": "https://github.com/RAC-Native/rac3-native-game.git",
   "branch": "main",
