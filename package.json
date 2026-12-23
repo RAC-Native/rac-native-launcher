@@ -1,7 +1,7 @@
 {
   "name": "rac-native-launcher",
   "productName": "RAC Native Launcher",
-  "version": "0.1.0-beta.1",
+  "version": "0.1.0-beta.2",
   "description": "Installs, updates and starts the RAC Native ports (rac1-native, rac2-native, ...) from your own disc images.",
   "license": "MIT",
   "main": "out/main/index.js",
@@ -39,7 +39,13 @@
   "build": {
     "appId": "it.racnative.launcher",
     "productName": "RAC Native Launcher",
-    "publish": [{ "provider": "github", "owner": "RAC-Native", "repo": "rac-native-launcher" }],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "RAC-Native",
+        "repo": "rac-native-launcher"
+      }
+    ],
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -60,18 +66,23 @@
       "target": [
         "AppImage"
       ],
-      "category": "Game"
+      "category": "Game",
+      "artifactName": "RAC-Native-Launcher-${version}.${ext}"
     },
     "mac": {
       "target": [
         "dmg"
       ],
-      "category": "public.app-category.games"
+      "category": "public.app-category.games",
+      "artifactName": "RAC-Native-Launcher-${version}-${arch}.${ext}"
     },
     "win": {
       "target": [
         "nsis"
       ]
+    },
+    "nsis": {
+      "artifactName": "RAC-Native-Launcher-Setup-${version}.${ext}"
     }
   },
   "allowScripts": {

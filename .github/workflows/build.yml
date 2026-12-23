@@ -63,6 +63,7 @@ jobs:
 
       - uses: actions/upload-artifact@v5
         with:
+          retention-days: 5
           name: ${{ matrix.name }}
           path: ${{ matrix.files }}
           if-no-files-found: error
