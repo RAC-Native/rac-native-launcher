@@ -39,7 +39,13 @@
   "build": {
     "appId": "it.racnative.launcher",
     "productName": "RAC Native Launcher",
-    "publish": [{ "provider": "github", "owner": "RAC-Native", "repo": "rac-native-launcher" }],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "RAC-Native",
+        "repo": "rac-native-launcher"
+      }
+    ],
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -60,18 +66,23 @@
       "target": [
         "AppImage"
       ],
-      "category": "Game"
+      "category": "Game",
+      "artifactName": "RAC-Native-Launcher-${version}.${ext}"
     },
     "mac": {
       "target": [
         "dmg"
       ],
-      "category": "public.app-category.games"
+      "category": "public.app-category.games",
+      "artifactName": "RAC-Native-Launcher-${version}-${arch}.${ext}"
     },
     "win": {
       "target": [
         "nsis"
       ]
+    },
+    "nsis": {
+      "artifactName": "RAC-Native-Launcher-Setup-${version}.${ext}"
     }
   },
   "allowScripts": {
