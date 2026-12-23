@@ -1,7 +1,7 @@
 {
   "name": "rac-native-launcher",
   "productName": "RAC Native Launcher",
-  "version": "0.1.0-beta.2",
+  "version": "0.1.0-beta.3",
   "description": "Installs, updates and starts the RAC Native ports (rac1-native, rac2-native, ...) from your own disc images.",
   "license": "MIT",
   "main": "out/main/index.js",
