@@ -53,6 +53,8 @@ export function loadManifests(): GameManifest[] {
     .filter((f) => f.endsWith('.json'))
     .map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')) as GameManifest)
     .map((m) => ({ ...m, settings: m.settings?.filter((d) => !d.platforms || d.platforms.includes(process.platform)) }))
+    // (a port that does not run on this system: shown, not installable; a developer's own way to start it still counts)
+    .map((m) => (m.platforms && !m.platforms.includes(process.platform) && !store.devPlay(m.id) ? { ...m, status: 'planned' as const, unsupported: true } : m))
     .sort((a, b) => a.order - b.order)
   return manifests
 }

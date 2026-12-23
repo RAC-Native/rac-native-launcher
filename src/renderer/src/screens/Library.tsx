@@ -75,7 +75,7 @@ export function Library({ ctx }: { ctx: Ctx }): React.JSX.Element {
 
   const action =
     g.status === "planned"
-      ? t("st.planned")
+      ? t(g.unsupported ? "st.unsupported" : "st.planned")
       : task && !task.done
         ? t("lib.showProgress")
         : s?.running
@@ -262,7 +262,7 @@ export function Library({ ctx }: { ctx: Ctx }): React.JSX.Element {
               )}
               {g.status === "planned" && (
                 <>
-                  <span className="tl-note">{t("lib.roadmapText")}</span>
+                  <span className="tl-note">{t(g.unsupported ? "lib.unsupportedText" : "lib.roadmapText")}</span>
                   <div>
                     <button
                       className="btn"
@@ -360,7 +360,7 @@ export function Library({ ctx }: { ctx: Ctx }): React.JSX.Element {
               <span className="label" style={{ color: "var(--cyan)" }}>
                 {t("lib.roadmap")}
               </span>
-              <div className="item muted">{t("lib.roadmapText")}</div>
+              <div className="item muted">{t(g.unsupported ? "lib.unsupportedText" : "lib.roadmapText")}</div>
               <div>
                 <button
                   className="btn small"
