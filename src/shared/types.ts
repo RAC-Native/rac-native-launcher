@@ -87,6 +87,10 @@ export interface GameManifest {
   accent: string
   /** "available": can be installed; "planned": shown, not installable yet */
   status: 'available' | 'planned'
+  /** the systems the port runs on (process.platform: win32, linux, darwin); every one when left out */
+  platforms?: string[]
+  /** set by the launcher: the port does not run on this system (its status is then "planned") */
+  unsupported?: boolean
   /** the port's name: also its folder name and its settings/data folders' name */
   project?: string
   repo?: string

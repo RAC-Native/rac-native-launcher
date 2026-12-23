@@ -120,6 +120,8 @@ const en = {
   'drop.here': 'Drop your .iso here',
 
   'st.planned': 'Coming to your galaxy soon',
+  'st.unsupported': 'Not on this system yet',
+  'lib.unsupportedText': 'This port does not run on this system yet.',
   'st.installing': 'Installing',
   'st.updating': 'Updating',
   'st.running': 'Running',
@@ -451,6 +453,8 @@ const it: Dict = {
   'drop.here': 'Rilascia qui la tua .iso',
 
   'st.planned': 'In arrivo nella tua galassia',
+  'st.unsupported': 'Non ancora su questo sistema',
+  'lib.unsupportedText': 'Questo port non funziona ancora su questo sistema.',
   'st.installing': 'Installazione',
   'st.updating': 'Aggiornamento',
   'st.running': 'In esecuzione',
@@ -779,6 +783,8 @@ const fr: Dict = {
   'drop.here': 'Déposez votre .iso ici',
 
   'st.planned': 'Bientôt dans votre galaxie',
+  'st.unsupported': 'Pas encore sur ce système',
+  'lib.unsupportedText': 'Ce portage ne fonctionne pas encore sur ce système.',
   'st.installing': 'Installation',
   'st.updating': 'Mise à jour',
   'st.running': 'En cours',
@@ -1107,6 +1113,8 @@ const es: Dict = {
   'drop.here': 'Suelta aquí tu .iso',
 
   'st.planned': 'Pronto en tu galaxia',
+  'st.unsupported': 'Aún no en este sistema',
+  'lib.unsupportedText': 'Este port todavía no funciona en este sistema.',
   'st.installing': 'Instalando',
   'st.updating': 'Actualizando',
   'st.running': 'En marcha',
@@ -1435,6 +1443,8 @@ const de: Dict = {
   'drop.here': 'Lege deine .iso hier ab',
 
   'st.planned': 'Bald in deiner Galaxie',
+  'st.unsupported': 'Noch nicht auf diesem System',
+  'lib.unsupportedText': 'Dieser Port läuft auf diesem System noch nicht.',
   'st.installing': 'Wird installiert',
   'st.updating': 'Wird aktualisiert',
   'st.running': 'Läuft',
