@@ -105,6 +105,9 @@ the Windows one too) and attach them by hand, with their names as built: `latest
 name those files (`RAC-Native-Launcher-<version>.AppImage`, `RAC-Native-Launcher-Setup-<version>.exe` and its `.blockmap`), and
 the installed launchers update only from files of those names.
 
+**The first final release is 0.1.1**, not 0.1.0: the betas 0.1.0-beta.1 to beta.4 take a plain 0.1.0 for older than themselves
+and would never offer it.
+
 Notes:
 
 - **macOS:** the app is not signed. The first time, right-click it and choose *Open* (or run
