@@ -64,10 +64,11 @@ export async function writeSettings(m: GameManifest, values: Record<string, stri
     // The file's other settings that have no line yet get their default, as the game writes them on its first save: a
     // game reads a missing line as "from an older file" (rac2-native: no graphics line, with the ambient occlusion
     // off, puts the High preset back), so a file with one line could start the game other than the screen shows.
+    // (not the ones whose missing line means something of its own: SettingDef.keepMissing)
     await changeValues(settingsFile(m, name), fileDef(m, name).sep, (have) => {
-      const out = { ...vals }
+      const out = Object.keys(have).length ? { ...vals } : { ...fileDef(m, name).fresh, ...vals }
       for (const d of m.settings ?? []) {
-        if (fileOf(d) === name && !(d.key in have) && !(d.key in out)) out[d.key] = settingText(d, d.default)
+        if (fileOf(d) === name && !d.keepMissing && !(d.key in have) && !(d.key in out)) out[d.key] = settingText(d, d.default)
       }
       return out
     })

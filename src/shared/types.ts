@@ -24,6 +24,9 @@ export interface SettingDef {
   default: number
   /** where it is kept: one of the manifest's settingsFiles (default "settings.ini"), or "launcher" (the launcher's own) */
   file?: string
+  /** the game gives a missing line a meaning of its own ("never chosen", "an older file"): changing another setting of the
+   * file does not write this one's default */
+  keepMissing?: boolean
   /** other lines written along with it, in the same file (for example a "this was chosen" flag) */
   also?: Record<string, string>
   /** per value: arguments added to the game's start, to the setup (install and the setup's actions), to an update.
@@ -49,6 +52,9 @@ export interface SettingDef {
 export interface SettingsFileDef {
   dir: 'config' | 'data'
   sep: '=' | ' '
+  /** lines written with the first setting when the file is not there yet: the game's own defaults of settings the launcher
+   * does not show, where a file without them is taken for an older version's */
+  fresh?: Record<string, string>
 }
 
 /** A button on the Settings screen that runs the setup again with some arguments, or installs files from a zip. */
