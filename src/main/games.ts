@@ -38,9 +38,15 @@ const tasks = new Map<string, { child: ChildProcess; kind: 'install' | 'update' 
 const packages = new Map<string, string>()
 const running = new Map<string, ChildProcess>()
 let emit: (e: GameEvent) => void = () => {}
+/** the games whose job the player stopped: its end says so, whichever step it was on (not "check your connection") */
+const cancelled = new Set<string>()
 
 export function onEvent(fn: (e: GameEvent) => void): void {
-  emit = fn
+  emit = (e) => {
+    if (e.type === 'start') cancelled.delete(e.gameId)
+    if (e.type === 'done' && cancelled.delete(e.gameId) && !e.ok) e = { ...e, message: tr('job.cancelled') }
+    fn(e)
+  }
 }
 
 function manifestDir(): string {
@@ -396,6 +402,7 @@ export async function update(id: string): Promise<void> {
 export async function cancel(id: string): Promise<void> {
   const t = tasks.get(id)
   if (!t?.child.pid) return
+  cancelled.add(id)
   if (WIN) spawn('taskkill', ['/pid', String(t.child.pid), '/T', '/F'], { windowsHide: true })
   else {
     try {
