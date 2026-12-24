@@ -66,7 +66,9 @@ export function manifest(id: string): GameManifest {
 }
 
 function cmdFor(c: PlatformCmd): string[] {
-  return WIN ? c.win32 : c.posix
+  // (Windows: a game's own batch file named as .\setup.cmd, not setup.cmd: with NoDefaultCurrentDirectoryInExePath set,
+  // cmd.exe does not look for a bare name in the current folder, and "setup.cmd is not recognized"; #251)
+  return WIN ? c.win32.map((a) => (/^[^\\/:]+\.(cmd|bat)$/i.test(a) ? `.\\${a}` : a)) : c.posix
 }
 
 function fill(args: string[], vars: Record<string, string>): string[] {
