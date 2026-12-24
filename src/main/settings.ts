@@ -39,8 +39,10 @@ export async function readSettings(m: GameManifest): Promise<Record<string, stri
   }
   const out: Record<string, string> = {}
   for (const d of defs) {
-    const v = files.get(fileOf(d))?.[d.key]
+    const have = files.get(fileOf(d)) ?? {}
+    const v = have[d.key]
     if (v !== undefined) out[d.key] = v
+    else if (d.missing !== undefined && Object.keys(have).length) out[d.key] = settingText(d, d.missing)
   }
   return out
 }

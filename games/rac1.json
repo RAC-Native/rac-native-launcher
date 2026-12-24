@@ -22,6 +22,11 @@
   "diskGB": 6,
   "l10n": {
     "it": {
+      "Per-Pixel Lighting": "Illuminazione per pixel",
+      "The light worked out on each pixel: smooth over the models, without showing their triangles. Costs a little more.": "La luce calcolata su ogni pixel: morbida sui modelli, senza mostrarne i triangoli. Costa un po' di più.",
+      "Ratchet's Fur": "Pelo di Ratchet",
+      "Short fur on Ratchet, seen close to the camera. Costs a little more.": "Pelo corto su Ratchet, visibile da vicino. Costa un po' di più.",
+      "DirectX 12 (in testing)": "DirectX 12 (in prova)",
       "Repair the game's files": "Ripara i file del gioco",
       "Repair": "Ripara",
       "Runs the setup again without starting over: what is missing or out of date is made again and, on Windows, the DLLs the game needs are put back beside it. For a game that closes at its start. Your saves and settings are kept.": "Rifà il setup senza ricominciare da zero: rifà ciò che manca o non è aggiornato e, su Windows, rimette accanto al gioco le DLL che gli servono. Per un gioco che si chiude appena parte. Salvataggi e impostazioni restano.",
@@ -162,6 +167,11 @@
       "Surface Detail": "Dettaglio superfici"
     },
     "fr": {
+      "Per-Pixel Lighting": "Éclairage par pixel",
+      "The light worked out on each pixel: smooth over the models, without showing their triangles. Costs a little more.": "La lumière calculée sur chaque pixel : douce sur les modèles, sans montrer leurs triangles. Coûte un peu plus.",
+      "Ratchet's Fur": "Fourrure de Ratchet",
+      "Short fur on Ratchet, seen close to the camera. Costs a little more.": "Une fourrure courte sur Ratchet, visible de près. Coûte un peu plus.",
+      "DirectX 12 (in testing)": "DirectX 12 (en test)",
       "Repair the game's files": "Réparer les fichiers du jeu",
       "Repair": "Réparer",
       "Runs the setup again without starting over: what is missing or out of date is made again and, on Windows, the DLLs the game needs are put back beside it. For a game that closes at its start. Your saves and settings are kept.": "Relance l'installation sans tout refaire : ce qui manque ou n'est pas à jour est refait et, sous Windows, les DLL dont le jeu a besoin sont remises à côté de lui. Pour un jeu qui se ferme dès son démarrage. Vos sauvegardes et réglages sont conservés.",
@@ -257,6 +267,11 @@
       "Surface Detail": "Détail des surfaces"
     },
     "es": {
+      "Per-Pixel Lighting": "Iluminación por píxel",
+      "The light worked out on each pixel: smooth over the models, without showing their triangles. Costs a little more.": "La luz calculada en cada píxel: suave sobre los modelos, sin mostrar sus triángulos. Cuesta un poco más.",
+      "Ratchet's Fur": "Pelaje de Ratchet",
+      "Short fur on Ratchet, seen close to the camera. Costs a little more.": "Pelaje corto en Ratchet, visible de cerca. Cuesta un poco más.",
+      "DirectX 12 (in testing)": "DirectX 12 (en pruebas)",
       "Repair the game's files": "Reparar los archivos del juego",
       "Repair": "Reparar",
       "Runs the setup again without starting over: what is missing or out of date is made again and, on Windows, the DLLs the game needs are put back beside it. For a game that closes at its start. Your saves and settings are kept.": "Vuelve a ejecutar la instalación sin empezar de cero: rehace lo que falta o no está al día y, en Windows, vuelve a poner junto al juego las DLL que necesita. Para un juego que se cierra al arrancar. Tus partidas y ajustes se conservan.",
@@ -351,6 +366,11 @@
       "Surface Detail": "Detalle de superficies"
     },
     "de": {
+      "Per-Pixel Lighting": "Beleuchtung pro Pixel",
+      "The light worked out on each pixel: smooth over the models, without showing their triangles. Costs a little more.": "Das Licht für jeden Pixel berechnet: weich über die Modelle, ohne ihre Dreiecke zu zeigen. Kostet etwas mehr.",
+      "Ratchet's Fur": "Ratchets Fell",
+      "Short fur on Ratchet, seen close to the camera. Costs a little more.": "Kurzes Fell auf Ratchet, aus der Nähe zu sehen. Kostet etwas mehr.",
+      "DirectX 12 (in testing)": "DirectX 12 (im Test)",
       "Repair the game's files": "Spieldateien reparieren",
       "Repair": "Reparieren",
       "Runs the setup again without starting over: what is missing or out of date is made again and, on Windows, the DLLs the game needs are put back beside it. For a game that closes at its start. Your saves and settings are kept.": "Führt das Setup erneut aus, ohne von vorn zu beginnen: Fehlendes oder Veraltetes wird neu erstellt, und unter Windows werden die DLLs, die das Spiel braucht, wieder daneben gelegt. Für ein Spiel, das sich gleich beim Start schließt. Spielstände und Einstellungen bleiben erhalten.",
@@ -450,7 +470,7 @@
   "settingsDir": "config",
   "settingsFiles": {"graphics_options.txt": {"dir": "config", "sep": " ", "fresh": {"pixel_lighting": "1", "ratchet_fur": "1"}}, "advanced_options.txt": {"dir": "config", "sep": " "}},
   "settings": [
-    {"key": "renderer", "label": "Renderer", "page": "Display", "values": ["Auto", "Vulkan", "OpenGL"], "stored": ["auto", "vulkan", "opengl"], "default": 0, "file": "graphics_options.txt", "also": {"renderer_set": "1"}, "platforms": ["win32", "linux"], "help": "Auto is Vulkan, or OpenGL when Vulkan cannot start. Taken at the next start; on macOS the game always draws with Metal."},
+    {"key": "renderer", "label": "Renderer", "page": "Display", "values": ["Auto", "Vulkan", "OpenGL"], "stored": ["auto", "vulkan", "opengl"], "default": 0, "file": "graphics_options.txt", "also": {"renderer_set": "1"}, "platforms": ["win32", "linux"], "more": [{"value": "DirectX 12 (in testing)", "stored": "d3d12", "platforms": ["win32"], "needs": {"file": "src/game/enhance/graphics.cpp", "text": "\"d3d12\""}}], "help": "Auto is Vulkan, or OpenGL when Vulkan cannot start. Taken at the next start; on macOS the game always draws with Metal."},
     {"key": "display", "label": "Display Mode", "page": "Display", "values": ["Window", "Fullscreen"], "default": 0, "file": "graphics_options.txt", "help": "Starts the game in a window or full screen, on the monitor chosen in the game's Options."},
     {"key": "window", "label": "Window Size", "page": "Display", "values": ["640 x 480", "854 x 480", "800 x 600", "1024 x 576", "960 x 720", "1024 x 768", "1280 x 720", "1280 x 960", "1366 x 768", "1600 x 900", "1600 x 1200", "1920 x 1080", "2560 x 1080", "2560 x 1440", "3440 x 1440", "3840 x 2160"], "stored": ["640 480", "854 480", "800 600", "1024 576", "960 720", "1024 768", "1280 720", "1280 960", "1366 768", "1600 900", "1600 1200", "1920 1080", "2560 1080", "2560 1440", "3440 1440", "3840 2160"], "default": 4, "file": "graphics_options.txt", "help": "The window's size in Window mode. 640 x 480 is the original's."},
     {"key": "vsync", "label": "V-Sync", "page": "Display", "values": ["Off", "On"], "default": 1, "file": "graphics_options.txt", "help": "Each picture waits for the display's refresh: no tearing."},
@@ -468,6 +488,7 @@
     {"key": "shadow_distance", "label": "Shadow Distance", "page": "Graphics", "values": ["Low", "Medium", "High", "Maximum"], "default": 3, "file": "graphics_options.txt", "help": "How far the characters and objects cast the sun's shadows."},
     {"key": "dynamic_shadows", "label": "Dynamic Shadows", "page": "Graphics", "values": ["Off", "On"], "default": 1, "file": "graphics_options.txt", "help": "Shadows from the point lights."},
     {"key": "secondary_lights", "label": "Secondary Lights", "page": "Graphics", "values": ["Off", "Game's", "All"], "default": 2, "file": "graphics_options.txt", "help": "The game's point lights per pixel; All adds the emitters and hand-placed lights."},
+    {"key": "pixel_lighting", "keepMissing": true, "missing": 0, "label": "Per-Pixel Lighting", "page": "Graphics", "values": ["Off", "On"], "default": 1, "file": "graphics_options.txt", "needs": {"file": "src/game/enhance/graphics.cpp", "text": "\"pixel_lighting\""}, "help": "The light worked out on each pixel: smooth over the models, without showing their triangles. Costs a little more."},
     {"key": "ambient_occlusion", "label": "Ambient Occlusion", "page": "Graphics", "values": ["Off", "SSAO", "SSAO+", "HBAO", "GTAO", "GTAO 1/2", "SSAO 1/2", "SSAO+ 1/2", "HBAO 1/2", "MXAO", "MXAO 1/2"], "default": 9, "file": "graphics_options.txt", "help": "Darkens the corners and creases. The 1/2 ones run at half resolution."},
     {"key": "ao_intensity", "label": "AO Intensity", "page": "Graphics", "values": ["25%", "50%", "75%", "100%", "125%"], "stored": ["25", "50", "75", "100", "125"], "default": 2, "file": "graphics_options.txt", "help": "The ambient occlusion's strength."},
     {"key": "sun_rays_quality", "label": "Sun Rays", "page": "Graphics", "values": ["Off", "Low", "Medium", "High"], "default": 1, "file": "graphics_options.txt", "help": "Light shafts from the sun; more quality, strength and cost each step."},
@@ -475,6 +496,7 @@
     {"key": "water_reflections", "label": "Water Reflections", "page": "Graphics", "values": ["Low", "Medium", "Medium (RT)", "High (RT)"], "default": 1, "file": "graphics_options.txt", "help": "What the water mirrors (with Surface Detail on). The RT values need Vulkan on a GPU with ray queries; elsewhere they play as Medium."},
     {"key": "grass", "label": "Grass", "page": "Graphics", "values": ["Off", "Low", "High"], "default": 2, "file": "graphics_options.txt", "help": "A fine relief of blades on the grass; High adds a few low layers of blades near the camera."},
     {"key": "ambient_particles", "label": "Ambient Particles", "page": "Graphics", "values": ["Off", "Low", "High"], "default": 2, "file": "graphics_options.txt", "help": "Our own dust, embers, fireflies, rain and snow on some levels (not in the original)."},
+    {"key": "ratchet_fur", "keepMissing": true, "missing": 0, "label": "Ratchet's Fur", "page": "Graphics", "values": ["Off", "On"], "default": 1, "file": "graphics_options.txt", "platforms": ["win32", "linux"], "needs": {"file": "src/game/enhance/graphics.cpp", "text": "\"ratchet_fur\""}, "help": "Short fur on Ratchet, seen close to the camera. Costs a little more."},
     {"key": "voice_language", "label": "Voice", "page": "Language", "values": ["Same as Text", "English", "French", "German", "Spanish", "Italian", "Japanese"], "stored": ["same", "en", "fr", "de", "es", "it", "ja"], "default": 0, "file": "advanced_options.txt", "help": "The spoken language, apart from the texts. Japanese needs the Japanese disc added as a data disc (Launcher page)."},
     {"key": "subtitles", "keepMissing": true, "label": "Subtitles", "page": "Language", "values": ["Off", "On"], "stored": ["off", "on"], "default": 0, "file": "advanced_options.txt", "help": "The game's subtitles, for every game: a new one, a loaded save."},
     {"key": "movie_subtitles", "label": "Movie Subtitles", "page": "Language", "values": ["Off", "On"], "stored": ["off", "on"], "default": 0, "file": "advanced_options.txt", "help": "Shows subtitles over the movies, in the text language: the ones the setup makes (Launcher page), a subtitle pack's, or your own files."},

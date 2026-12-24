@@ -57,12 +57,14 @@ function manifestDir(): string {
   return app.isPackaged ? join(process.resourcesPath, 'games') : join(app.getAppPath(), 'games')
 }
 
+const here = (d: { platforms?: string[] }): boolean => !d.platforms || d.platforms.includes(process.platform)
+
 export function loadManifests(): GameManifest[] {
   const dir = manifestDir()
   manifests = readdirSync(dir)
     .filter((f) => f.endsWith('.json'))
     .map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')) as GameManifest)
-    .map((m) => ({ ...m, settings: m.settings?.filter((d) => !d.platforms || d.platforms.includes(process.platform)) }))
+    .map((m) => ({ ...m, settings: m.settings?.filter(here).map((d) => (d.more ? { ...d, more: d.more.filter(here) } : d)) }))
     // (a port that does not run on this system: shown, not installable; a developer's own way to start it still counts)
     .map((m) => (m.platforms && !m.platforms.includes(process.platform) && !store.devPlay(m.id) ? { ...m, status: 'planned' as const, unsupported: true } : m))
     .sort((a, b) => a.order - b.order)
@@ -137,17 +139,26 @@ async function progressOf(m: GameManifest): Promise<GameProgress | undefined> {
   }
 }
 
+/** The texts of the settings' `needs` that the sources in `dir` have. */
+async function knownBy(m: GameManifest, dir: string): Promise<string[]> {
+  const needs = (m.settings ?? []).flatMap((d) => [d.needs, ...(d.more ?? []).map((v) => v.needs)]).filter((n) => n !== undefined)
+  const files = new Map<string, string>()
+  for (const f of new Set(needs.map((n) => n.file))) files.set(f, await readFile(join(dir, f), 'utf8').catch(() => ''))
+  return needs.filter((n) => files.get(n.file)?.includes(n.text)).map((n) => n.text)
+}
+
 export async function status(id: string): Promise<GameStatus> {
   const m = manifest(id)
   await migrateRetired(m)
   const dir = dirOf(id)
   const s: GameStatus = { id, dir, hasSources: false, built: false, running: running.has(id), busy: jobs.get(id) }
   s.progress = await progressOf(m)
-  if (store.devPlay(id)) return { ...s, built: true, devPlay: true }
+  if (store.devPlay(id)) return { ...s, built: true, devPlay: true, knows: dir ? await knownBy(m, dir) : undefined }
   if (!dir) return s
   s.hasSources = hasSources(m, dir)
   s.built = !!m.exe && existsSync(join(dir, WIN ? m.exe.win32 : m.exe.posix))
   s.iso = await isoOf(m, dir)
+  s.knows = await knownBy(m, dir)
   return s
 }
 
