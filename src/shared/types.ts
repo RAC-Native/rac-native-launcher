@@ -304,6 +304,8 @@ export interface LauncherApi {
   games(): Promise<GameManifest[]>
   status(id: string): Promise<GameStatus>
   defaultDir(id: string): Promise<string>
+  /** where an install into the picked folder goes: it, or a folder of the game's own inside it when it has other things */
+  installDirFor(id: string, picked: string): Promise<string>
   pickIso(): Promise<DiscInfo | null>
   /** the system's dialog for a disc image or a .zip (the path, or null) */
   pickFile(kind: 'iso' | 'zip'): Promise<string | null>
