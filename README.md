@@ -179,6 +179,10 @@ State on 2026-12-22:
   from the launcher stop at the setup's first step.
 - **deadlocked** (private repository): `"planned"`; no setup yet, the README lists the steps by hand.
 
+## How we use AI
+
+RAC Native is a fan project led by people and built with heavy use of AI coding tools, mainly Claude. AI writes much of the code. We decide what to build, set the direction and playtest the games. The code is public, so you can judge it for yourself.
+
 ## Licence
 
 MIT ([LICENSE](LICENSE)), RAC-Native contributors ([CREDITS.md](CREDITS.md)). The npm dependencies keep their own licences.
