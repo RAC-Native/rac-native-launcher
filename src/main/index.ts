@@ -224,8 +224,13 @@ function registerIpc(): void {
     const mode = store.prefs().onLaunch
     await games.launch(id, () => (mode === 'keep' ? win?.focus() : comeBack()), mode === 'quit')
     if (mode === 'minimize') stepAside()
-    // (the game is its own process: it keeps running; a moment first, so a start that fails is still reported)
-    if (mode === 'quit') setTimeout(() => void stopRumble().then(() => app.exit(0)), 1500)
+    // (the game is its own process: it keeps running; a moment first: a start that fails is reported, and the launcher stays.
+    // It stays too while it installs or updates another game)
+    if (mode === 'quit') {
+      setTimeout(() => {
+        if (games.isRunning(id) && !games.anyJob()) void stopRumble().then(() => app.exit(0))
+      }, 1500)
+    }
   })
   ipcMain.handle('readSettings', (_e, id: string) => readSettings(withSettings(id)))
   ipcMain.handle('writeSettings', (_e, id: string, values: Record<string, string>) => writeSettings(withSettings(id), values))

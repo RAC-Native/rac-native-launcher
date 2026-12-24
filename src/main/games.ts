@@ -714,6 +714,15 @@ export async function exists(p: string): Promise<boolean> {
   }
 }
 
+export function isRunning(id: string): boolean {
+  return running.has(id)
+}
+
+/** An install or an update is in progress. */
+export function anyJob(): boolean {
+  return jobs.size > 0
+}
+
 export function anyRunning(): boolean {
-  return running.size > 0 || jobs.size > 0
+  return running.size > 0 || anyJob()
 }
