@@ -22,6 +22,9 @@
   "diskGB": 6,
   "l10n": {
     "it": {
+      "Repair the game's files": "Ripara i file del gioco",
+      "Repair": "Ripara",
+      "Runs the setup again without starting over: what is missing or out of date is made again and, on Windows, the DLLs the game needs are put back beside it. For a game that closes at its start. Your saves and settings are kept.": "Rifà il setup senza ricominciare da zero: rifà ciò che manca o non è aggiornato e, su Windows, rimette accanto al gioco le DLL che gli servono. Per un gioco che si chiude appena parte. Salvataggi e impostazioni restano.",
       "Sector 1 · rac1-native": "Settore 1 · rac1-native",
       "Add a data disc": "Aggiungi un disco dati",
       "The game's point lights per pixel; All adds the emitters and hand-placed lights.": "Le luci puntiformi del gioco per pixel; Tutte aggiunge gli emettitori e le luci piazzate a mano.",
@@ -159,6 +162,9 @@
       "Surface Detail": "Dettaglio superfici"
     },
     "fr": {
+      "Repair the game's files": "Réparer les fichiers du jeu",
+      "Repair": "Réparer",
+      "Runs the setup again without starting over: what is missing or out of date is made again and, on Windows, the DLLs the game needs are put back beside it. For a game that closes at its start. Your saves and settings are kept.": "Relance l'installation sans tout refaire : ce qui manque ou n'est pas à jour est refait et, sous Windows, les DLL dont le jeu a besoin sont remises à côté de lui. Pour un jeu qui se ferme dès son démarrage. Vos sauvegardes et réglages sont conservés.",
       "Sector 1 · rac1-native": "Secteur 1 · rac1-native",
       "Add a data disc": "Ajouter un disque de données",
       "Italian": "Italien",
@@ -251,6 +257,9 @@
       "Surface Detail": "Détail des surfaces"
     },
     "es": {
+      "Repair the game's files": "Reparar los archivos del juego",
+      "Repair": "Reparar",
+      "Runs the setup again without starting over: what is missing or out of date is made again and, on Windows, the DLLs the game needs are put back beside it. For a game that closes at its start. Your saves and settings are kept.": "Vuelve a ejecutar la instalación sin empezar de cero: rehace lo que falta o no está al día y, en Windows, vuelve a poner junto al juego las DLL que necesita. Para un juego que se cierra al arrancar. Tus partidas y ajustes se conservan.",
       "Add a data disc": "Añadir un disco de datos",
       "Italian": "Italiano",
       "Movie Subtitles": "Subtítulos de vídeos",
@@ -342,6 +351,9 @@
       "Surface Detail": "Detalle de superficies"
     },
     "de": {
+      "Repair the game's files": "Spieldateien reparieren",
+      "Repair": "Reparieren",
+      "Runs the setup again without starting over: what is missing or out of date is made again and, on Windows, the DLLs the game needs are put back beside it. For a game that closes at its start. Your saves and settings are kept.": "Führt das Setup erneut aus, ohne von vorn zu beginnen: Fehlendes oder Veraltetes wird neu erstellt, und unter Windows werden die DLLs, die das Spiel braucht, wieder daneben gelegt. Für ein Spiel, das sich gleich beim Start schließt. Spielstände und Einstellungen bleiben erhalten.",
       "Sector 1 · rac1-native": "Sektor 1 · rac1-native",
       "Add a data disc": "Datendisc hinzufügen",
       "Italian": "Italienisch",
