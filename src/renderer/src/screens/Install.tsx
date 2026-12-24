@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { DiscInfo, DiskSpace } from '@shared/types'
 import type { Key } from '@shared/i18n'
+import { badFolderChar } from '@shared/folder'
 import { Footer } from '../components/Footer'
 import { FileBrowser } from '../components/FileBrowser'
 import { focusFirst, usePad } from '../nav'
@@ -98,6 +99,8 @@ export function Install({ ctx }: { ctx: Ctx }): React.JSX.Element {
   }
 
   const lowSpace = !!space && space.freeGB < space.neededGB
+  // (a folder already there is the setup's to judge: one built before a rule came still plays)
+  const badChar = api.platform === 'win32' && !s?.hasSources ? badFolderChar(dir) : undefined
 
   const start = async (): Promise<void> => {
     if (!disc?.supported) return
@@ -193,7 +196,8 @@ export function Install({ ctx }: { ctx: Ctx }): React.JSX.Element {
                   {dir}
                 </span>
               </div>
-              {space && (
+              {badChar && <span style={{ color: 'var(--bad)', fontSize: 14 }}>{t('err.badFolder', { dir, char: badChar })}</span>}
+              {space && !badChar && (
                 <span style={{ color: lowSpace ? 'var(--bad)' : 'var(--muted)', fontSize: 14 }}>
                   {lowSpace ? t('inst.lowSpace', { free: space.freeGB.toFixed(1), need: space.neededGB }) : t('inst.space', { free: space.freeGB.toFixed(1), need: space.neededGB })}
                 </span>
@@ -207,7 +211,7 @@ export function Install({ ctx }: { ctx: Ctx }): React.JSX.Element {
                 </button>
               </div>
               <div className="row" style={{ marginTop: 8 }}>
-                <button className="btn primary" data-nav disabled={!disc?.supported || lowSpace} onClick={() => void start()}>
+                <button className="btn primary" data-nav disabled={!disc?.supported || lowSpace || !!badChar} onClick={() => void start()}>
                   {t('inst.start')}
                 </button>
                 <span className={disc?.supported ? 'faint' : 'muted'}>{disc?.supported || lowSpace ? t('inst.runsOnce') : t('inst.needDisc')}</span>

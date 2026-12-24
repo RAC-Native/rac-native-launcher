@@ -14,6 +14,7 @@ import { RunLog } from './diag'
 import { tr } from './lang'
 import { fetchBranch, hasSubmodules, isClone, moveBack, moveTo, place, SUBMODULES, type Place } from './repo'
 import { branchOf, followsReleases, isLine, lineOf, migrateRetired, settingArgs, settingVars, writeSettings } from './settings'
+import { badFolderChar } from '@shared/folder'
 import { settingText } from '@shared/settings'
 import * as store from './store'
 import { zipEntries } from './zip'
@@ -357,6 +358,8 @@ export async function install(id: string, iso: string, dirArg?: string): Promise
   const m = manifest(id)
   if (m.status !== 'available' || !m.setup || !m.repo) throw new Error(tr('err.notInstallable', { game: m.title }))
   const dir = dirArg ? installDirFor(id, dirArg) : resolve(dirOf(id) ?? defaultDir(id))
+  const char = WIN && !hasSources(m, dir) && badFolderChar(dir)
+  if (char) throw new Error(tr('err.badFolder', { dir, char }))
   startJob(id, 'install', async () => {
     await safeBackup(id, 'install')
     const line = await lineOf(m)
