@@ -261,6 +261,7 @@
     {"key": "jobs", "label": "Parallel Jobs", "page": "Launcher", "values": ["Automatic", "1", "2", "4", "8", "16"], "stored": ["0", "1", "2", "4", "8", "16"], "default": 0, "file": "launcher", "setupArgs": [[], ["-j", "1"], ["-j", "2"], ["-j", "4"], ["-j", "8"], ["-j", "16"]], "updateArgs": [[], ["-j", "1"], ["-j", "2"], ["-j", "4"], ["-j", "8"], ["-j", "16"]], "help": "How many jobs the setup runs at once. Automatic is fine; 1 is the slowest and uses the least memory."}
   ],
   "actions": [
+    {"key": "repair", "label": "Repair the game's files", "page": "Launcher", "button": "Repair", "args": [], "help": "Runs the setup again without starting over: what is missing or out of date is made again and, on Windows, the DLLs the game needs are put back beside it. For a game that closes at its start. Your saves and settings are kept."},
     {"key": "force", "label": "Translate the game's code again", "page": "Launcher", "button": "Set up", "confirm": true, "args": ["--force"], "help": "Runs the setup again, translating the game's code and writing the renderer's assets from your disc even if they are up to date, then rebuilds. Your saves and settings are kept."}
   ],
   "coverPlanet": "yeedil",
