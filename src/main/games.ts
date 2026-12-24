@@ -78,6 +78,16 @@ export function defaultDir(id: string): string {
   return defaultInstallDir(m.project ?? m.id)
 }
 
+/** Where an install into the folder the player picked goes: that folder when it is empty (or not there yet) or is the
+ * game's folder already; otherwise a folder of the game's own inside it (D:\Games: D:\Games\rac1-native), so that a
+ * folder with other things in it can be picked. */
+export function installDirFor(id: string, picked: string): string {
+  const m = manifest(id)
+  const dir = resolve(picked)
+  if (!existsSync(dir) || !readdirSync(dir).length || hasSources(m, dir)) return dir
+  return join(dir, m.project ?? m.id)
+}
+
 function dirOf(id: string): string | undefined {
   const d = store.gameDir(id)
   return d && existsSync(d) ? d : undefined
@@ -308,7 +318,7 @@ export async function install(id: string, iso: string, dirArg?: string): Promise
   busy(id)
   const m = manifest(id)
   if (m.status !== 'available' || !m.setup || !m.repo) throw new Error(tr('err.notInstallable', { game: m.title }))
-  const dir = resolve(dirArg ?? dirOf(id) ?? defaultDir(id))
+  const dir = dirArg ? installDirFor(id, dirArg) : resolve(dirOf(id) ?? defaultDir(id))
   emit({ gameId: id, type: 'start', kind: 'install' })
   void (async () => {
     await safeBackup(id, 'install')

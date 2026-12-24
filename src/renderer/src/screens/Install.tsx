@@ -77,7 +77,7 @@ export function Install({ ctx }: { ctx: Ctx }): React.JSX.Element {
   const pickDir = async (): Promise<void> => {
     if (ownBrowser()) return setBrowse('folder')
     const d = await api.pickFolder()
-    if (d) setDir(d)
+    if (d) setDir(await api.installDirFor(g.id, d))
   }
 
   const locateIn = async (d: string): Promise<void> => {
@@ -281,7 +281,7 @@ export function Install({ ctx }: { ctx: Ctx }): React.JSX.Element {
             const b = browse
             setBrowse(null)
             if (b === 'iso') void api.checkDisc(p).then(useDisc)
-            else if (b === 'folder') setDir(p)
+            else if (b === 'folder') void api.installDirFor(g.id, p).then(setDir)
             else void locateIn(p)
           }}
         />

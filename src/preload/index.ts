@@ -6,6 +6,7 @@ const api: LauncherApi = {
   games: () => ipcRenderer.invoke('games'),
   status: (id) => ipcRenderer.invoke('status', id),
   defaultDir: (id) => ipcRenderer.invoke('defaultDir', id),
+  installDirFor: (id, picked) => ipcRenderer.invoke('installDirFor', id, picked),
   pickIso: () => ipcRenderer.invoke('pickIso'),
   checkDisc: (path) => ipcRenderer.invoke('checkDisc', path),
   pickFolder: () => ipcRenderer.invoke('pickFolder'),
