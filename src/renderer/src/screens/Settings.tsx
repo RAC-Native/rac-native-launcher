@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ActionDef, Backup, SettingDef } from '@shared/types'
-import { settingIndex, settingText } from '@shared/settings'
+import { knownSettings, settingIndex, settingText } from '@shared/settings'
 import { FileBrowser } from '../components/FileBrowser'
 import { Footer } from '../components/Footer'
 import { Glyph } from '../components/Glyph'
@@ -23,7 +23,8 @@ export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
   const lang = usePrefs().lang
   const g = ctx.games.find((x) => x.id === ctx.selected)!
   const s = ctx.statuses[g.id]
-  const defs = useMemo(() => g.settings ?? [], [g])
+  const knows = s?.knows?.join('\n') ?? ''
+  const defs = useMemo(() => knownSettings(g.settings ?? [], knows.split('\n')), [g, knows])
   const acts = useMemo(() => g.actions ?? [], [g])
   const pages = useMemo(() => [...new Set([...defs.map((d) => d.page), ...acts.map((a) => a.page)]), FOLDERS, BACKUPS], [defs, acts])
   const [page, setPage] = useState(pages[0])

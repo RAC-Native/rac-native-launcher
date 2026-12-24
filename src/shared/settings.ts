@@ -16,3 +16,16 @@ export function settingIndex(d: SettingDef, raw: string | undefined): number {
 export function settingText(d: SettingDef, index: number): string {
   return d.stored ? d.stored[index] : String(index + (d.first ?? 0))
 }
+
+/** The settings to show: those the installed version of the game knows (`knows`: GameStatus.knows), each with the values
+ * it knows. */
+export function knownSettings(defs: SettingDef[], knows: string[] = []): SettingDef[] {
+  const known = (n?: { text: string }): boolean => !n || knows.includes(n.text)
+  return defs
+    .filter((d) => known(d.needs))
+    .map((d) => {
+      const more = (d.more ?? []).filter((v) => known(v.needs))
+      if (!more.length) return d
+      return { ...d, values: [...d.values, ...more.map((v) => v.value)], stored: [...(d.stored ?? []), ...more.map((v) => v.stored)] }
+    })
+}

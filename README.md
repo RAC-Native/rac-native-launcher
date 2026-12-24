@@ -105,6 +105,9 @@ the Windows one too) and attach them by hand, with their names as built: `latest
 name those files (`RAC-Native-Launcher-<version>.AppImage`, `RAC-Native-Launcher-Setup-<version>.exe` and its `.blockmap`), and
 the installed launchers update only from files of those names.
 
+**The first final release is 0.1.1**, not 0.1.0: the betas 0.1.0-beta.1 to beta.4 take a plain 0.1.0 for older than themselves
+and would never offer it.
+
 Notes:
 
 - **macOS:** the app is not signed. The first time, right-click it and choose *Open* (or run
@@ -121,6 +124,8 @@ Notes:
   data folder) or one the launcher keeps itself (`"file": "launcher"`); once chosen, its value can add arguments to the
   game's start (`runArgs`), the setup (`setupArgs`) or an update (`updateArgs`), and pick the branch updates follow
   (`branch`) or the branch the launcher itself keeps the clone on (`line`, below; none of the ports uses one now).
+  A setting that only newer versions of the port know says so with `needs` (a text in one of its source files): the row, or a
+  value of its own (`more`), shows only when the installed version has it.
   `retired` lists what an older launcher left behind: lines a clone may still be on (the next update moves it to the
   update channel's branch) and settings that are gone (their value turned once into the settings that replace them:
   the old Game Version's *Shared engine* became the Development channel). `oldSaves` names where older versions of a port kept

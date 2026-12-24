@@ -17,7 +17,14 @@ import * as store from './store'
 // the window a moment after it loads, then quits; LAUNCHER_START=<screen>:<game> opens that screen first
 if (process.env.LAUNCHER_USER_DATA) app.setPath('userData', process.env.LAUNCHER_USER_DATA)
 
+// one launcher at a time (per state folder): a second one would not know the game or the setup the first one runs, and each
+// would write its own copy of launcher.json over the other's. Started again, it brings the first one's window back.
+const first = !!process.env.LAUNCHER_SHOT || app.requestSingleInstanceLock()
+if (!first) app.quit()
+
 let win: BrowserWindow | null = null
+/** the player said to quit though a game or a job runs: not asked again */
+let quitAnyway = false
 /** the window was full screen when a game started: it goes back to full screen when the game closes */
 let wasFullscreen = false
 /** the launcher itself is leaving or entering full screen (to step aside for a game): not the user's choice */
@@ -113,7 +120,15 @@ function createWindow(): void {
     saveTimer = setTimeout(rememberWindow, 400)
   }
   for (const ev of ['resize', 'move', 'maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen'] as const) win.on(ev as 'resize', later)
-  win.on('close', rememberWindow)
+  // (asked while the window is still there: after it, "keep it open" would leave a launcher without one. macOS keeps the
+  // app without a window, and asks at its quit)
+  win.on('close', (e) => {
+    if (process.platform !== 'darwin' && !mayQuit()) return e.preventDefault()
+    clearTimeout(saveTimer)
+    rememberWindow()
+  })
+  // (whatever happens after that finds no window, not a destroyed one: a game that ends, a job's messages)
+  win.once('closed', () => (win = null))
   // full screen entered or left by the system (the green button, the menu, ⌃⌘F) is the preference too
   win.on('enter-full-screen', () => syncFullscreen(true))
   win.on('leave-full-screen', () => syncFullscreen(false))
@@ -214,8 +229,13 @@ function registerIpc(): void {
     const mode = store.prefs().onLaunch
     await games.launch(id, () => (mode === 'keep' ? win?.focus() : comeBack()), mode === 'quit')
     if (mode === 'minimize') stepAside()
-    // (the game is its own process: it keeps running; a moment first, so a start that fails is still reported)
-    if (mode === 'quit') setTimeout(() => void stopRumble().then(() => app.exit(0)), 1500)
+    // (the game is its own process: it keeps running; a moment first: a start that fails is reported, and the launcher stays.
+    // It stays too while it installs or updates another game)
+    if (mode === 'quit') {
+      setTimeout(() => {
+        if (games.isRunning(id) && !games.anyJob()) void stopRumble().then(() => app.exit(0))
+      }, 1500)
+    }
   })
   ipcMain.handle('readSettings', (_e, id: string) => readSettings(withSettings(id)))
   ipcMain.handle('writeSettings', (_e, id: string, values: Record<string, string>) => writeSettings(withSettings(id), values))
@@ -303,7 +323,15 @@ function registerIpc(): void {
   ipcMain.handle('installLauncherUpdate', () => updater.install())
 }
 
+app.on('second-instance', () => {
+  if (!win) return app.isReady() ? createWindow() : undefined
+  if (win.isMinimized()) win.restore()
+  win.show()
+  win.focus()
+})
+
 app.whenReady().then(() => {
+  if (!first) return
   games.loadManifests()
   registerIpc()
   createWindow()
@@ -316,19 +344,24 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
 })
 
-// an install or update in progress keeps running only while the launcher is open: ask before closing
+/** An install or update in progress goes on only while the launcher is open: asks before closing (once). */
+function mayQuit(): boolean {
+  if (quitAnyway || !games.anyRunning()) return true
+  const box: Electron.MessageBoxSyncOptions = {
+    type: 'question',
+    buttons: [tr('dlg.keepOpen'), tr('dlg.quitAnyway')],
+    defaultId: 0,
+    cancelId: 0,
+    message: tr('dlg.stillRunning'),
+    detail: tr('dlg.stillRunningDetail')
+  }
+  quitAnyway = (win ? dialog.showMessageBoxSync(win, box) : dialog.showMessageBoxSync(box)) === 1
+  return quitAnyway
+}
+
 let rumbleStopped = false
 app.on('before-quit', (e) => {
-  if (games.anyRunning() && win) {
-    const choice = dialog.showMessageBoxSync(win, {
-      type: 'question',
-      buttons: [tr('dlg.keepOpen'), tr('dlg.quitAnyway')],
-      defaultId: 0,
-      message: tr('dlg.stillRunning'),
-      detail: tr('dlg.stillRunningDetail')
-    })
-    if (choice === 0) return e.preventDefault()
-  }
+  if (!mayQuit()) return e.preventDefault()
   // the controllers' motors stopped first, then the quit again
   if (rumbleStopped || !win || win.isDestroyed()) return
   e.preventDefault()

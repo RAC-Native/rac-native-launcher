@@ -24,6 +24,9 @@ export interface SettingDef {
   default: number
   /** where it is kept: one of the manifest's settingsFiles (default "settings.ini"), or "launcher" (the launcher's own) */
   file?: string
+  /** the game gives a missing line a meaning of its own ("never chosen", "an older file"): changing another setting of the
+   * file does not write this one's default */
+  keepMissing?: boolean
   /** other lines written along with it, in the same file (for example a "this was chosen" flag) */
   also?: Record<string, string>
   /** per value: arguments added to the game's start, to the setup (install and the setup's actions), to an update.
@@ -43,12 +46,28 @@ export interface SettingDef {
   vars?: string[]
   /** only on these platforms (process.platform: win32, linux, darwin); left out elsewhere, where it does nothing */
   platforms?: string[]
+  /** only when the installed version of the game knows it (`needs`, below); not shown before the game is installed */
+  needs?: Needs
+  /** the value shown when the file is there without this line (an older version's file: the game reads it so); the
+   * default when the file is not there. With keepMissing. */
+  missing?: number
+  /** values after the others, each only on its platforms and when the installed version knows it */
+  more?: { value: string; stored: string; platforms?: string[]; needs?: Needs }[]
+}
+
+/** What tells that a version of the game knows a setting: this text in this file of its sources. */
+export interface Needs {
+  file: string
+  text: string
 }
 
 /** A settings file of the game's: in its config or data folder (paths.ts), "key=value" or "key value" lines. */
 export interface SettingsFileDef {
   dir: 'config' | 'data'
   sep: '=' | ' '
+  /** lines written with the first setting when the file is not there yet: the game's own defaults of settings the launcher
+   * does not show, where a file without them is taken for an older version's */
+  fresh?: Record<string, string>
 }
 
 /** A button on the Settings screen that runs the setup again with some arguments, or installs files from a zip. */
@@ -158,6 +177,8 @@ export interface GameStatus {
   busy?: 'install' | 'update'
   /** started by the developer's own command (store.ts DevPlay): nothing to install or update */
   devPlay?: boolean
+  /** the texts of the manifest's `needs` that the installed sources have */
+  knows?: string[]
 }
 
 export interface UpdateInfo {
