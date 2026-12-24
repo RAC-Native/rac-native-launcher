@@ -517,7 +517,8 @@ export function runArgs(id: string, s: GameStatus): string[] {
   return fill(manifest(id).runArgs ?? [], { iso: s.iso ?? '', dir: s.dir ?? '' })
 }
 
-/** `detach`: the game is its own process group, left running when the launcher quits right after. */
+/** `detach`: the game is its own process group, left running when the launcher quits right after (on Windows always: there
+ * any other child is closed with the launcher, and the question before quitting says that the game goes on). */
 export async function launch(id: string, onExit: () => void, detach = false): Promise<void> {
   const dev = store.devPlay(id)
   if (dev) return launchDev(id, dev, onExit)
@@ -533,7 +534,7 @@ export async function launch(id: string, onExit: () => void, detach = false): Pr
   args.push(...(await settingArgs(m, 'run')))
   // the game's output goes to its log (userData/logs/<id>.log): what a crash report shows
   const log = new RunLog(id)
-  const child = spawn(exe, args, { cwd: s.dir, stdio: ['ignore', log.fd, log.fd], windowsHide: false, detached: detach })
+  const child = spawn(exe, args, { cwd: s.dir, stdio: ['ignore', log.fd, log.fd], windowsHide: false, detached: detach || WIN })
   if (detach) child.unref()
   running.set(id, child)
   emit({ gameId: id, type: 'running', running: true })
