@@ -9,6 +9,7 @@ import type { ActionDef, DiscInfo, GameEvent, GameManifest, GameProgress, GameSt
 import { bootName, readSystemCnf } from './iso'
 import { dataDir, defaultInstallDir } from './paths'
 import * as backups from './backups'
+import { cmdArgs, isCmd } from './cmdline'
 import { RunLog } from './diag'
 import { tr } from './lang'
 import { fetchBranch, hasSubmodules, isClone, moveBack, moveTo, place, SUBMODULES, type Place } from './repo'
@@ -204,7 +205,11 @@ function howToGetGit(): string {
 /** Runs a command for a game's job, turning its output into events (lines, the setup's [n/N] steps, its % lines). */
 function runJob(id: string, kind: 'install' | 'update', argv: string[], cwd: string): Promise<number> {
   return new Promise((done) => {
-    const child = spawn(argv[0], argv.slice(1), {
+    // (stopped by the player between two commands: the next one does not start)
+    if (cancelled.has(id)) return done(1)
+    const cmd = isCmd(argv[0])
+    const child = spawn(argv[0], cmd ? cmdArgs(argv.slice(1)) : argv.slice(1), {
+      windowsVerbatimArguments: cmd,
       cwd,
       env: jobEnv(),
       detached: !WIN,
