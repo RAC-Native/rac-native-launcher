@@ -69,5 +69,7 @@ export async function install(): Promise<void> {
     set({ progress: 0 })
     await autoUpdater.downloadUpdate()
   }
+  // (the AppImage's new version starts before this one is gone: it must not find it still holding the place)
+  app.releaseSingleInstanceLock()
   autoUpdater.quitAndInstall()
 }

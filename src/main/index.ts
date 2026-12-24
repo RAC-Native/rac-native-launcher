@@ -17,6 +17,11 @@ import * as store from './store'
 // the window a moment after it loads, then quits; LAUNCHER_START=<screen>:<game> opens that screen first
 if (process.env.LAUNCHER_USER_DATA) app.setPath('userData', process.env.LAUNCHER_USER_DATA)
 
+// one launcher at a time (per state folder): a second one would not know the game or the setup the first one runs, and each
+// would write its own copy of launcher.json over the other's. Started again, it brings the first one's window back.
+const first = !!process.env.LAUNCHER_SHOT || app.requestSingleInstanceLock()
+if (!first) app.quit()
+
 let win: BrowserWindow | null = null
 /** the player said to quit though a game or a job runs: not asked again */
 let quitAnyway = false
@@ -318,7 +323,15 @@ function registerIpc(): void {
   ipcMain.handle('installLauncherUpdate', () => updater.install())
 }
 
+app.on('second-instance', () => {
+  if (!win) return app.isReady() ? createWindow() : undefined
+  if (win.isMinimized()) win.restore()
+  win.show()
+  win.focus()
+})
+
 app.whenReady().then(() => {
+  if (!first) return
   games.loadManifests()
   registerIpc()
   createWindow()
