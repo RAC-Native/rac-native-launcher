@@ -38,9 +38,15 @@ const tasks = new Map<string, { child: ChildProcess; kind: 'install' | 'update' 
 const packages = new Map<string, string>()
 const running = new Map<string, ChildProcess>()
 let emit: (e: GameEvent) => void = () => {}
+/** the games whose job the player stopped: its end says so, whichever step it was on (not "check your connection") */
+const cancelled = new Set<string>()
 
 export function onEvent(fn: (e: GameEvent) => void): void {
-  emit = fn
+  emit = (e) => {
+    if (e.type === 'start') cancelled.delete(e.gameId)
+    if (e.type === 'done' && cancelled.delete(e.gameId) && !e.ok) e = { ...e, message: tr('job.cancelled') }
+    fn(e)
+  }
 }
 
 function manifestDir(): string {
@@ -66,7 +72,9 @@ export function manifest(id: string): GameManifest {
 }
 
 function cmdFor(c: PlatformCmd): string[] {
-  return WIN ? c.win32 : c.posix
+  // (Windows: a game's own batch file named as .\setup.cmd, not setup.cmd: with NoDefaultCurrentDirectoryInExePath set,
+  // cmd.exe does not look for a bare name in the current folder, and "setup.cmd is not recognized"; #251)
+  return WIN ? c.win32.map((a) => (/^[^\\/:]+\.(cmd|bat)$/i.test(a) ? `.\\${a}` : a)) : c.posix
 }
 
 function fill(args: string[], vars: Record<string, string>): string[] {
@@ -76,6 +84,16 @@ function fill(args: string[], vars: Record<string, string>): string[] {
 export function defaultDir(id: string): string {
   const m = manifest(id)
   return defaultInstallDir(m.project ?? m.id)
+}
+
+/** Where an install into the folder the player picked goes: that folder when it is empty (or not there yet) or is the
+ * game's folder already; otherwise a folder of the game's own inside it (D:\Games: D:\Games\rac1-native), so that a
+ * folder with other things in it can be picked. */
+export function installDirFor(id: string, picked: string): string {
+  const m = manifest(id)
+  const dir = resolve(picked)
+  if (!existsSync(dir) || !readdirSync(dir).length || hasSources(m, dir)) return dir
+  return join(dir, m.project ?? m.id)
 }
 
 function dirOf(id: string): string | undefined {
@@ -308,7 +326,7 @@ export async function install(id: string, iso: string, dirArg?: string): Promise
   busy(id)
   const m = manifest(id)
   if (m.status !== 'available' || !m.setup || !m.repo) throw new Error(tr('err.notInstallable', { game: m.title }))
-  const dir = resolve(dirArg ?? dirOf(id) ?? defaultDir(id))
+  const dir = dirArg ? installDirFor(id, dirArg) : resolve(dirOf(id) ?? defaultDir(id))
   emit({ gameId: id, type: 'start', kind: 'install' })
   void (async () => {
     await safeBackup(id, 'install')
@@ -384,6 +402,7 @@ export async function update(id: string): Promise<void> {
 export async function cancel(id: string): Promise<void> {
   const t = tasks.get(id)
   if (!t?.child.pid) return
+  cancelled.add(id)
   if (WIN) spawn('taskkill', ['/pid', String(t.child.pid), '/T', '/F'], { windowsHide: true })
   else {
     try {

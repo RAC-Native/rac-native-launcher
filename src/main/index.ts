@@ -191,6 +191,7 @@ function registerIpc(): void {
   ipcMain.handle('games', () => games.loadManifests())
   ipcMain.handle('status', (_e, id: string) => games.status(id))
   ipcMain.handle('defaultDir', (_e, id: string) => games.defaultDir(id))
+  ipcMain.handle('installDirFor', (_e, id: string, picked: string) => games.installDirFor(id, picked))
   ipcMain.handle('checkDisc', (_e, path: string) => games.checkDisc(path))
   ipcMain.handle('pickIso', async () => {
     const r = await dialog.showOpenDialog(win!, {
