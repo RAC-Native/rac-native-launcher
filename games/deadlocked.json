@@ -211,8 +211,8 @@
   "planets": [
     {
       "id": "dreadzone",
-      "name": "Dreadzone",
-      "system": "Gamma",
+      "name": "DreadZone Station",
+      "system": "Shadow Sector",
       "colors": [
         "#4A1616",
         "#7A2424",
@@ -225,6 +225,193 @@
         "band": 0.6,
         "city": 0.5,
         "hot": 0.6
+      }
+    },
+    {
+      "id": "catacrom",
+      "name": "Catacrom Four",
+      "system": "Shadow Sector",
+      "colors": [
+        "#4E4A5E",
+        "#6E6880",
+        "#37324A",
+        "#221E30",
+        "#A8B4E0",
+        "#7CFF9A"
+      ],
+      "layers": {
+        "band": 0.4,
+        "land": 0.8,
+        "canyon": 0.5,
+        "hot": 0.35,
+        "cloud": 0.3
+      }
+    },
+    {
+      "id": "sarathos",
+      "name": "Sarathos",
+      "system": "Shadow Sector",
+      "colors": [
+        "#4F6B2A",
+        "#7C8E3A",
+        "#2F4A22",
+        "#1F3018",
+        "#C8E07A"
+      ],
+      "layers": {
+        "band": 0.6,
+        "land": 0.9,
+        "canyon": 0.4,
+        "cloud": 0.6
+      }
+    },
+    {
+      "id": "kronos",
+      "name": "Kronos",
+      "system": "Shadow Sector",
+      "colors": [
+        "#2C2A48",
+        "#45406E",
+        "#1E1C34",
+        "#131124",
+        "#8C86FF",
+        "#B6A8FF"
+      ],
+      "layers": {
+        "band": 0.6,
+        "land": 0.5,
+        "hot": 0.45,
+        "cloud": 0.45
+      }
+    },
+    {
+      "id": "shaar",
+      "name": "Shaar",
+      "system": "Shadow Sector",
+      "colors": [
+        "#A9C9DE",
+        "#D6E8F2",
+        "#7FA6C2",
+        "#5B7F9C",
+        "#E6F6FF"
+      ],
+      "layers": {
+        "band": 0.6,
+        "land": 0.5,
+        "canyon": 0.3,
+        "ice": 1,
+        "cloud": 0.35
+      }
+    },
+    {
+      "id": "orxon",
+      "name": "Orxon",
+      "system": "Shadow Sector",
+      "colors": [
+        "#6E7A2E",
+        "#97A046",
+        "#4C5520",
+        "#333A14",
+        "#D6F25A",
+        "#A8FF3E"
+      ],
+      "layers": {
+        "band": 0.7,
+        "land": 0.6,
+        "hot": 0.4,
+        "cloud": 0.5
+      }
+    },
+    {
+      "id": "valix",
+      "name": "The Valix Belt",
+      "system": "Shadow Sector",
+      "colors": [
+        "#5A4A44",
+        "#7A665C",
+        "#3E322E",
+        "#281F1C",
+        "#C79BFF"
+      ],
+      "layers": {
+        "band": 0.3,
+        "land": 0.7,
+        "canyon": 0.8,
+        "city": 0.25
+      }
+    },
+    {
+      "id": "torval",
+      "name": "Torval",
+      "system": "Shadow Sector",
+      "colors": [
+        "#8A5A3C",
+        "#AD7850",
+        "#5E3B28",
+        "#3C2418",
+        "#FFB27A"
+      ],
+      "layers": {
+        "band": 0.5,
+        "land": 0.6,
+        "canyon": 0.4,
+        "city": 0.5
+      }
+    },
+    {
+      "id": "stygia",
+      "name": "Stygia",
+      "system": "Shadow Sector",
+      "colors": [
+        "#8C5F78",
+        "#B88AA0",
+        "#644258",
+        "#41293A",
+        "#FFB8D8",
+        "#FF8A4A"
+      ],
+      "layers": {
+        "band": 0.5,
+        "land": 0.6,
+        "ice": 0.5,
+        "hot": 0.4,
+        "cloud": 0.3
+      }
+    },
+    {
+      "id": "maraxus",
+      "name": "Maraxus",
+      "system": "Shadow Sector",
+      "colors": [
+        "#C98A44",
+        "#E3B06A",
+        "#9A5F2A",
+        "#66401C",
+        "#FFD79A"
+      ],
+      "layers": {
+        "band": 0.6,
+        "land": 0.5,
+        "canyon": 0.8,
+        "cloud": 0.12
+      }
+    },
+    {
+      "id": "ghost-station",
+      "name": "Ghost Station",
+      "system": "Shadow Sector",
+      "colors": [
+        "#2E3A3C",
+        "#4C5E60",
+        "#223032",
+        "#141E20",
+        "#7AF0E0",
+        "#4AFFD8"
+      ],
+      "layers": {
+        "band": 0.6,
+        "city": 0.6,
+        "hot": 0.4
       }
     }
   ]
