@@ -1,4 +1,4 @@
-// shared/settings.ts and games/rac1.json: the rows a version of the game does not know are not shown.
+// shared/settings.ts, games/rac1.json and games/rac3.json: the rows a version of the game does not know are not shown.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
@@ -6,6 +6,7 @@ import { knownSettings, settingIndex } from '../src/shared/settings.ts'
 import type { GameManifest } from '../src/shared/types.ts'
 
 const rac1 = JSON.parse(readFileSync(new URL('../games/rac1.json', import.meta.url), 'utf8')) as GameManifest
+const rac3 = JSON.parse(readFileSync(new URL('../games/rac3.json', import.meta.url), 'utf8')) as GameManifest
 const row = (key: string, knows?: string[]) => knownSettings(rac1.settings ?? [], knows).find((d) => d.key === key)
 
 test('a version without the new settings, or no version yet: the rows before them', () => {
@@ -33,6 +34,16 @@ test('Pause on Focus Loss and Game Speed: as the game writes them, and only with
   assert.deepEqual(speed.stored, ['100', '90', '80', '70', '60', '50'])
   assert.equal(settingIndex(speed, '50'), 5)
   assert.equal(speed.stored![speed.default], '100')
+})
+
+test('rac3: Game Speed and Anti-Aliasing, each only with the version that has it', () => {
+  const find = (key: string, knows?: string[]) => knownSettings(rac3.settings ?? [], knows).find((d) => d.key === key)
+  for (const key of ['game_speed', 'fxaa']) {
+    assert.equal(find(key), undefined)
+    assert.equal(find(key, ['"focus_pause"']), undefined)
+    assert.equal(find(key, [`"${key}"`])?.default, 0)
+  }
+  assert.deepEqual(find('game_speed', ['"game_speed"'])?.stored, ['100', '90', '80', '70', '60', '50'])
 })
 
 test('Dynamic Shadows: Full is not offered', () => {
