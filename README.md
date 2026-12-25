@@ -136,6 +136,10 @@ Notes:
   A command that only starts the game and returns (one that hands it to `systemd-run`) adds `"running": ["systemctl",
   "--user", "is-active", "-q", "<unit>"]`: the launcher then waits for the game as for its own (running state, sound,
   coming back). Remove the entry to go back.
+- **preview** (for developers): a manifest with `"preview": true` is of a port that is not open to players yet. It shows as a planned
+  game, whatever its status says; `LAUNCHER_PREVIEW=<id>`, or `"games": {"<id>": {"preview": true}}` in `launcher.json`, shows it as
+  it will be, to install, update and start. For a private repository git needs a login of its own on the computer. To open the port
+  to everyone, take the line out of the manifest.
 - **The shared engine** is the git submodule `engine/` of the ports. The launcher installs with
   `git clone`, then runs `git submodule update --init --recursive`, so `engine/` is at the commit those sources pin.
   A port's own `setup --update` only follows its release channels, so on a `line` branch the launcher does the update:
@@ -153,6 +157,7 @@ Development switches (environment variables):
 | ------------------------------ | -------------------------------------------------------------------------- |
 | `LAUNCHER_USER_DATA=<dir>`     | keeps the launcher's own state (installed games) in `<dir>`                |
 | `LAUNCHER_DATA_ROOT=<dir>`     | reads the ports' settings and progress from `<dir>/<port>`                 |
+| `LAUNCHER_PREVIEW=<id>,...`    | shows the games that are not open to players yet (**preview**, above)      |
 | `LAUNCHER_START=<screen>:<id>` | opens a screen first (`library`, `install`, `settings`, `update`, `prefs`) |
 | `LAUNCHER_SIZE=<w>x<h>`        | the window's size                                                          |
 | `LAUNCHER_SHOT=<file.png>`     | saves a picture of the window after `LAUNCHER_SHOT_DELAY` ms, then quits   |
@@ -182,7 +187,8 @@ State on 2026-12-22:
 - **rac3** is `"available"` on this branch, for when its repository is public. Its setup still needs `--no-play`,
   `--channel` and an `--update` that updates the sources itself (asked of the port); until then installs and updates
   from the launcher stop at the setup's first step.
-- **deadlocked** (private repository): `"planned"`; no setup yet, the README lists the steps by hand.
+- **deadlocked** (private repository): `"preview"`, installed from its `dev` branch. Before it opens: the repository public, and an
+  *Update Channel* setting as the other games' once it has a first release.
 
 ## How we use AI
 

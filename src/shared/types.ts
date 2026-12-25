@@ -106,6 +106,9 @@ export interface GameManifest {
   accent: string
   /** "available": can be installed; "planned": shown, not installable yet */
   status: 'available' | 'planned'
+  /** the port is not open to players yet: shown as "planned", with nothing of how to install it, unless a developer asks for it
+   * (shared/preview.ts) */
+  preview?: boolean
   /** the systems the port runs on (process.platform: win32, linux, darwin); every one when left out */
   platforms?: string[]
   /** set by the launcher: the port does not run on this system (its status is then "planned") */
