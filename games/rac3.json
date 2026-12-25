@@ -595,6 +595,24 @@
   "coverPlanet": "florana",
   "planets": [
     {
+      "id": "veldin",
+      "name": "Veldin",
+      "system": "Solana",
+      "colors": [
+        "#D9772E",
+        "#E8994A",
+        "#B4521F",
+        "#7A3412",
+        "#FFC27A"
+      ],
+      "layers": {
+        "band": 0.5,
+        "land": 0.7,
+        "canyon": 0.9,
+        "cloud": 0.12
+      }
+    },
+    {
       "id": "florana",
       "name": "Florana",
       "system": "Solana",
@@ -609,6 +627,286 @@
         "band": 0.4,
         "land": 1,
         "cloud": 0.5
+      }
+    },
+    {
+      "id": "phoenix",
+      "name": "Starship Phoenix",
+      "system": "Solana",
+      "colors": [
+        "#3A4456",
+        "#6C7C96",
+        "#505E78",
+        "#262E3E",
+        "#8FD0FF"
+      ],
+      "layers": {
+        "band": 0.6,
+        "city": 0.8
+      }
+    },
+    {
+      "id": "marcadia",
+      "name": "Marcadia",
+      "system": "Solana",
+      "colors": [
+        "#B88A4E",
+        "#E2BE82",
+        "#8E6236",
+        "#5E3E20",
+        "#FFE0A8"
+      ],
+      "layers": {
+        "band": 0.5,
+        "city": 0.8,
+        "cloud": 0.3
+      }
+    },
+    {
+      "id": "station-q9",
+      "name": "Station Q9",
+      "system": "Solana",
+      "colors": [
+        "#2A2036",
+        "#5A3A78",
+        "#7A2A5A",
+        "#1A1224",
+        "#FF7AD0",
+        "#FFB43A"
+      ],
+      "layers": {
+        "band": 0.6,
+        "city": 1,
+        "hot": 0.6
+      }
+    },
+    {
+      "id": "aquatos",
+      "name": "Aquatos",
+      "system": "Solana",
+      "colors": [
+        "#0E5A86",
+        "#1E82AE",
+        "#2E9A9A",
+        "#0A3E60",
+        "#7FE0FF"
+      ],
+      "layers": {
+        "band": 0.6,
+        "land": 0.3,
+        "cloud": 0.5
+      }
+    },
+    {
+      "id": "tyhrranosis",
+      "name": "Tyhrranosis",
+      "system": "Solana",
+      "colors": [
+        "#8A3E22",
+        "#B0602E",
+        "#6A2A1A",
+        "#3E160C",
+        "#FFA070",
+        "#FF7A2A"
+      ],
+      "layers": {
+        "band": 0.5,
+        "canyon": 0.9,
+        "hot": 0.35
+      }
+    },
+    {
+      "id": "daxx",
+      "name": "Daxx",
+      "system": "Solana",
+      "colors": [
+        "#3E4A5A",
+        "#5E7088",
+        "#4A6A5A",
+        "#222C38",
+        "#A8D0F0"
+      ],
+      "layers": {
+        "band": 0.5,
+        "land": 0.6,
+        "city": 0.4,
+        "cloud": 0.6
+      }
+    },
+    {
+      "id": "obani-gemini",
+      "name": "Obani Gemini",
+      "system": "Solana",
+      "colors": [
+        "#5A6E9A",
+        "#8AA4D0",
+        "#7A5AA0",
+        "#2E3A5E",
+        "#B8D0FF",
+        "#7FE6FF"
+      ],
+      "layers": {
+        "band": 0.4,
+        "canyon": 0.7,
+        "ice": 0.6,
+        "hot": 0.5
+      }
+    },
+    {
+      "id": "holostar",
+      "name": "Holostar Studios",
+      "system": "Solana",
+      "colors": [
+        "#5A1E3E",
+        "#9A3A5E",
+        "#C08A3E",
+        "#32101F",
+        "#FFC87A"
+      ],
+      "layers": {
+        "band": 0.6,
+        "city": 1
+      }
+    },
+    {
+      "id": "rilgar",
+      "name": "Rilgar",
+      "system": "Solana",
+      "colors": [
+        "#1E3A4A",
+        "#2E6A6A",
+        "#3A5A3E",
+        "#0F2028",
+        "#7FE0C8"
+      ],
+      "layers": {
+        "band": 0.6,
+        "land": 0.4,
+        "city": 0.9,
+        "cloud": 0.4
+      }
+    },
+    {
+      "id": "obani-draco",
+      "name": "Obani Draco",
+      "system": "Solana",
+      "colors": [
+        "#6A2A22",
+        "#A04A2E",
+        "#4A1A1E",
+        "#2A0C0C",
+        "#FF9A7A",
+        "#FF5A2A"
+      ],
+      "layers": {
+        "band": 0.4,
+        "canyon": 0.7,
+        "hot": 0.85
+      }
+    },
+    {
+      "id": "zeldrin",
+      "name": "Zeldrin",
+      "system": "Solana",
+      "colors": [
+        "#6E7A52",
+        "#9AA870",
+        "#4E5E3E",
+        "#2E3822",
+        "#DCF0A8"
+      ],
+      "layers": {
+        "band": 0.6,
+        "land": 0.5,
+        "canyon": 0.4,
+        "cloud": 0.4
+      }
+    },
+    {
+      "id": "kerwan",
+      "name": "Kerwan",
+      "system": "Solana",
+      "colors": [
+        "#34486A",
+        "#4E6894",
+        "#3E5478",
+        "#22324E",
+        "#8FB6FF"
+      ],
+      "layers": {
+        "band": 0.5,
+        "city": 1,
+        "cloud": 0.15
+      }
+    },
+    {
+      "id": "aridia",
+      "name": "Aridia",
+      "system": "Solana",
+      "colors": [
+        "#A87A34",
+        "#D0A458",
+        "#7E5420",
+        "#4E3210",
+        "#FFD890"
+      ],
+      "layers": {
+        "band": 0.5,
+        "canyon": 0.8
+      }
+    },
+    {
+      "id": "thran",
+      "name": "Thran Asteroid Belt",
+      "system": "Solana",
+      "colors": [
+        "#4E463E",
+        "#7A6E60",
+        "#625648",
+        "#2A241E",
+        "#D8C8A8"
+      ],
+      "layers": {
+        "band": 0.3,
+        "canyon": 1
+      }
+    },
+    {
+      "id": "koros",
+      "name": "Koros",
+      "system": "Solana",
+      "colors": [
+        "#2A4A5E",
+        "#4E86A0",
+        "#3A5E6E",
+        "#162A38",
+        "#8FF0FF",
+        "#FF6A3A"
+      ],
+      "layers": {
+        "band": 0.6,
+        "canyon": 0.4,
+        "city": 0.6,
+        "hot": 0.5
+      }
+    },
+    {
+      "id": "mylon",
+      "name": "Mylon",
+      "system": "Solana",
+      "colors": [
+        "#4A3A2A",
+        "#7A5A3A",
+        "#5A2E22",
+        "#241A12",
+        "#FFB07A",
+        "#FF4A2A"
+      ],
+      "layers": {
+        "band": 0.6,
+        "city": 0.7,
+        "cloud": 0.3,
+        "hot": 0.7
       }
     }
   ]
