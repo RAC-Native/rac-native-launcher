@@ -1,0 +1,57 @@
+// games/*.json: every row and action is whole, and its names have their translations.
+import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
+import { test } from 'node:test'
+import { settingIndex, settingText } from '../src/shared/settings.ts'
+import type { GameManifest } from '../src/shared/types.ts'
+
+const dir = new URL('../games/', import.meta.url)
+const manifests = readdirSync(dir)
+  .filter((f) => f.endsWith('.json'))
+  .map((f) => JSON.parse(readFileSync(new URL(f, dir), 'utf8')) as GameManifest)
+const rac3 = manifests.find((m) => m.id === 'rac3')!
+const rac2 = manifests.find((m) => m.id === 'rac2')!
+const row = (m: GameManifest, key: string) => m.settings!.find((d) => d.key === key)!
+
+for (const m of manifests) {
+  test(`${m.id}: each row stores a value of its own for each one shown, and its default is one of them`, () => {
+    const keys = (m.settings ?? []).map((d) => d.key)
+    assert.equal(new Set(keys).size, keys.length, 'a key twice')
+    for (const d of m.settings ?? []) {
+      assert.ok(d.default >= 0 && d.default < d.values.length, `${d.key}: default`)
+      if (d.stored) assert.equal(d.stored.length, d.values.length, `${d.key}: stored`)
+      const texts = d.values.map((_, i) => settingText(d, i))
+      assert.equal(new Set(texts).size, texts.length, `${d.key}: a stored value twice`)
+      texts.forEach((t, i) => assert.equal(settingIndex(d, t), i, `${d.key}: ${t}`))
+      for (const k of ['runArgs', 'setupArgs', 'updateArgs', 'branch', 'releases', 'vars'] as const) {
+        const list = d[k]
+        if (list) assert.equal(list.length, d.values.length, `${d.key}: ${k}`)
+      }
+      if (d.file && d.file !== 'launcher') assert.ok(m.settingsFiles?.[d.file], `${d.key}: ${d.file} is not in settingsFiles`)
+    }
+  })
+
+  test(`${m.id}: the rows' and actions' names and helps are in Italian`, () => {
+    const it = m.l10n?.it ?? {}
+    for (const d of [...(m.settings ?? []), ...(m.actions ?? [])]) {
+      for (const t of [d.label, d.page, d.help]) assert.ok(t in it, `${d.key}: ${t}`)
+    }
+  })
+}
+
+test("rac3: the rows' defaults are the game's (a missing line is written with them)", () => {
+  // rac3-native-game src/enhance/graphics.h and advanced.h
+  const own: Record<string, string> = {
+    renderer: 'auto', display: '0', window: '960 720', vsync: '1', fps_cap: '60', render_scale: '0', aspect: '0', fit: '0', hud: '0',
+    fov: '100', lod: '0', texture_detail: '1', hd_menus: '1', graphics: '0', lighting_quality: '2', shadow_strength: '70',
+    shadow_distance: '3', dynamic_shadows: '1', secondary_lights: '2', ambient_occlusion: '9', ao_intensity: '75',
+    sun_rays_quality: '1', ambient_particles: '2', audio_channels: '2', audio_mix: '0', voice_language: 'same', skip_intro: '0',
+    fades: '1', focus_pause: '0', corrected_texts: '0',
+  }
+  for (const [key, text] of Object.entries(own)) assert.equal(settingText(row(rac3, key), row(rac3, key).default), text, key)
+})
+
+test('rac2: Vibration keeps the values of the files there are', () => {
+  const d = row(rac2, 'vibration')
+  assert.deepEqual(['0', 'low', '1', undefined].map((t) => d.values[settingIndex(d, t)]), ['Off', 'Low', 'High', 'High'])
+})
