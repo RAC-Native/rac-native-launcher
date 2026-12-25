@@ -75,6 +75,7 @@
     "it": {
       "Sector 4": "Settore 4",
       "Automatic": "Automatico",
+      "Launcher": "Launcher",
       "How many jobs the setup runs at once. Automatic is fine; 1 is the slowest and uses the least memory.": "Quanti processi il setup esegue insieme. Automatico va bene; 1 è il più lento e usa meno memoria.",
       "Repair": "Ripara",
       "Set up": "Avvia setup",
@@ -87,6 +88,7 @@
     "fr": {
       "Sector 4": "Secteur 4",
       "Automatic": "Automatique",
+      "Launcher": "Lanceur",
       "Repair": "Réparer",
       "Set up": "Lancer",
       "Repair the game's files": "Réparer les fichiers du jeu",
@@ -96,6 +98,7 @@
     },
     "es": {
       "Automatic": "Automático",
+      "Launcher": "Launcher",
       "Repair": "Reparar",
       "Set up": "Instalar",
       "Repair the game's files": "Reparar los archivos del juego",
@@ -106,6 +109,7 @@
     "de": {
       "Sector 4": "Sektor 4",
       "Automatic": "Automatisch",
+      "Launcher": "Launcher",
       "Repair": "Reparieren",
       "Set up": "Starten",
       "Repair the game's files": "Spieldateien reparieren",
