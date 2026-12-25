@@ -182,7 +182,7 @@ export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
           <span className="label" style={{ color: g.accent }}>
             {t('lib.settings')}
           </span>
-          <span className="t">{g.fullTitle}</span>
+          <span className="t">{g.title}</span>
         </div>
         <nav className="tabs" style={{ marginLeft: 'auto' }} aria-label={t('common.pages')}>
           <Glyph act="l1" />

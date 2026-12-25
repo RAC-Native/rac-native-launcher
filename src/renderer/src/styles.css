@@ -134,7 +134,8 @@ button:disabled { cursor: default; opacity: 0.45; }
 
 /* sub screens */
 .head { height: 88px; flex-shrink: 0; display: flex; align-items: center; gap: 18px; padding: 0 40px; border-bottom: 1px solid rgba(41, 211, 201, 0.35); background: rgba(7, 11, 28, 0.85); position: relative; z-index: 1; }
-.head .t { font-family: var(--display); font-size: 26px; font-weight: 500; }
+.head .t { font-family: var(--display); font-size: 26px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.head > .col { min-width: 0; }
 .body { flex: 1; min-height: 0; display: flex; gap: 32px; padding: 28px 40px; position: relative; z-index: 1; }
 .col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .grow { flex: 1; }
@@ -296,6 +297,13 @@ button:disabled { cursor: default; opacity: 0.45; }
 .osk-key.ok { background: var(--accent); border-color: var(--accent); color: #1a0e00; font-weight: 600; }
 
 /* --- small landscape screens (phones and small tablets held sideways) ------------------------------ */
+/* a game with eight pages of settings beside its name */
+@media (max-width: 1360px) {
+  .head .t { font-size: 21px; }
+  .tabs { min-width: 0; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+  .tab { padding: 0 11px; font-size: 13px; flex-shrink: 0; }
+}
+
 @media (max-width: 1100px) {
   .footer .note { display: none; }
 }
