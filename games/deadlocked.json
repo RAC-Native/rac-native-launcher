@@ -5,22 +5,227 @@
   "fullTitle": "Ratchet: Deadlocked",
   "kicker": "Sector 4",
   "accent": "#FF8A7A",
-  "status": "planned",
+  "status": "available",
+  "preview": true,
+  "platforms": [
+    "win32",
+    "linux"
+  ],
+  "project": "deadlocked-native",
+  "repo": "https://github.com/RAC-Native/deadlocked-native-game.git",
+  "branch": "dev",
+  "disc": {
+    "boot": [
+      "SCUS_974.65"
+    ],
+    "serial": "SCUS-97465",
+    "region": "NTSC-U",
+    "versions": []
+  },
+  "setup": {
+    "posix": [
+      "bash",
+      "setup.sh"
+    ],
+    "win32": [
+      "cmd.exe",
+      "/d",
+      "/c",
+      "setup.cmd"
+    ]
+  },
+  "setupArgs": [
+    "--iso",
+    "{iso}",
+    "--no-play"
+  ],
+  "updateArgs": [
+    "--update",
+    "--channel",
+    "development"
+  ],
+  "check": {
+    "posix": [
+      "python3",
+      "tools/setup.py",
+      "--check"
+    ],
+    "win32": [
+      ".toolchain/msys64/clang64/bin/python.exe",
+      "tools/setup.py",
+      "--check"
+    ]
+  },
+  "exe": {
+    "posix": "build/deadlocked-native",
+    "win32": "build/deadlocked-native.exe"
+  },
+  "runArgs": [
+    "--boot",
+    "--window"
+  ],
+  "isoFile": [
+    "assets/iso/disc-path.txt",
+    "assets/iso/dl-ntsc-u.iso"
+  ],
+  "saves": "data:memcard",
+  "logs": "build",
+  "diskGB": 15,
   "l10n": {
     "it": {
-      "Sector 4": "Settore 4"
+      "Sector 4": "Settore 4",
+      "Automatic": "Automatico",
+      "How many jobs the setup runs at once. Automatic is fine; 1 is the slowest and uses the least memory.": "Quanti processi il setup esegue insieme. Automatico va bene; 1 è il più lento e usa meno memoria.",
+      "Repair": "Ripara",
+      "Set up": "Avvia setup",
+      "Repair the game's files": "Ripara i file del gioco",
+      "Runs the setup again, translating the game's code and writing the renderer's assets from your disc even if they are up to date, then rebuilds. Your saves and settings are kept.": "Riavvia il setup traducendo il codice del gioco e riscrivendo gli asset del renderer dal tuo disco anche se sono aggiornati, poi ricompila. Salvataggi e impostazioni restano.",
+      "Parallel Jobs": "Processi in parallelo",
+      "Runs the setup again without starting over: what is missing or out of date is made again and, on Windows, the DLLs the game needs are put back beside it. For a game that closes at its start. Your saves and settings are kept.": "Rifà il setup senza ricominciare da zero: rifà ciò che manca o non è aggiornato e, su Windows, rimette accanto al gioco le DLL che gli servono. Per un gioco che si chiude appena parte. Salvataggi e impostazioni restano.",
+      "Translate the game's code again": "Traduci di nuovo il codice del gioco"
     },
     "fr": {
-      "Sector 4": "Secteur 4"
+      "Sector 4": "Secteur 4",
+      "Automatic": "Automatique",
+      "Repair": "Réparer",
+      "Set up": "Lancer",
+      "Repair the game's files": "Réparer les fichiers du jeu",
+      "Parallel Jobs": "Tâches en parallèle",
+      "Runs the setup again without starting over: what is missing or out of date is made again and, on Windows, the DLLs the game needs are put back beside it. For a game that closes at its start. Your saves and settings are kept.": "Relance l'installation sans tout refaire : ce qui manque ou n'est pas à jour est refait et, sous Windows, les DLL dont le jeu a besoin sont remises à côté de lui. Pour un jeu qui se ferme dès son démarrage. Vos sauvegardes et réglages sont conservés.",
+      "Translate the game's code again": "Retraduire le code du jeu"
     },
     "es": {
+      "Automatic": "Automático",
+      "Repair": "Reparar",
+      "Set up": "Instalar",
+      "Repair the game's files": "Reparar los archivos del juego",
+      "Parallel Jobs": "Tareas en paralelo",
+      "Runs the setup again without starting over: what is missing or out of date is made again and, on Windows, the DLLs the game needs are put back beside it. For a game that closes at its start. Your saves and settings are kept.": "Vuelve a ejecutar la instalación sin empezar de cero: rehace lo que falta o no está al día y, en Windows, vuelve a poner junto al juego las DLL que necesita. Para un juego que se cierra al arrancar. Tus partidas y ajustes se conservan.",
+      "Translate the game's code again": "Traducir de nuevo el código del juego"
     },
     "de": {
-      "Sector 4": "Sektor 4"
+      "Sector 4": "Sektor 4",
+      "Automatic": "Automatisch",
+      "Repair": "Reparieren",
+      "Set up": "Starten",
+      "Repair the game's files": "Spieldateien reparieren",
+      "Parallel Jobs": "Parallele Jobs",
+      "Runs the setup again without starting over: what is missing or out of date is made again and, on Windows, the DLLs the game needs are put back beside it. For a game that closes at its start. Your saves and settings are kept.": "Führt das Setup erneut aus, ohne von vorn zu beginnen: Fehlendes oder Veraltetes wird neu erstellt, und unter Windows werden die DLLs, die das Spiel braucht, wieder daneben gelegt. Für ein Spiel, das sich gleich beim Start schließt. Spielstände und Einstellungen bleiben erhalten.",
+      "Translate the game's code again": "Spielcode neu übersetzen"
     }
   },
+  "settings": [
+    {
+      "key": "jobs",
+      "label": "Parallel Jobs",
+      "page": "Launcher",
+      "values": [
+        "Automatic",
+        "1",
+        "2",
+        "4",
+        "8",
+        "16"
+      ],
+      "stored": [
+        "0",
+        "1",
+        "2",
+        "4",
+        "8",
+        "16"
+      ],
+      "default": 0,
+      "file": "launcher",
+      "setupArgs": [
+        [],
+        [
+          "-j",
+          "1"
+        ],
+        [
+          "-j",
+          "2"
+        ],
+        [
+          "-j",
+          "4"
+        ],
+        [
+          "-j",
+          "8"
+        ],
+        [
+          "-j",
+          "16"
+        ]
+      ],
+      "updateArgs": [
+        [],
+        [
+          "-j",
+          "1"
+        ],
+        [
+          "-j",
+          "2"
+        ],
+        [
+          "-j",
+          "4"
+        ],
+        [
+          "-j",
+          "8"
+        ],
+        [
+          "-j",
+          "16"
+        ]
+      ],
+      "help": "How many jobs the setup runs at once. Automatic is fine; 1 is the slowest and uses the least memory."
+    }
+  ],
+  "actions": [
+    {
+      "key": "repair",
+      "label": "Repair the game's files",
+      "page": "Launcher",
+      "button": "Repair",
+      "args": [],
+      "help": "Runs the setup again without starting over: what is missing or out of date is made again and, on Windows, the DLLs the game needs are put back beside it. For a game that closes at its start. Your saves and settings are kept."
+    },
+    {
+      "key": "force",
+      "label": "Translate the game's code again",
+      "page": "Launcher",
+      "button": "Set up",
+      "confirm": true,
+      "args": [
+        "--force"
+      ],
+      "help": "Runs the setup again, translating the game's code and writing the renderer's assets from your disc even if they are up to date, then rebuilds. Your saves and settings are kept."
+    }
+  ],
   "coverPlanet": "dreadzone",
   "planets": [
-    { "id": "dreadzone", "name": "Dreadzone", "system": "Gamma", "colors": ["#4A1616", "#7A2424", "#5A1C1C", "#2A0A0A", "#FF6A5A", "#FF3B3B"], "layers": { "band": 0.6, "city": 0.5, "hot": 0.6 } }
+    {
+      "id": "dreadzone",
+      "name": "Dreadzone",
+      "system": "Gamma",
+      "colors": [
+        "#4A1616",
+        "#7A2424",
+        "#5A1C1C",
+        "#2A0A0A",
+        "#FF6A5A",
+        "#FF3B3B"
+      ],
+      "layers": {
+        "band": 0.6,
+        "city": 0.5,
+        "hot": 0.6
+      }
+    }
   ]
 }

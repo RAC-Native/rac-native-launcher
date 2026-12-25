@@ -15,6 +15,7 @@ import { tr } from './lang'
 import { fetchBranch, hasSubmodules, isClone, moveBack, moveTo, place, SUBMODULES, type Place } from './repo'
 import { branchOf, followsReleases, isLine, lineOf, migrateRetired, settingArgs, settingVars, writeSettings } from './settings'
 import { badFolderChar } from '@shared/folder'
+import { asksPreview, asPlayersSee } from '@shared/preview'
 import { settingText } from '@shared/settings'
 import * as store from './store'
 import { zipEntries } from './zip'
@@ -65,6 +66,7 @@ export function loadManifests(): GameManifest[] {
   manifests = readdirSync(dir)
     .filter((f) => f.endsWith('.json'))
     .map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')) as GameManifest)
+    .map((m) => (m.preview && !asksPreview(m.id, process.env.LAUNCHER_PREVIEW, store.previews(m.id)) && !store.devPlay(m.id) ? asPlayersSee(m) : m))
     .map((m) => ({ ...m, settings: m.settings?.filter(here).map((d) => (d.more ? { ...d, more: d.more.filter(here) } : d)) }))
     // (a port that does not run on this system: shown, not installable; a developer's own way to start it still counts)
     .map((m) => (m.platforms && !m.platforms.includes(process.platform) && !store.devPlay(m.id) ? { ...m, status: 'planned' as const, unsupported: true } : m))

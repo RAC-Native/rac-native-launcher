@@ -17,7 +17,7 @@ export interface WindowState {
 
 interface StoreData {
   /** per game: its folder, and the settings the launcher keeps itself (manifest settings with file "launcher") */
-  games: Record<string, { dir?: string; settings?: Record<string, string>; devPlay?: DevPlay }>
+  games: Record<string, { dir?: string; settings?: Record<string, string>; devPlay?: DevPlay; preview?: boolean }>
   lastGame?: string
   prefs?: Partial<Prefs>
   window?: WindowState
@@ -71,6 +71,11 @@ export function devPlay(id: string): DevPlay | undefined {
   const p = load().games[id]?.devPlay
   const cmd = (x: unknown): boolean => Array.isArray(x) && x.length > 0 && x.every((y) => typeof y === 'string')
   return p && cmd(p.command) && (p.running === undefined || cmd(p.running)) ? p : undefined
+}
+
+/** A developer's own: show a game that is not open to players yet (shared/preview.ts). */
+export function previews(id: string): boolean | undefined {
+  return load().games[id]?.preview
 }
 
 export function gameSettings(id: string): Record<string, string> {
