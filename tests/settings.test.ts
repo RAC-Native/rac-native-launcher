@@ -25,6 +25,16 @@ test('each row shows with the version that knows it', () => {
   assert.equal(settingIndex(row('renderer')!, 'd3d12'), 0)
 })
 
+test('Pause on Focus Loss and Game Speed: as the game writes them, and only with the version that has them', () => {
+  assert.equal(row('focus_pause', ['"pixel_lighting"']), undefined)
+  assert.equal(row('game_speed', ['"focus_pause"']), undefined)
+  assert.deepEqual(row('focus_pause', ['"focus_pause"'])?.values, ['Off', 'On'])
+  const speed = row('game_speed', ['"game_speed"'])!
+  assert.deepEqual(speed.stored, ['100', '90', '80', '70', '60', '50'])
+  assert.equal(settingIndex(speed, '50'), 5)
+  assert.equal(speed.stored![speed.default], '100')
+})
+
 test('Dynamic Shadows: Full is not offered', () => {
   assert.deepEqual(row('dynamic_shadows', ['"pixel_lighting"', '"ratchet_fur"', '"d3d12"'])?.values, ['Off', 'On'])
 })
