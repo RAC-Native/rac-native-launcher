@@ -51,8 +51,9 @@ export interface SettingDef {
   /** the value shown when the file is there without this line (an older version's file: the game reads it so); the
    * default when the file is not there. With keepMissing. */
   missing?: number
-  /** values after the others, each only on its platforms and when the installed version knows it */
-  more?: { value: string; stored: string; platforms?: string[]; needs?: Needs }[]
+  /** values after the others (`before`: before them, in this order; the default stays the same value), each only on its
+   * platforms and when the installed version knows it */
+  more?: { value: string; stored: string; before?: boolean; platforms?: string[]; needs?: Needs }[]
 }
 
 /** What tells that a version of the game knows a setting: this text in this file of its sources. */

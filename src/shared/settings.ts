@@ -26,6 +26,13 @@ export function knownSettings(defs: SettingDef[], knows: string[] = []): Setting
     .map((d) => {
       const more = (d.more ?? []).filter((v) => known(v.needs))
       if (!more.length) return d
-      return { ...d, values: [...d.values, ...more.map((v) => v.value)], stored: [...(d.stored ?? []), ...more.map((v) => v.stored)] }
+      const before = more.filter((v) => v.before)
+      const after = more.filter((v) => !v.before)
+      return {
+        ...d,
+        values: [...before.map((v) => v.value), ...d.values, ...after.map((v) => v.value)],
+        stored: [...before.map((v) => v.stored), ...(d.stored ?? []), ...after.map((v) => v.stored)],
+        default: d.default + before.length,
+      }
     })
 }
