@@ -46,6 +46,21 @@ test('rac3: Game Speed and Anti-Aliasing, each only with the version that has it
   assert.deepEqual(find('game_speed', ['"game_speed"'])?.stored, ['100', '90', '80', '70', '60', '50'])
 })
 
+test('Game Speed over x1.00: before x1.00, as in the game, and only with the version that has it', () => {
+  const old = row('game_speed', ['"game_speed"'])!
+  assert.equal(settingIndex(old, '120'), old.default) // (that version reads it as x1.00)
+  const speed = row('game_speed', ['"game_speed"', 'SPEEDS[] = {120, 110,'])!
+  assert.deepEqual(speed.stored, ['120', '110', '100', '90', '80', '70', '60', '50'])
+  assert.deepEqual(speed.values.slice(0, 3), ['x1.20', 'x1.10', 'x1.00'])
+  assert.equal(speed.stored![speed.default], '100')
+  assert.equal(settingIndex(speed, undefined), 2)
+})
+
+test('Anti-Aliasing: only with the version that has it', () => {
+  assert.equal(row('fxaa', ['"game_speed"']), undefined)
+  assert.deepEqual(row('fxaa', ['"fxaa"'])?.values, ['Off', 'FXAA'])
+})
+
 test('Dynamic Shadows: Full is not offered', () => {
   assert.deepEqual(row('dynamic_shadows', ['"pixel_lighting"', '"ratchet_fur"', '"d3d12"'])?.values, ['Off', 'On'])
 })
