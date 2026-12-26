@@ -65,3 +65,12 @@ Run these checks without a physical controller first.
 5. With a USB or Bluetooth gamepad, check selection, input capture, unplug and reconnect. Verify that the virtual controls cannot take over a physical binding.
 
 The game uses a separate stack for the emulated thread. Queue requests to the Android looper before entering Java from menu handlers. Attaching the switched stack to ART can abort the process.
+
+### RAC1 movement in preview 4
+
+After updating the game, stand on level ground with the wrench. Hold left or right on the virtual cross, release, then repeat with the left stick.
+
+- Modern, shoulder and centred views: the cross engages the configured aim camera while held. Release returns to normal movement. Check that changing camera settings still affects the view.
+- Lock-Strafe: the cross holds the character facing forward even with the wrench. Verify the stick still turns the character normally with the wrench.
+- Third Person: both inputs should still turn the character. Check that no automatic aim remains after returning from the pause menu.
+- Repeat with a physical D-pad. Only the virtual cross should request this extra behaviour.

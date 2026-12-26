@@ -29,3 +29,11 @@ Le modifiche restano su port/android in ciascun repository, da riallineare spess
 Con motore a23adaf e RAC1 a9b69550, Linux x86-64 ha ospitato una Co-op LAN su Veldin. Il tablet ARM64 è entrato dal menu iniziale. I due log riportano la stessa impronta d6b0b25d4174b3d4, il trasferimento di 659 pagine e 4.200 frame di simulazione con zero desincronizzazioni. Il secondo giocatore ha usato il pad virtuale. Sono presenti attese di rete da misurare su sessioni più lunghe. Per ripetere il test seguire ports/android/README.md nel repository RAC1, impostando RAC1_NET_AUTO_AT=1200 e RAC1_FRAMES=9999.
 
 Questa verifica vale per due build dagli stessi sorgenti e dalla stessa revisione PAL. Restano aperti host Android in una partita completa, sessioni via relay, riconnessione, passaggi fra pianeti, altre piattaforme e compatibilità con release diverse.
+
+## Anteprima 4 · 26 dicembre 2026
+
+- Corretto il blocco passando a Gamepad senza controller. Sul Samsung SM-X820 il menu resta utilizzabile dopo più cambi di dispositivo e dopo sospensione e ripresa. Da verificare collegamento e scollegamento di un pad fisico.
+- Tocco diretto su titolo, griglia delle opzioni, schede di stile e controlli. Alcune pagine online richiedono ancora i tasti virtuali per la conferma. Verificare anche la pausa privata in co-op e le aree di tocco della lista LAN.
+- Su Veldin la croce virtuale attiva lo spostamento laterale in Moderno con entrambe le visuali e in Blocco spostamento anche con la chiave. In Terza persona resta il movimento normale. La levetta resta indipendente.
+- Co-op LAN con RAC1 e11d891a, motore a23adaf, impronta 74e5842599aa9a4c. Con il tablet come giocatore 2 in Moderno e Linux in Terza persona, entrambi i log riportano 5.400 frame senza desincronizzazioni. Per verificare il profilo Moderno del tablet usare RAC1_ADVANCED=1 sull'host Linux senza finestra. Restano da misurare attese di rete e interruzioni audio quando la simulazione rallenta.
+- Prima della distribuzione su Google Play valutare una variante con aggiornamenti gestiti da Play, verificare il caricamento della libreria compilata localmente e le licenze di distribuzione. L'APK di sviluppo resta destinato ai test.
