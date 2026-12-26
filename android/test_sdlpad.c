@@ -34,6 +34,21 @@ int main(void) {
         for (int a = 0; a < 6; a++) assert(SDL_GetGamepadAxis(dev, a) == 0);
         for (int a = 0; a < 15; a++) assert(!SDL_GetGamepadButton(dev, a));
     }
+    // Press and lift between two SDL polls. A tap must register exactly once.
+    Java_it_racnative_launcher_TouchPad_send(NULL,NULL,1 | (1 << 14) | (1 << 15),0,0,0,0);
+    Java_it_racnative_launcher_TouchPad_send(NULL,NULL,0,0,0,0,0);
+    SDL_UpdateGamepads();
+    assert(SDL_GetGamepadButton(dev, SDL_GAMEPAD_BUTTON_SOUTH));
+    assert(SDL_GetGamepadButton(dev, SDL_GAMEPAD_BUTTON_DPAD_LEFT) && cross);
+    assert(SDL_GetGamepadAxis(dev, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 32000);
+    SDL_UpdateGamepads();
+    assert(!SDL_GetGamepadButton(dev, SDL_GAMEPAD_BUTTON_SOUTH));
+    assert(!SDL_GetGamepadButton(dev, SDL_GAMEPAD_BUTTON_DPAD_LEFT) && !cross);
+    assert(!SDL_GetGamepadAxis(dev, SDL_GAMEPAD_AXIS_LEFT_TRIGGER));
+    Java_it_racnative_launcher_TouchPad_send(NULL,NULL,1,0,0,0,0);
+    Java_it_racnative_launcher_TouchPad_send(NULL,NULL,-1,0,0,0,0);
+    SDL_UpdateGamepads();
+    assert(!SDL_GetGamepadButton(dev, SDL_GAMEPAD_BUTTON_SOUTH));
     SDL_CloseGamepad(dev);
     SDL_Quit();
     return 0;

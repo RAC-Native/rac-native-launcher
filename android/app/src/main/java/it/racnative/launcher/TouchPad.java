@@ -86,7 +86,8 @@ final class TouchPad extends View {
             circle(c,new PointF(p.x+a.x*radius*1.54f,p.y+a.y*radius*1.54f),radius,owner[i]>=0);
         }
     }
-    void release() {
+    void release() { release(true); }
+    private void release(boolean cancel) {
         if (pointer != -1) {
             point(0,0,MotionEvent.ACTION_CANCEL);
             pointer = -1;
@@ -95,7 +96,10 @@ final class TouchPad extends View {
         axes[0].set(0,0);
         axes[1].set(0,0);
         bits=0;
-        publish();
+        if (cancel && getContext() instanceof SdlGame) {
+            send(-1,0,0,0,0); // discard SDL press edges on focus loss or ACTION_CANCEL
+            invalidate();
+        } else publish();
     }
     private void publish() {
         send(bits,axes[0].x,axes[0].y,axes[1].x,axes[1].y);
@@ -118,7 +122,7 @@ final class TouchPad extends View {
             }
             return true;
         }
-        if (action == MotionEvent.ACTION_UP) { release(); return true; }
+        if (action == MotionEvent.ACTION_UP) { release(false); return true; }
         bits=0;
         pointers: for(int i=0;i<e.getPointerCount();i++) {
             boolean changed=i==e.getActionIndex();

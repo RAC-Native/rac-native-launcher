@@ -1,6 +1,9 @@
 package it.racnative.launcher;
 
+import android.app.AlertDialog;
 import android.os.Bundle;
+import android.view.InputDevice;
+import android.view.KeyEvent;
 import android.system.Os;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -10,6 +13,7 @@ import org.libsdl.app.SDLActivity;
 public final class SdlGame extends SDLActivity {
     private TouchPad pad;
     private File user;
+    private AlertDialog exitPrompt;
 
     // SDL3's Android GetPrefPath ignores the app name and uses getFilesDir().
     // Keep settings and cards outside both replaceable game slots.
@@ -50,6 +54,28 @@ public final class SdlGame extends SDLActivity {
             addContentView(pad,new ViewGroup.LayoutParams(-1,-1));
         }
     }
+    // SDL normally delivers Android Back as a game key. Preserve physical
+    // pad events and provide a way out even if the game stops presenting.
+    @Override public boolean dispatchKeyEvent(KeyEvent event) {
+        if (event.getKeyCode()==KeyEvent.KEYCODE_BACK
+                && !event.isFromSource(InputDevice.SOURCE_GAMEPAD)
+                && !event.isFromSource(InputDevice.SOURCE_JOYSTICK)
+                && !event.isFromSource(InputDevice.SOURCE_MOUSE)) {
+            if (event.getAction()==KeyEvent.ACTION_UP && !event.isCanceled()) onBackPressed();
+            return true;
+        }
+        return super.dispatchKeyEvent(event);
+    }
+    @Override public void onBackPressed() {
+        if (isFinishing() || exitPrompt!=null) return;
+        boolean it="it".equals(java.util.Locale.getDefault().getLanguage());
+        exitPrompt=new AlertDialog.Builder(this)
+            .setTitle(it?"Tornare al launcher?":"Return to the launcher?")
+            .setMessage(it?"Perderai i progressi non salvati.":"Unsaved progress will be lost.")
+            .setNegativeButton(it?"Continua":"Resume",null)
+            .setPositiveButton(it?"Esci":"Exit",(dialog,which)->finish())
+            .setOnDismissListener(dialog->exitPrompt=null).show();
+    }
     @Override protected void onPause() {
         if (pad!=null) pad.release();
         super.onPause();
@@ -59,6 +85,7 @@ public final class SdlGame extends SDLActivity {
         if (!focused && pad!=null) pad.release();
     }
     @Override protected void onDestroy() {
+        if (exitPrompt!=null) exitPrompt.dismiss();
         super.onDestroy();
         if (isFinishing()) System.exit(0);
     }

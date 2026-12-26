@@ -8,7 +8,7 @@
 #include <stdlib.h>
 #include <unistd.h>
 
-static struct { int buttons; float axis[4]; } sample;
+static struct { int buttons, pending; float axis[4]; } sample;
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static SDL_Joystick *pad;
 static void (*set_touch_dpad)(int);
@@ -16,6 +16,13 @@ static void (*set_touch_dpad)(int);
 JNIEXPORT void JNICALL Java_it_racnative_launcher_TouchPad_send(
         JNIEnv *env, jclass type, jint bits, jfloat lx, jfloat ly, jfloat rx, jfloat ry) {
     pthread_mutex_lock(&lock);
+    // A quick tap can begin and end between two slow game frames.
+    // Keep press edges for one SDL poll. A lifecycle reset discards them.
+    if (bits < 0) {
+        sample.pending = 0;
+        bits = 0;
+    }
+    sample.pending |= bits & ~sample.buttons;
     sample.buttons = bits;
     sample.axis[0] = lx;
     sample.axis[1] = ly;
@@ -30,10 +37,12 @@ static void SDLCALL update_pad(void *unused) {
     static const int bits[] = {0,1,2,3,6,8,7,9,10,4,5,11,13,14,12};
     if (!pad) return;
     pthread_mutex_lock(&lock);
-    if (set_touch_dpad) set_touch_dpad(sample.buttons & (15 << 11));
-    for (int i=0; i<15; ++i) SDL_SetJoystickVirtualButton(pad, i, !!(sample.buttons & (1 << bits[i])));
+    const int buttons = sample.buttons | sample.pending;
+    sample.pending = 0;
+    if (set_touch_dpad) set_touch_dpad(buttons & (15 << 11));
+    for (int i=0; i<15; ++i) SDL_SetJoystickVirtualButton(pad, i, !!(buttons & (1 << bits[i])));
     for (int i=0; i<4; ++i) SDL_SetJoystickVirtualAxis(pad, i, (Sint16)(sample.axis[i]*32767));
-    for (int i=0; i<2; ++i) SDL_SetJoystickVirtualAxis(pad, 4+i, (sample.buttons & (1 << (15+i))) ? 32767 : -32768);
+    for (int i=0; i<2; ++i) SDL_SetJoystickVirtualAxis(pad, 4+i, (buttons & (1 << (15+i))) ? 32767 : -32768);
     pthread_mutex_unlock(&lock);
 }
 
