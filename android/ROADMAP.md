@@ -64,3 +64,28 @@ Con RAC3 2d50ae7 e motore 17e17fa si possono compilare due build diagnostiche co
 - Senza la correzione per i filmati mancanti, Linux restava nella sequenza iniziale e il tablet si fermava al tick 82.
 - Dopo la correzione, in entrambi i versi l’host ha simulato 1.250 frame e il secondo dispositivo 1.249 prima della chiusura dell’host, senza desincronizzazioni. Il numero di attese è ancora alto. Questo test automatico riguarda il programma della storia fino al menu. La build ordinaria mantiene l’opzione sperimentale di dev disattivata.
 - Su Linux la sequenza che avvia il livello 1 produce immagini ai frame 2.600, 2.700, 2.800, 2.950 e 3.200 anche con le varianti degli shader mobili e le funzioni mancanti su Mali disattivate. Il controllo Vulkan fino al frame 2.580 su Linux segnala dieci oggetti ancora vivi alla distruzione del dispositivo sia nella configurazione desktop sia nella prova degli shader mobili (`VUID-vkDestroyDevice-device-05137`). Da indagare separatamente. La causa dello schermo nero su Mali resta aperta.
+
+## Anteprima 6 · 27 dicembre 2026
+
+L’APK di sviluppo per ARM64 è stato installato con ADB sul Samsung SM-X820 senza disinstallare l’app. È stata confrontata la firma di debug con la versione installata tramite il normale aggiornamento Android ed è stata verificata l’identità del file tramite SHA-256. Include il motore 327a22a (dev f2bb927), RAC1 a7976975, RAC2 3d4983b, RAC3 2d50ae7 e Deadlocked a7abdeb. Il controllo automatico dei generatori riguarda i pacchetti di RAC3 e Deadlocked. I quattro giochi si aggiornano separatamente dal launcher tramite **Aggiorna**.
+
+### Riscontri sul tablet
+
+Le prove interattive dei tre nuovi capitoli sono state eseguite con l’anteprima 5. Per evitare di lasciare partite di prova si è scelto di continuare senza creare salvataggi. Gli installer sono stati eseguiti con gli strumenti dell’app e le ISO private tramite ADB. Il percorso completo dal selettore documenti per questi giochi resta da ripetere. Le prove senza finestra non misurano il comportamento dell’interfaccia Android.
+
+| Titolo | Prova effettuata | Limite osservato |
+| --- | --- | --- |
+| Going Commando | Menu, tocco diretto su Nuova partita, sequenza in tempo reale, primo livello, levetta, salto e pausa. | Il primo caricamento può lasciare l’ultima schermata del menu per circa un minuto. Circa 11–12 presentazioni/s nella prima scena giocabile. |
+| Up Your Arsenal | Tocco diretto, introduzione e pausa. Con la correzione di Clang sono state compilate sul tablet tutte le 132 unità dopo aver ripreso la generazione già completata (43 operazioni, circa 88 minuti). Confrontati i dati esportati e provato il menu con la libreria locale. | Schermata nera o immagine precedente nel primo livello, riprodotta anche su SDL. Menu di pausa ancora utilizzabile. Enhanced Low e risoluzione 0,5× non risolvono. Ripristinate le impostazioni di partenza. Le modifiche diagnostiche ai comandi Vulkan sono escluse. |
+| Deadlocked | Menu, selezione diretta di Single Player, croce, levette, conferma, pausa e ingresso nel tutorial. Ripetuta una build pulita dalla ISO sul tablet dopo il rebase, 19 operazioni di generazione e 102 unità compilate. Dati esportati identici al riferimento e immagini identiche ai frame 1.450 e 2.200. | Circa 6 presentazioni/s nella scena di addestramento a scala automatica 4×. Misurare il profilo a risoluzione originale. |
+
+Le misure sono campioni di SurfaceFlinger durante la generazione di RAC3 in parallelo. Ripeterle senza carichi aggiuntivi, distinguendo il ritmo della simulazione dalle presentazioni. Restano scatti audio e possibili differenze di trasparenza.
+
+### Modifiche e prossime verifiche
+
+- Clang esauriva la memoria su boot.cpp e front2.cpp anche a -O0. Per i file oltre 10 MB di RAC3 e Deadlocked il compilatore evita le ottimizzazioni intermedie. La compilazione di boot.cpp è passata con un picco osservato intorno a 1,1 GB. Verificare su dispositivi con meno RAM.
+- Il pad virtuale SDL conserva un tocco breve fino alla lettura successiva e lo annulla alla perdita del focus. Indietro di Android richiede conferma per tornare alla libreria. Verificare le due modifiche dalla nuova interfaccia sul dispositivo.
+- Verificati 11 test degli installer, pad SDL su Linux, 37 test di rete e test del motore per i dialoghi senza audio. Launcher desktop con 39 test passati e uno specifico di Windows saltato.
+- Priorità successive per la beta sono l’immagine di RAC3 su Mali, i tempi di caricamento e le prestazioni, l’aggiornamento dal launcher dei quattro slot attivi, le prove con controller fisico, il multiplayer per ciascun gioco e le verifiche di distribuzione. Nessuna pubblicazione o modifica a main.
+
+Verificato anche il percorso di aggiornamento di RAC1 con il kit della 6 e la ISO PAL privata della 4. In una cartella temporanea sul tablet sono stati compilati i 22 file e collegato il gioco. I 2.058.000 settori confrontati risultano identici. Completate le conversioni di modelli, livelli e sequenze di volo. Lo slot di gioco attivo resta quello della 4. Le copie attive dei tre capitoli successivi sono quelle compilate sul tablet con i kit della 5.
