@@ -74,3 +74,25 @@ After updating the game, stand on level ground with the wrench. Hold left or rig
 - Lock-Strafe: the cross holds the character facing forward even with the wrench. Verify the stick still turns the character normally with the wrench.
 - Third Person: both inputs should still turn the character. Check that no automatic aim remains after returning from the pause menu.
 - Repeat with a physical D-pad. Only the virtual cross should request this extra behaviour.
+
+## Four-chapter developer build
+
+Run `bash android/build.sh` from the launcher checkout. The default adds the SDL ports whose reference trees are present. Set `RAC_ANDROID_GAMES="2 3 4"` to require all three, or set it to an empty string for RAC1 alone. Set `SDL_ANDROID_DIR` to an existing Android SDL 3.4.2 install prefix or let the script verify and build the pinned upstream source. The build host also needs Ninja on PATH.
+
+| Chapter | Optional root override | Local reference input | Current Android disc support |
+| --- | --- | --- | --- |
+| Going Commando | RAC2_DIR | build/gen/images.cpp and siblings | SCUS-97268 v1.01 |
+| Up Your Arsenal | RAC3_DIR | assets/generated/src and assets/dumps | SCUS-97353 |
+| Deadlocked | DL_DIR | assets/generated/src and assets/dumps | SCUS-97465 |
+
+Use the same engine checkout for generation and packaging. Run each game's setup using your own disc first. Never distribute the reference tree, device installation, dumps or linked game libraries. The APK contains the installer, engine, native host and compiler inputs. The build checks the link after removing the disc objects and using the reference objects externally. The device reconstructs those objects from the selected disc. RAC3's additional VU translations are recorded from the CMake build graph. Its exporters and Deadlocked's run from the locally linked module.
+
+RAC2 and Deadlocked import Vulkan 1.3 commands and require Android 13+. Allow at least 19 GiB free before a new import. Keep the launcher in the foreground. Each new chapter has its own private disc, two slots, settings and saves. The first game's existing directories are unchanged. Updating an SDL title currently recompiles the generated units. Keep the previous APK and back up your saves before testing. There is no migration from other package names.
+
+On a Linux host with SDL3 and a JDK, run these checks from this directory.
+
+```sh
+python3 -m unittest test_install test_sdl_install
+cc -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" test_sdlpad.c -lSDL3 -o /tmp/rac-test-sdlpad
+/tmp/rac-test-sdlpad
+```

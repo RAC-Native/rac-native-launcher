@@ -18,6 +18,7 @@ article{flex:1;min-height:0;overflow:auto;gap:4vw}
 .details{flex:1;max-height:100%;padding:2vh 0}
 h1{font:600 clamp(28px,5vw,95px)/1.04 'Space Grotesk';letter-spacing:-.05em;margin:.2em 0}
 p{color:#bacde7;line-height:1.5;overflow-wrap:anywhere;white-space:pre-line}
+.warning{color:#ffd08c}
 .actions{justify-content:flex-start;flex-wrap:wrap;gap:1em;padding:.35em}
 .primary{color:#101929;background:var(--accent);font-weight:bold}
 progress{width:90%;accent-color:var(--accent)}

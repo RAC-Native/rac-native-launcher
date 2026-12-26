@@ -15,6 +15,8 @@ cmake -S "$game" -B "$build" -G Ninja \
   -DRAC1_VULKAN=REQUIRED -DRAC1_GLSLC="$(command -v glslc)" -DRAC1_NO_GENERATED=OFF
 cmake --build "$build" --target rac1-native -j "${JOBS:-6}"
 python3 tools.py "${RAC_TOOL_CACHE:-$HOME/.cache/rac-android}"
+bash sdl.sh
+bash build-sdl.sh
 "$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android29-clang" \
   -shared -fPIC boot.c -o app/build/bundle/jniLibs/arm64-v8a/libracboot.so \
   -landroid -llog -ldl -Wl,-z,max-page-size=16384

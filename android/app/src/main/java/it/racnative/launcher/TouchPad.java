@@ -142,6 +142,8 @@ final class TouchPad extends View {
                 if(k!=8 && Math.hypot(x-keys[k].x,y-keys[k].y)<radius*1.2f) bits|=1<<k;
             }
         }
+        if (!menu && getContext() instanceof SdlGame && action == MotionEvent.ACTION_DOWN
+                && bits == 0 && owner[0] < 0 && owner[1] < 0) return false;
         if (menu && action == MotionEvent.ACTION_DOWN && bits == 0) {
             pointer = e.getPointerId(0);
             point(e.getX(),e.getY(),MotionEvent.ACTION_DOWN);

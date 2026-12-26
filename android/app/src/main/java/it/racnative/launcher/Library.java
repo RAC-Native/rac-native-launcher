@@ -19,6 +19,11 @@ public final class Library extends Activity {
     private static final int PICK = 42;
     private static final ExecutorService worker = Executors.newSingleThreadExecutor();
     private WebView web;
+    // A single installer runs at a time. Never switch its chapter mid-import.
+    private static int chapter=1;
+    private static boolean picking;
+    private final boolean[] packaged=new boolean[5];
+    private int selected;
     private File root;
     private SharedPreferences prefs;
     private static volatile boolean busy;
@@ -26,14 +31,27 @@ public final class Library extends Activity {
     private static String status = "";
     private static int progress;
     private boolean stick;
+    private boolean vulkan13;
+    private boolean supported(int id) {
+        return (id == 1 || id == 3 || android.os.Build.VERSION.SDK_INT >= 33);
+    }
     private static boolean available;
     private long version;
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
-        root = getFilesDir();
         current = new java.lang.ref.WeakReference<>(this);
-        prefs = getSharedPreferences("library", MODE_PRIVATE);
+        if (!busy && saved!=null) {
+            chapter=saved.getInt("chapter",chapter);
+            picking=saved.getBoolean("picking",false);
+        }
+        try {
+            var assets=java.util.Arrays.asList(getAssets().list(""));
+            for (int i=1;i<=4;i++) packaged[i]=assets.contains(pack(i));
+            vulkan13=getPackageManager().hasSystemFeature(
+                    android.content.pm.PackageManager.FEATURE_VULKAN_HARDWARE_VERSION, (1<<22)|(3<<12));
+        } catch (IOException e) { throw new IllegalStateException(e); }
+        select(chapter);
         try { version=getPackageManager().getPackageInfo(getPackageName(),0).getLongVersionCode(); }
         catch (android.content.pm.PackageManager.NameNotFoundException e) { throw new IllegalStateException(e); }
         web = new WebView(this);
@@ -59,6 +77,18 @@ public final class Library extends Activity {
         setContentView(web);
         web.loadUrl(ORIGIN+"index.html");
     }
+    @Override protected void onSaveInstanceState(Bundle out) {
+        out.putInt("chapter",selected);
+        out.putBoolean("picking",picking);
+        super.onSaveInstanceState(out);
+    }
+    private static String pack(int id) { return id==1 ? "port.zip" : "port"+id+".zip"; }
+    private void select(int id) {
+        selected=chapter=id;
+        // Preserve the original RAC1 install and preferences in place.
+        root=id==1 ? getFilesDir() : new File(getFilesDir(),"rac"+id);
+        prefs=getSharedPreferences(id==1 ? "library" : "library"+id,MODE_PRIVATE);
+    }
     private File activeDisc() { return new File(root, prefs.getString("disc","disc.iso")); }
     private boolean slotB() { return prefs.getBoolean("slotB",false); }
     private boolean ready() { return new File(root,slotB()?"b/game.so":"a/game.so").isFile() && prefs.contains("slotB"); }
@@ -69,10 +99,12 @@ public final class Library extends Activity {
         if (busy) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         try {
-            JSONObject data = new JSONObject().put("busy",busy).put("ready",ready()).put("status",status)
+            JSONObject data = new JSONObject().put("chapter",selected).put("packaged",packaged[selected])
+                .put("supported",supported(selected)).put("vulkan13",vulkan13)
+                .put("busy",busy).put("ready",ready()).put("status",status)
                 .put("progress",progress).put("hasDisc",activeDisc().isFile()).put("touch",prefs.getBoolean("touch",true))
                 .put("available",available).put("outdated",ready() && prefs.getLong("built",0)<version)
-                .put("space",root.getUsableSpace()/GIB);
+                .put("space",getFilesDir().getUsableSpace()/GIB);
             web.evaluateJavascript("window.renderState?.("+data+")",null);
         } catch (org.json.JSONException e) { throw new IllegalStateException(e); }
     }
@@ -80,15 +112,28 @@ public final class Library extends Activity {
         runOnUiThread(() -> { status=text; progress=value; state(); });
     }
     public final class Bridge {
+        @JavascriptInterface public void choose(int id) {
+            runOnUiThread(() -> {
+                if (!busy && !picking && id>=1 && id<=4 && id!=selected) {
+                    status=""; progress=0;
+                    select(id);
+                }
+                state();
+            });
+        }
         @JavascriptInterface public void refresh() { runOnUiThread(Library.this::state); }
         @JavascriptInterface public void back() { runOnUiThread(() -> { if (!busy) finish(); }); }
         @JavascriptInterface public void controls(boolean touch) {
-            prefs.edit().putBoolean("touch", touch).apply();
-            refresh();
+            runOnUiThread(() -> {
+                if (!busy && !picking) prefs.edit().putBoolean("touch",touch).apply();
+                state();
+            });
         }
         @JavascriptInterface public void install() {
             runOnUiThread(() -> {
-                if (!busy) startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                if (busy || picking || !packaged[selected] || !supported(selected)) return;
+                picking=true;
+                startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
                     .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), PICK);
             });
         }
@@ -106,7 +151,7 @@ public final class Library extends Activity {
                     try {
                         int newest=Updates.latest();
                         available=newest>version;
-                        update(available ? "Disponibile APK "+newest+" · dopo l’installazione aggiorna RAC1" :
+                        update(available ? "Disponibile APK "+newest+" · dopo l’installazione aggiorna il gioco" :
                             newest==0 ? "Nessun APK Android pubblicato nelle ultime release" : "Launcher aggiornato",0);
                     } catch (Exception e) { update("Controllo aggiornamenti non riuscito · "+e.getMessage(),0); }
                     finally { runOnUiThread(() -> { busy=false; state(); }); }
@@ -116,28 +161,31 @@ public final class Library extends Activity {
         @JavascriptInterface public void rebuild() { runOnUiThread(() -> build(null)); }
         @JavascriptInterface public void play() {
             runOnUiThread(() -> {
-                if (!busy && ready()) startActivity(new Intent(Library.this, Game.class)
+                if (!busy && !picking && packaged[selected] && supported(selected) && ready()) startActivity(new Intent(Library.this, selected==1 ? Game.class : SdlGame.class)
+                    .putExtra("chapter",selected)
                     .putExtra("slotB",slotB()).putExtra("touch",prefs.getBoolean("touch",true)));
             });
         }
     }
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request,result,data);
+        if (request==PICK) picking=false;
         if (request==PICK && result==RESULT_OK && data!=null && data.getData()!=null
                 && "content".equals(data.getData().getScheme())) build(data.getData());
     }
     private void build(Uri uri) {
-        if (busy) return;
+        if (busy || picking || !packaged[selected] || !supported(selected)) return;
         busy=true;
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         update("Preparazione…",0);
         worker.execute(() -> {
             File tmp = new File(root,"incoming.iso");
             try {
+                Files.createDirectories(root.toPath());
                 boolean next = !slotB();
                 File target = new File(root, next?"b":"a");
                 File disc = activeDisc();
-                if (root.getUsableSpace() < (uri==null?7:12)*GIB) throw new IOException("Spazio insufficiente");
+                if (root.getUsableSpace() < ((selected==1?7:14)+(uri==null?0:5))*GIB) throw new IOException("Spazio insufficiente");
                 if (uri!=null) {
                     try (InputStream in=getContentResolver().openInputStream(uri);
                          OutputStream out=new FileOutputStream(tmp)) {
@@ -147,7 +195,7 @@ public final class Library extends Activity {
                         int n, last=-1;
                         while ((n=in.read(block))!=-1) {
                             size+=n;
-                            if (size>5*GIB) throw new IOException("Immagine troppo grande per RAC1");
+                            if (size>5*GIB) throw new IOException("Immagine troppo grande");
                             out.write(block,0,n);
                             int pct=(int)(size*15/(4*GIB));
                             if (pct!=last) { update("Importazione ISO…",pct); last=pct; }
@@ -155,7 +203,7 @@ public final class Library extends Activity {
                     }
                 }
                 update("Verifica del disco e degli strumenti…",16);
-                unpack("tools.zip",new File(root,"tools"));
+                unpack("tools.zip",new File(getFilesDir(),"tools"));
                 // Only clear the inactive slot. Never follow the setup ISO symlink.
                 if (target.exists()) {
                     try (var entries=Files.walk(target.toPath())) {
@@ -163,7 +211,7 @@ public final class Library extends Activity {
                             Files.delete(entry);
                     }
                 }
-                unpack("port.zip",target);
+                unpack(pack(selected),target);
                 run(target,uri==null?disc:tmp,"check");
                 File candidate = disc;
                 if (uri!=null) {
@@ -174,7 +222,7 @@ public final class Library extends Activity {
                 if (!new File(target,"game.so").isFile()) throw new IOException("Build incompleta");
                 if (!prefs.edit().putBoolean("slotB",next).putString("disc",candidate.getName()).putLong("built",version).commit()) throw new IOException("Salvataggio non riuscito");
                 if (uri!=null) disc.delete();
-                update("RAC1 · Installazione completata",100);
+                update("Installazione completata",100);
             } catch (Exception e) {
                 Log.e("RacInstall","Setup failed",e);
                 update("Installazione interrotta · "+e.getMessage(),0);
@@ -205,13 +253,14 @@ public final class Library extends Activity {
         }
     }
     private void run(File cwd,File iso,String mode) throws Exception {
-        File tools=new File(root,"tools");
+        File tools=new File(getFilesDir(),"tools");
         String bin=getApplicationInfo().nativeLibraryDir;
         ProcessBuilder pb=new ProcessBuilder(bin+"/libpython3.14-bin.so","-Bu","install.py",mode,iso.getPath(),bin);
         pb.directory(cwd).redirectErrorStream(true);
-        pb.environment().put("LD_LIBRARY_PATH",tools+"/lib");
+        pb.environment().put("LD_LIBRARY_PATH",tools+"/lib:"+bin);
         pb.environment().put("PYTHONHOME",tools.getPath());
         pb.environment().put("HOME",root.getPath());
+        pb.environment().put("RAC_CHAPTER",Integer.toString(selected));
         pb.environment().put("TMPDIR",getCacheDir().getPath());
         Process child=pb.start();
         String last="";

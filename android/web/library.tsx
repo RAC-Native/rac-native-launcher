@@ -12,9 +12,11 @@ const games = Object.values(import.meta.glob('../../games/*.json', {eager:true,i
 const it = navigator.language.startsWith('it')
 const t = (a,b) => it ? a : b
 function Library() {
-  const [index, select] = useState(0)
-  const [info, setInfo] = useState({busy:false, ready:false, status:'', progress:0})
+  const select = i => Android.choose(i+1)
+  const [info, setInfo] = useState({chapter:1, packaged:false, busy:false, ready:false, status:'', progress:0})
   const [touch, toggle] = useState(true)
+  const index = info.chapter-1
+  const disc = ['PAL / NTSC-U','NTSC-U 1.01','NTSC-U','NTSC-U'][index]
   const game = games[index], planet = game.planets[0]
   useEffect(()=>{
     window.renderState = state => { setInfo(state); toggle(state.touch) }
@@ -22,6 +24,7 @@ function Library() {
   },[])
   useEffect(()=>{
     window.pad = key => {
+      if (info.busy) return
       const row = Array.from(document.querySelectorAll('button:enabled'))
       const i = row.indexOf(document.activeElement)
       if (key==='ok') (row[i]??row[index])?.click()
@@ -36,19 +39,24 @@ function Library() {
         } else row[games.length+(i-games.length+d+row.length-games.length)%(row.length-games.length)]?.focus()
       }
     }
-  },[index])
+  },[index,info.busy])
   return <section style={{'--accent':game.accent}}>
     <Stars/>
     <header><strong>RAC <span>NATIVE</span></strong><small>ANDROID　/　ARM64</small></header>
-    <nav>{games.map((g,i)=><button key={g.id} aria-current={index===i} onClick={()=>select(i)}>
+    <nav>{games.map((g,i)=><button aria-disabled={info.busy} key={g.id} aria-current={index===i} onClick={()=>select(i)}>
       <b>0{i+1}</b> {g.title}</button>)}</nav>
     <article>
       <div className="orbit"><Planet size={300} look={planet} spin={68}/><small>{planet.system}　/　{planet.name}</small></div>
       <div className="details">
         <small>{game.kicker}</small>
         <h1>{game.title}</h1>
-        {index===0 ? <>
-          <p>{info.status || (info.outdated?t('Nuovo pacchetto disponibile. Aggiorna RAC1 dalla ISO salvata.','New kit available. Update RAC1 from your saved ISO.'):info.ready?t('Pronto per giocare','Ready to play'):t('Scegli una ISO personale PAL o NTSC-U. La preparazione avviene sul dispositivo.','Choose your own PAL or NTSC-U ISO. Setup runs on this device.'))}</p>
+        {info.packaged && info.supported ? <>
+          <p>{info.status || (info.outdated
+            ? t('Nuovo pacchetto disponibile. Aggiorna il gioco dalla ISO salvata.','New kit available. Update the game from your saved ISO.')
+            : info.ready ? index===2 ? t('Versione di prova installata','Test build installed') : t('Pronto per giocare','Ready to play')
+            : t(`Scegli una ISO personale ${disc}. La preparazione avviene sul dispositivo.`,`Choose your own ${disc} ISO. Setup runs on this device.`))}</p>
+          {!info.busy && index===2 && <p className="warning">{t('Sperimentale · Possibile schermo nero o blocco entrando nel primo livello.','Experimental · The first level may freeze or show a black screen.')}</p>}
+          {!info.busy && !info.vulkan13 && <p className="warning">{t('Android non segnala Vulkan 1.3. Il gioco potrebbe non avviarsi.','Android does not report Vulkan 1.3. The game may fail to start.')}</p>}
           {info.busy && <progress max="100" value={info.progress || undefined}/>}
           <div className="actions">
             {info.ready && !info.busy && <button className="primary" onClick={()=>Android.play()}>{t('Gioca','Play')}</button>}
@@ -57,10 +65,10 @@ function Library() {
             {!info.busy && <button onClick={()=>Android.controls(!touch)}>{touch?'✓ Touchscreen':'Controller'}</button>}
             {!info.busy && <button onClick={()=>Android.updates()}>{info.available?t('Apri release','Open releases'):t('Cerca aggiornamenti APK','Check for APK updates')}</button>}
           </div>
-        </>:<p>{t('Port Android in programma','Android port planned')}</p>}
+        </>:<p>{info.packaged ? t('Questo capitolo richiede Android 13 o successivo.','This game requires Android 13 or later.') : t('Kit Android non incluso in questa anteprima','Android kit not included in this preview')}</p>}
       </div>
     </article>
-    <footer><small>{game.disc.serial}　·　{game.disc.region}</small><small>{info.space} GB {t('liberi','free')}</small></footer>
+    <footer><small>{disc}　·　{index===1 || index===3 ? "Android 13+  ·  Vulkan 1.3" : "Vulkan 1.3"}</small><small>{info.space} GB {t('liberi','free')}</small></footer>
   </section>
 }
 createRoot(document.getElementById('root')).render(<Library/>)

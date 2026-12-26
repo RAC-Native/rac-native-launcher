@@ -37,3 +37,22 @@ Questa verifica vale per due build dagli stessi sorgenti e dalla stessa revision
 - Su Veldin la croce virtuale attiva lo spostamento laterale in Moderno con entrambe le visuali e in Blocco spostamento anche con la chiave. In Terza persona resta il movimento normale. La levetta resta indipendente.
 - Co-op LAN con RAC1 e11d891a, motore a23adaf, impronta 74e5842599aa9a4c. Con il tablet come giocatore 2 in Moderno e Linux in Terza persona, entrambi i log riportano 5.400 frame senza desincronizzazioni. Per verificare il profilo Moderno del tablet usare RAC1_ADVANCED=1 sull'host Linux senza finestra. Restano da misurare attese di rete e interruzioni audio quando la simulazione rallenta.
 - Prima della distribuzione su Google Play valutare una variante con aggiornamenti gestiti da Play, verificare il caricamento della libreria compilata localmente e le licenze di distribuzione. L'APK di sviluppo resta destinato ai test.
+
+## Anteprima 5 · 26 dicembre 2026
+
+Il launcher contiene i quattro kit ARM64. Ogni capitolo usa la propria immagine del disco, due cartelle di installazione e una cartella separata per i salvataggi. RAC1 conserva i percorsi esistenti. Per i tre port SDL il launcher espone la scelta fra touchscreen e controller. I filmati prerenderizzati restano esclusi.
+
+| Capitolo | Verifica sul Samsung SM-X820 | Prova ancora necessaria |
+| --- | --- | --- |
+| RAC1 | Riallineamento a dev e nuova build ARM64. Sul tablet rimane lo slot giocabile dell’anteprima 4. | Aggiornamento dalla ISO privata e nuova partita in co-op dopo il rebase. |
+| RAC2 | Generazione e compilazione locale di 393 unità, collegamento ed esportazione dei modelli. Menu iniziale visibile nella prova Vulkan senza finestra di 2.450 frame. | Ripetere l’intero percorso dal selettore ISO, entrare nel primo livello e verificare pad, audio, salvataggio e ripresa. |
+| RAC3 | Estrazione del programma principale e di I5BOOTN.ELF, esportazione di 51 mondi e 7.034 classi. Menu iniziale visibile. Il primo livello può bloccarsi o mostrare una schermata nera. | Riprodurre il problema con la superficie SDL, confrontare con Linux e isolare il passaggio grafico che perde l’immagine su Mali. Mantenere l’avviso sperimentale. |
+| Deadlocked | Esportazione di 46 livelli. Corretto il ciclo di attesa del filmato. Menu visibile nella prova Vulkan senza finestra di 2.400 frame. | Entrare in partita da SDL, provare anche la modalità cooperativa locale e verificare la persistenza della scheda di memoria. |
+
+Le copie di prova dei tre nuovi capitoli sono state preparate via USB. Per la verifica iniziale di RAC3 e Deadlocked le librerie ARM64 sono state compilate su Linux con il codice generato dai dischi personali. I dati dei dischi e le librerie dei giochi collegate restano fuori dall’APK. L’installer deve rigenerare 132 unità per RAC3 e 102 per Deadlocked. Il confezionamento verifica il collegamento dei tre kit e confronta le impronte dei generatori di RAC3 e Deadlocked con le rispettive build di riferimento.
+
+Il pad SDL passa i test automatici di pressioni, levette, grilletti e rilascio. La croce virtuale segnala lo spostamento laterale in Moderno. Verificare su ciascun capitolo le tre modalità di controllo, la sensibilità, la visuale e il comportamento del pad fisico. Controllare i tocchi sui menu in presenza dell’overlay. Il percorso dedicato alle icone di RAC1 è ancora specifico del primo gioco.
+
+Rete del motore verificata con 37 test Linux e quattro sessioni da 300 tick tra Linux e Android. Entrambi hanno ospitato in lockstep e rollback senza desincronizzazioni. Restano da verificare le singole modalità di gioco, Windows, macOS, relay e riconnessione. Il supporto Wii U dipende dal futuro port.
+
+Prima della beta verificare inoltre l’installazione completa da interfaccia e il recupero da interruzione per ogni disco supportato, la resa delle trasparenze sulle GPU senza dual-source blending e la memoria usata dai generatori. Tenere separate le PR del motore e dei giochi dirette a dev. Nessun tag del motore.
