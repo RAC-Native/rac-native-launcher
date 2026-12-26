@@ -23,3 +23,9 @@ Le modifiche restano su port/android in ciascun repository, da riallineare spess
 | Co-op | Lista HTTPS letta dal tablet. LAN scoperta e sala raggiunta. Riprodotto anche su Linux il rifiuto iniziale della sincronizzazione. Corretto in RAC1, commit separato a9b69550, e aggiunto tools/net/test_coop_start.py con volumi diversi sui due client. | Ripetere il test con Windows e macOS e poi via relay. Non forzare la compatibilità con ID di simulazione diversi. |
 | Pacchetti | Controllo manuale delle release Android, installazione APK tramite il sistema e successiva ricompilazione tramite Aggiorna. | Definire firma e canale beta, controllare le licenze, verificare gli aggiornamenti reali. Passare alla produzione da main dopo il merge. |
 | Altri capitoli | RAC2, RAC3 e Deadlocked presenti nel catalogo. Branch predisposti, installazione disabilitata. | Per ciascuno adattare setup, build e host, poi input e rete. Riutilizzare le API del motore condiviso. |
+
+### Prova in partita
+
+Con motore a23adaf e RAC1 a9b69550, Linux x86-64 ha ospitato una Co-op LAN su Veldin. Il tablet ARM64 è entrato dal menu iniziale. I due log riportano la stessa impronta d6b0b25d4174b3d4, il trasferimento di 659 pagine e 4.200 frame di simulazione con zero desincronizzazioni. Il secondo giocatore ha usato il pad virtuale. Sono presenti attese di rete da misurare su sessioni più lunghe. Per ripetere il test seguire ports/android/README.md nel repository RAC1, impostando RAC1_NET_AUTO_AT=1200 e RAC1_FRAMES=9999.
+
+Questa verifica vale per due build dagli stessi sorgenti e dalla stessa revisione PAL. Restano aperti host Android in una partita completa, sessioni via relay, riconnessione, passaggi fra pianeti, altre piattaforme e compatibilità con release diverse.
