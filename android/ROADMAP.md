@@ -1,0 +1,25 @@
+# Android • piano di lavoro
+
+Le modifiche restano su port/android in ciascun repository, da riallineare spesso a origin/dev. PR distinte verso dev, prima il motore, poi i giochi. Nessun tag del motore. Mantenere il pin dei giochi fino a una release condivisa. Per i test usare RAC_ENGINE_DIR. Coordinare le modifiche a Display e alla scelta del renderer con il lavoro già in corso.
+
+1. **Launcher**. Riutilizzare catalogo, pianeti e font del launcher. Selezione ISO con il selettore di sistema, verifica del disco e dello spazio, avanzamento ed errori leggibili. Verificare tasti direzionali, conferma, indietro, levetta e touch. Cartelle private separate dalla vecchia installazione.
+2. **Build locale**. Fornire strumenti ARM64 e codice del port senza dati di gioco. Sul tablet estrarre e verificare il disco, eseguire i generatori di RAC1, compilare la parte dipendente dalla ISO, collegare al motore e preparare i dati. Installazione in staging, attivazione solo a successo. Riprovare dopo interruzione, preservare salvataggi e versione precedente. Aggiornamenti da pacchetti firmati, in futuro prodotti da main dopo il merge e la verifica delle versioni.
+3. **RAC1**. Trasferire il supporto Android della 0.8.3 al motore condiviso e alle API di dev. Verificare Vulkan su Mali, sospensione e ripresa, audio, font, impostazioni, salvataggi e ritorno al launcher. Tenere attivo il multiplayer.
+4. **Input**. Affiancare Touchscreen a tastiera e controller. Due stick, croce, quattro pulsanti, dorsali, grilletti, L3/R3, Start e Select. Verificare pressioni simultanee e rilascio alla perdita del focus.
+5. **Rete**. Confrontare versione del protocollo, impronte, seriali e stato di gioco. Provare host e join LAN e relay, cambio pianeta e riconnessione su Linux, Windows e macOS. Wii U in seguito. Una compilazione con rete abilitata non dimostra l'interoperabilità.
+6. **Altri capitoli**. Riutilizzare launcher, supporto di piattaforma e input in RAC2, RAC3 e Deadlocked, uno alla volta. Abilitare installazione per ogni titolo dopo prove con il suo setup e i suoi dischi.
+7. **Prima della beta**. Build pulite Android e desktop, regressioni dei test del motore e del launcher, installazione da zero senza PC, aggiornamento interrotto e ripristino, verifica licenze degli strumenti, firma e distribuzione. Nessuna pubblicazione automatica.
+
+## Verifiche della prima anteprima · 26 dicembre 2026
+
+| Area | Esito | Prossima prova |
+| --- | --- | --- |
+| Branch | Sei worktree locali da dev. Motore e giochi separati. Conservati i riferimenti precedenti di RAC1. | Prima di ogni PR controllare origin/dev, fare rebase e ripetere i test su entrambi i sistemi con gli stessi sorgenti. |
+| Launcher | Samsung SM-X820, Android 16, ARM64. Selettore di sistema, installazione PAL 2.00, avvio e aggiornamento dalla copia privata. Un errore di compilazione ha lasciato giocabile la versione attiva. | Interrompere durante ogni fase, provare poco spazio e cambio disco. Migliorare i tempi di compilazione e tradurre i messaggi nativi. |
+| Dati | 6.830 file estratti e 2.058.000 settori confrontati. Clang e LLD sul tablet, 22 unità generate. L'APK include il port nativo precompilato. | Ripetere con NTSC-U e altre revisioni supportate. Verificare anche la generazione dei pacchetti in CI prima della distribuzione. |
+| Gioco | RAC1 0.9.2 da dev. Vulkan 1.3 su Mali, menu italiani, font HD, Veldin, sospensione e ritorno ai controlli. | Decoder MPEG-2, test prolungato di audio, batteria, salvataggi e cambio di livello, altri dispositivi e GPU. |
+| Input | Touch attivo dal launcher. In gioco aprire Opzioni → Controlli → Tasti → Dispositivo → Touchscreen. Verificati Start, croce, conferma, indietro, R1 e levetta sinistra. Provati eventi gamepad Android via ADB. | Pad fisico USB e Bluetooth, pressioni simultanee, tasti rimappati e feedback. |
+| Test | Launcher desktop 39 superati e uno saltato. Quattro test dell'installer. Motore 37 test di rete su Linux e sette su Android. Fra i due sistemi 4 sessioni del banco prova da 300 tick, lockstep e rollback, entrambi come host, zero desincronizzazioni. | Automatizzare su ogni aggiornamento del motore. |
+| Co-op | Lista HTTPS letta dal tablet. LAN scoperta e sala raggiunta. Riprodotto anche su Linux il rifiuto iniziale della sincronizzazione. Corretto in RAC1, commit separato a9b69550, e aggiunto tools/net/test_coop_start.py con volumi diversi sui due client. | Ripetere il test con Windows e macOS e poi via relay. Non forzare la compatibilità con ID di simulazione diversi. |
+| Pacchetti | Controllo manuale delle release Android, installazione APK tramite il sistema e successiva ricompilazione tramite Aggiorna. | Definire firma e canale beta, controllare le licenze, verificare gli aggiornamenti reali. Passare alla produzione da main dopo il merge. |
+| Altri capitoli | RAC2, RAC3 e Deadlocked presenti nel catalogo. Branch predisposti, installazione disabilitata. | Per ciascuno adattare setup, build e host, poi input e rete. Riutilizzare le API del motore condiviso. |

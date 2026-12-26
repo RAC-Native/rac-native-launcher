@@ -1,0 +1,53 @@
+# RAC Native Launcher for Android · developer preview
+
+The preview runs in its own package, `it.racnative.launcher.preview`. It keeps its own saves. Uninstalling the preview removes the private copies, including those saves. The older RAC1 APK can stay installed.
+
+## On the device
+
+1. Install the debug APK on an ARM64 Android 10+ device with Vulkan 1.3. Allow at least 12 GiB free in addition to the source ISO. Keep the launcher open during setup.
+2. Select RAC1 and choose a supported personal disc image with the Android document picker. The launcher makes a private copy. No all-files permission, root, PC connection or separate Termux app is needed for setup.
+3. The installer checks the disc, extracts its files, runs the game's generators, compiles the disc-dependent translation units with Clang, links against the packaged native port and engine and checks the files against the entire ISO. It runs the game's own data conversion steps before switching slots. A failure leaves the selected installation unchanged.
+4. Start the game with Play. D-pad or left stick navigates the library. Down selects the actions, left/right cycles them, A confirms, B returns. The touchscreen toggle enables or hides both sticks and the virtual buttons. In RAC1 the Touchscreen page enables the overlay again. Its layout is fixed.
+5. The APK check looks at the ten most recent launcher releases, including previews, for `rac-native-android-arm64-<versionCode>.apk`. A higher version opens the releases page on request. Install a matching, signed APK through Android. Then use Update to rebuild from the cached ISO with the installed kit. There is no unattended install or checkout of remote Git branches. No Android release has been published by this work.
+
+## Packaging on Linux
+
+Use sibling checkouts of rac-native-launcher, rac1-native-game and rac-engine on their respective Android branches. The PC build needs Git, Node and npm, JDK 17, Gradle 8.7, Android SDK 34, NDK 27.3.13750724, CMake with Ninja, glslc, Python 3.11+, curl and dpkg-deb. Set ANDROID_HOME and put Gradle on PATH. The optional variables RAC1_DIR, RAC_ENGINE_DIR, RAC_ANDROID_BUILD, RAC_TOOL_CACHE and JOBS override the defaults in build.sh.
+
+The reference build needs the game's generated source tree in assets/generated/src. Use an existing local setup or generate it with your own supported ISO. Ensure the game's engine/tools points to the matching engine tools. In a fresh checkout with an empty engine directory:
+
+```sh
+cd ../rac1-native-game
+mkdir -p engine
+test -e engine/tools || ln -s ../../rac-engine/tools engine/tools
+python3 - "$ISO" <<'PY'
+from pathlib import Path
+import sys
+sys.path.insert(0, 'tools')
+import setup
+disc = Path(sys.argv[1]).resolve()
+setup.check_disc(str(disc))
+setup.prepare_code(disc, set(), 4)
+PY
+cd ../rac-native-launcher
+npm ci --ignore-scripts
+cd android
+export PATH="$ANDROID_HOME/cmake/3.31.6/bin:$PATH"
+python3 -m unittest test_install
+./build.sh
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+The build produces a debug APK only. The package lock records SHA-256 digests of the ARM64 tool dependencies. The kit exporter rebuilds the game archive without the disc-generated objects. It fails if the omitted list differs from the generated units in the compile database. Only tracked game data and generators, headers, the link kit and tools enter the package. Review tool licenses and redistribution terms before release.
+
+## Debugging
+
+```sh
+adb logcat -s RacInstall:I RacBoot:E
+adb shell run-as it.racnative.launcher.preview cat shared_prefs/library.xml
+adb shell run-as it.racnative.launcher.preview tail -40 files/setup.log
+# slotB=true selects b, false selects a
+adb shell run-as it.racnative.launcher.preview tail -40 files/a/game.log
+```
+
+For LAN tests see the sibling rac1-native-game repository's ports/android/README.md. Track remaining work in [ROADMAP.md](ROADMAP.md).
