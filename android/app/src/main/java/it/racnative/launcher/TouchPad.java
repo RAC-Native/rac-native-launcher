@@ -18,6 +18,16 @@ final class TouchPad extends View {
     private final int[] owner = {-1,-1};
     private float radius;
     private int bits;
+    private boolean menu;
+    private int pointer = -1;
+    private static native void point(float x, float y, int action);
+
+    void setMenu(boolean active) {
+        if (menu == active) return;
+        release();
+        menu = active;
+        layoutKeys(getWidth(), getHeight());
+    }
 
     TouchPad(Context c) {
         super(c);
@@ -26,19 +36,27 @@ final class TouchPad extends View {
     }
     @Override protected void onSizeChanged(int w,int h,int oldW,int oldH) {
         release();
-        float r=radius=Math.min(h*.047f,w*.032f);
+        layoutKeys(w,h);
+    }
+    private void layoutKeys(int w,int h) {
+        float r=radius=menu ? Math.min(h*.037f,w*.019f) : Math.min(h*.047f,w*.032f);
         sticks[0].set(3.55f*r,h-3.6f*r);
         sticks[1].set(w-3.55f*r,h-3.6f*r);
         for (int side=0;side<2;side++) {
-            float x=sticks[side].x, y=h-10.2f*r;
+            float x=sticks[side].x, y=menu ? h*.52f : h-10.2f*r;
             keys[side==0?11:3].set(x,y-2.15f*r);
             keys[side==0?12:1].set(x+2.15f*r,y);
             keys[side==0?13:0].set(x,y+2.15f*r);
             keys[side==0?14:2].set(x-2.15f*r,y);
             keys[4+side].set(x,4.6f*r);
             keys[15+side].set(x,2*r);
-            keys[9+side].set(side==0?7.4f*r:w-7.4f*r,h-2*r);
-            keys[6+side].set(w*.5f+(side==0?-2.25f:2.25f)*r,h-1.6f*r);
+            if (menu) {
+                keys[9+side].set(x,h-5*r);
+                keys[6+side].set(x,h-2.2f*r);
+            } else {
+                keys[9+side].set(side==0?7.4f*r:w-7.4f*r,h-2*r);
+                keys[6+side].set(w*.5f+(side==0?-2.25f:2.25f)*r,h-1.6f*r);
+            }
         }
     }
     private void circle(Canvas c,PointF p,float r,boolean on) {
@@ -61,6 +79,7 @@ final class TouchPad extends View {
             ink.setTextSize(radius*(i==6||i==7?.42f:i<4?1.26f:.68f));
             c.drawText(LABEL[i],key.x,key.y-(ink.ascent()+ink.descent())/2,ink);
         }
+        if (menu) return;
         for(int i=0;i<2;i++) {
             PointF p=sticks[i], a=axes[i];
             circle(c,p,2.52f*radius,false);
@@ -68,6 +87,10 @@ final class TouchPad extends View {
         }
     }
     void release() {
+        if (pointer != -1) {
+            point(0,0,MotionEvent.ACTION_CANCEL);
+            pointer = -1;
+        }
         owner[0]=owner[1]=-1;
         axes[0].set(0,0);
         axes[1].set(0,0);
@@ -80,7 +103,22 @@ final class TouchPad extends View {
     }
     @Override public boolean onTouchEvent(MotionEvent e) {
         int action=e.getActionMasked();
-        if(action==MotionEvent.ACTION_CANCEL || action==MotionEvent.ACTION_UP) { release(); return true; }
+        if (action == MotionEvent.ACTION_CANCEL) { release(); return true; }
+        // One gesture owns either a menu pointer or a pad control until lift.
+        // Never reinterpret a slider drag crossing a button as a pad press.
+        if (pointer != -1) {
+            int i = e.findPointerIndex(pointer);
+            if (i < 0) { release(); return true; }
+            if (action == MotionEvent.ACTION_UP ||
+                    (action == MotionEvent.ACTION_POINTER_UP && e.getActionIndex() == i)) {
+                point(e.getX(i),e.getY(i),MotionEvent.ACTION_UP);
+                pointer = -1;
+            } else if (action == MotionEvent.ACTION_MOVE) {
+                point(e.getX(i),e.getY(i),MotionEvent.ACTION_MOVE);
+            }
+            return true;
+        }
+        if (action == MotionEvent.ACTION_UP) { release(); return true; }
         bits=0;
         pointers: for(int i=0;i<e.getPointerCount();i++) {
             boolean changed=i==e.getActionIndex();
@@ -90,7 +128,7 @@ final class TouchPad extends View {
                 continue;
             }
             float x=e.getX(i), y=e.getY(i);
-            for(int s=0;s<2;s++) {
+            for(int s=0;!menu && s<2;s++) {
                 float dx=(x-sticks[s].x)/radius, dy=(y-sticks[s].y)/radius;
                 float dist=(float)Math.hypot(dx,dy);
                 if(owner[s]<0 && changed && (action==0 || action==MotionEvent.ACTION_POINTER_DOWN) && dist<=2.8f) owner[s]=id;
@@ -104,7 +142,10 @@ final class TouchPad extends View {
                 if(k!=8 && Math.hypot(x-keys[k].x,y-keys[k].y)<radius*1.2f) bits|=1<<k;
             }
         }
-        publish();
+        if (menu && action == MotionEvent.ACTION_DOWN && bits == 0) {
+            pointer = e.getPointerId(0);
+            point(e.getX(),e.getY(),MotionEvent.ACTION_DOWN);
+        } else publish();
         return true;
     }
 }

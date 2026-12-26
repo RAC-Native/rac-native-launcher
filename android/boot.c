@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+static void (*point)(float, float, int);
 static void (*touch)(int, float, float, float, float);
 
 // Only the private slot committed by the installer can be launched.
@@ -22,6 +23,7 @@ void ANativeActivity_onCreate(ANativeActivity *activity, void *saved, size_t siz
         return;
     }
     touch = dlsym(lib, "rac_touch");
+    point = dlsym(lib, "rac_menu_touch");
     void (*https)(JNIEnv*, jclass) = dlsym(lib, "rac_android_https");
     if (https) {
         JNIEnv *env = activity->env;
@@ -36,4 +38,10 @@ void ANativeActivity_onCreate(ANativeActivity *activity, void *saved, size_t siz
 JNIEXPORT void JNICALL Java_it_racnative_launcher_TouchPad_send(
         JNIEnv *env, jclass type, jint bits, jfloat lx, jfloat ly, jfloat rx, jfloat ry) {
     if (touch) touch(bits, lx, ly, rx, ry);
+}
+
+
+JNIEXPORT void JNICALL Java_it_racnative_launcher_TouchPad_point(
+        JNIEnv *env, jclass type, jfloat x, jfloat y, jint action) {
+    if (point) point(x, y, action);
 }

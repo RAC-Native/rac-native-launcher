@@ -51,3 +51,17 @@ adb shell run-as it.racnative.launcher.preview tail -40 files/a/game.log
 ```
 
 For LAN tests see the sibling rac1-native-game repository's ports/android/README.md. Track remaining work in [ROADMAP.md](ROADMAP.md).
+
+## Touch and controller regression checks
+
+Use preview APK 3 or newer and rebuild RAC1 with **Update**. The previously installed game keeps its old input implementation until the new library is linked. The menu overlay moves the buttons to the edges and hides the sticks. Touches on the page use the game's existing pointer hitboxes. The overlay and the game's pointer share the same native window coordinates. Outside menus, two sticks and simultaneous pad input are available again.
+
+Run these checks without a physical controller first.
+
+1. Tap the title screen, then Options and Controls. Select a grid entry other than the highlighted one with a single tap.
+2. Open Buttons and tap Device repeatedly to cycle Touchscreen, Gamepad and Keyboard. Select a gamepad binding while disconnected. Verify that the menu remains responsive, no pad is bound and a missing-controller message appears.
+3. Return to Controls and select Controller. Try to listen for a button with no hardware attached. Leave with Triangle and reopen the same page. Confirm the game frame counter is still advancing and there is no new crash report.
+4. Send the app to the background, return and use the menu again. Test direct taps with the virtual controller disabled as well.
+5. With a USB or Bluetooth gamepad, check selection, input capture, unplug and reconnect. Verify that the virtual controls cannot take over a physical binding.
+
+The game uses a separate stack for the emulated thread. Queue requests to the Android looper before entering Java from menu handlers. Attaching the switched stack to ART can abort the process.

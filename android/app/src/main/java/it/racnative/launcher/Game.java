@@ -13,11 +13,19 @@ public final class Game extends NativeActivity {
     }
     private TouchPad pad;
     private android.widget.PopupWindow overlay;
+    private boolean menu;
+    public void setMenu(boolean active) {
+        runOnUiThread(() -> {
+            menu = active;
+            if (pad != null) pad.setMenu(active);
+        });
+    }
     public void setTouch(boolean enabled) {
         runOnUiThread(() -> {
             if (isFinishing() || isDestroyed()) return;
             if (overlay == null) {
                 pad = new TouchPad(this);
+                pad.setMenu(menu);
                 overlay = new android.widget.PopupWindow(pad,-1,-1,false);
                 overlay.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
             }
