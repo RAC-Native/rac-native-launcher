@@ -109,8 +109,16 @@ def compile_game(recipe,binaries):
         raise ValueError('Nessuna unità da compilare')
     def compile_one(item):
         source,flags,obj=item
+        # Clang still runs the mandatory inliner at -O0. In particular,
+        # Deadlocked's boot.cpp can exhaust the Android process mapping limit
+        # in that pass. Emit native code directly for these very large units.
+        extra = []
+        if Path(source).stat().st_size > 10_000_000:
+            extra = ['-O0']
+            if recipe['chapter'] in (3, 4):
+                extra += ['-Xclang', '-disable-llvm-passes']
         args=[binaries/'libclang-bin.so','--driver-mode=g++','-resource-dir',
-              os.environ['PYTHONHOME']+'/lib/clang/21',*flags,*(['-O0'] if Path(source).stat().st_size>10000000 else []),'-c',source,'-o',obj]
+              os.environ['PYTHONHOME']+'/lib/clang/21',*flags,*extra,'-c',source,'-o',obj]
         result=subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         if result.returncode:
             print(result.stdout)

@@ -56,3 +56,11 @@ Il pad SDL passa i test automatici di pressioni, levette, grilletti e rilascio. 
 Rete del motore verificata con 37 test Linux e quattro sessioni da 300 tick tra Linux e Android. Entrambi hanno ospitato in lockstep e rollback senza desincronizzazioni. Restano da verificare le singole modalità di gioco, Windows, macOS, relay e riconnessione. Il supporto Wii U dipende dal futuro port.
 
 Prima della beta verificare inoltre l’installazione completa da interfaccia e il recupero da interruzione per ogni disco supportato, la resa delle trasparenze sulle GPU senza dual-source blending e la memoria usata dai generatori. Tenere separate le PR del motore e dei giochi dirette a dev. Nessun tag del motore.
+
+### RAC3 · test di rete e grafica
+
+Con RAC3 2d50ae7 e motore 17e17fa si possono compilare due build diagnostiche con `RAC3_NET=ON`, `RAC3_MOVIES=OFF` e `RAC3_VULKAN=REQUIRED`. Usare lo stesso disco NTSC-U, audio disattivato, `RAC3_HEADLESS=1`, `RAC3_PIPELINE=0`, `RAC3_SINK_THREAD=0`, `RAC3_FRAMES=1550` e `RAC3_NET_AUTO_AT=300`. Impostare `RAC3_NET_AUTO=host:46122` sull’host e `RAC3_NET_AUTO=join:<indirizzo-LAN>:46122` sull’altro dispositivo. Per Android eseguire il test con l’app attiva. Controllare i log di entrambi.
+
+- Senza la correzione per i filmati mancanti, Linux restava nella sequenza iniziale e il tablet si fermava al tick 82.
+- Dopo la correzione, in entrambi i versi l’host ha simulato 1.250 frame e il secondo dispositivo 1.249 prima della chiusura dell’host, senza desincronizzazioni. Il numero di attese è ancora alto. Questo test automatico riguarda il programma della storia fino al menu. La build ordinaria mantiene l’opzione sperimentale di dev disattivata.
+- Su Linux la sequenza che avvia il livello 1 produce immagini ai frame 2.600, 2.700, 2.800, 2.950 e 3.200 anche con le varianti degli shader mobili e le funzioni mancanti su Mali disattivate. Il controllo Vulkan fino al frame 2.580 su Linux segnala dieci oggetti ancora vivi alla distruzione del dispositivo sia nella configurazione desktop sia nella prova degli shader mobili (`VUID-vkDestroyDevice-device-05137`). Da indagare separatamente. La causa dello schermo nero su Mali resta aperta.

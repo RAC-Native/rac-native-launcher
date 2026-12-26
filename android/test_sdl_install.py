@@ -131,3 +131,24 @@ else:
             with self.assertRaises(subprocess.CalledProcessError):
                 sdl_install.generate_units(command,['--fail'])
         self.assertNotIn('2/2',out.getvalue())
+
+    def test_large_mobile_translation_units(self):
+        # Record Clang's actual arguments, including order. -O0 by itself
+        # still runs the pass that exhausted memory in Deadlocked's boot.
+        import sdl_install
+        from contextlib import chdir, redirect_stdout
+        import io
+        (self.root/'bin/libclang-bin.so').write_text('#!/bin/sh\nfor arg in "$@"; do last=$arg; done\necho "$@" > "$last.args"\n')
+        recipe = {'chapter':4, 'flags':[['-O1']], 'units':{'boot.cpp':0,'small.cpp':0}, 'link':[]}
+        with chdir(self.slot), redirect_stdout(io.StringIO()):
+            with Path('boot.cpp').open('wb') as f:
+                f.truncate(23_000_000)
+            Path('small.cpp').touch()
+            from unittest.mock import patch
+            with patch.dict(os.environ, PYTHONHOME=sys.prefix):
+                sdl_install.compile_game(recipe,self.root/'bin')
+            args = [p.read_text() for p in Path('.').rglob('*.args')]
+            self.assertEqual(len(args),2)
+            self.assertIn('-O1 -O0 -Xclang -disable-llvm-passes -c boot.cpp',
+                          next(a for a in args if 'boot.cpp' in a))
+            self.assertIn('-O1 -c small.cpp', next(a for a in args if 'small.cpp' in a))
