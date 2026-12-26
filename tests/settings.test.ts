@@ -64,3 +64,19 @@ test('Anti-Aliasing: only with the version that has it', () => {
 test('Dynamic Shadows: Full is not offered', () => {
   assert.deepEqual(row('dynamic_shadows', ['"pixel_lighting"', '"ratchet_fur"', '"d3d12"'])?.values, ['Off', 'On'])
 })
+
+test('Render Resolution: the same values in every game, x1.00 at first; Original in RAC1 and RAC2 with the version that has it', () => {
+  const all = ['Original', 'x0.50', 'x0.75', 'x1.00', 'x1.25', 'x1.50', 'x1.75', 'x2.00']
+  for (const [id, text] of [
+    ['rac1', 'SCALES = ::rac::settings::kRenderScales'],
+    ['rac2', 'kRenderScales = rac::settings::kRenderScales'],
+    ['rac3', ''],
+  ]) {
+    const defs = (JSON.parse(readFileSync(new URL(`../games/${id}.json`, import.meta.url), 'utf8')) as GameManifest).settings ?? []
+    const scale = (knows: string[]) => knownSettings(defs, knows).find((d) => d.key === 'render_scale')!
+    assert.deepEqual(scale([text]).values, all, id)
+    assert.equal(scale([text]).stored![scale([text]).default], '100', id)
+    if (text) assert.deepEqual(scale([]).values, all.slice(1), id)
+    assert.equal(scale([]).stored![scale([]).default], '100', id)
+  }
+})

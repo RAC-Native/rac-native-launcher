@@ -42,7 +42,7 @@ for (const m of manifests) {
 test("rac3: the rows' defaults are the game's (a missing line is written with them)", () => {
   // rac3-native-game src/enhance/graphics.h and advanced.h
   const own: Record<string, string> = {
-    renderer: 'auto', display: '0', window: '960 720', vsync: '1', fps_cap: '60', render_scale: '0', aspect: '0', fit: '0', hud: '0',
+    renderer: 'auto', display: '0', window: '960 720', vsync: '1', fps_cap: '60', render_scale: '100', aspect: '0', fit: '0', hud: '0',
     fov: '100', lod: '0', texture_detail: '1', hd_menus: '1', graphics: '0', lighting_quality: '2', shadow_strength: '70',
     shadow_distance: '3', dynamic_shadows: '1', secondary_lights: '2', ambient_occlusion: '9', ao_intensity: '75',
     sun_rays_quality: '1', ambient_particles: '2', audio_channels: '2', audio_mix: '0', voice_language: 'same', skip_intro: '0',
