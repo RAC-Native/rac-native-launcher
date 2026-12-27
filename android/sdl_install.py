@@ -1,5 +1,6 @@
 """Install a single SDL port into the inactive private slot."""
 import concurrent.futures
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -39,13 +40,84 @@ def disc_check(chapter, image):
     link.symlink_to(image)
 
 
-def generate(chapter, image, binaries):
+def digest(path):
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
+def translation_key(recipe, image, binaries):
+    # Preserve unit order: the recipe maps source names to flags by index.
+    # Host objects and link arguments can change without translating the disc.
+    inputs = {k:v for k,v in recipe.items() if k != 'link'}
+    key = hashlib.sha256(json.dumps(inputs, separators=(',', ':')).encode())
+
+    def include(name, path):
+        key.update(name.encode() + b'\0' + digest(path).encode())
+
+    include('iso', image)
+    include('installer', Path(__file__))
+    include('clang', binaries/'libclang-bin.so')
+    if recipe['chapter'] != 2:
+        tool = 'librac3-unpack.so' if recipe['chapter'] == 3 else 'libdl-unpack.so'
+        include(tool, binaries/tool)
+    for root in ('tools', 'engine/tools', 'src', 'kit/build', 'kit/game',
+                 'kit/engine', 'kit/sdl', 'kit/sysroot'):
+        for path in sorted(Path(root).rglob('*')):
+            if path.is_file():
+                include(str(path), path)
+    lib = Path(os.environ['PYTHONHOME'])/'lib'
+    for name in ('libclang-cpp.so', 'libLLVM.so', 'libpython3.14.so', 'libc++_shared.so'):
+        if (lib/name).is_file():
+            include(name, lib/name)
+    for path in sorted((lib/'clang/21').rglob('*')):
+        if path.is_file():
+            include(str(path.relative_to(lib)), path)
+    return key.hexdigest()
+
+
+def objects_for(recipe):
+    return [Path('compiled')/f'unit{i}.o' for i in range(len(recipe['units']))]
+
+
+def reuse_objects(recipe, key):
+    # Only read the active slot. Never take paths or linker arguments from
+    # the cache. A partial copy is disposable, like any other staging file.
+    slot = Path.cwd().name
+    if slot not in ('a', 'b') or not recipe['units']:
+        return False
+    previous = Path('..') / ('a' if slot == 'b' else 'b') / 'compiled'
+    objects = objects_for(recipe)
+    try:
+        manifest = json.loads((previous/'manifest.json').read_text())
+        if not isinstance(manifest, dict) or manifest.get('key') != key:
+            return False
+        hashes = manifest.get('objects')
+        if not isinstance(hashes, list) or len(hashes) != len(objects):
+            return False
+        Path('compiled').mkdir()
+        for obj, expected in zip(objects, hashes):
+            shutil.copyfile(previous/obj.name, obj)
+            if not obj.stat().st_size or digest(obj) != expected:
+                raise ValueError('Oggetto non valido')
+    except (OSError, ValueError):
+        shutil.rmtree('compiled', ignore_errors=True)
+        return False
+    return True
+
+
+def save_manifest(recipe, key):
+    hashes = [digest(obj) for obj in objects_for(recipe)]
+    Path('compiled/manifest.json').write_text(json.dumps({'key':key, 'objects':hashes}))
+
+
+def generate(chapter, image, binaries, reuse=False):
     status(18,'Lettura del programma dal disco…')
     if chapter == 2:
         import setup
         # The Android Python runtime cannot create POSIX named semaphores.
         # The serial path emits the same units without multiprocessing.Pool.
-        setup.prepare_code(image,set(),1)
+        if not reuse:
+            setup.prepare_code(image,set(),1)
         return
 
     dumps = Path('assets/dumps')
@@ -63,6 +135,8 @@ def generate(chapter, image, binaries):
         levels = ['all']
     for level in levels:
         run(sys.executable,'-Bu','tools/codegen/level_image.py',image,level,'--out',dumps)
+    if reuse:
+        return
     status(27,'Generazione dei livelli…')
     # RAC3 passes --jobs to fold_levels, whose multiprocessing pool needs sem_open.
     options = ['--jobs','1'] if chapter == 3 else ['--jobs','2','--no-cache']
@@ -97,15 +171,13 @@ def compile_game(recipe,binaries):
         Path('build/generated_vu0l').mkdir(exist_ok=True)
         for args in recipe['vu']:
             run(sys.executable,'-Bu',*args)
-    objects=[]
+    Path('compiled').mkdir()
     inputs=[]
-    for source,index in recipe['units'].items():
+    for (source,index),obj in zip(recipe['units'].items(), objects_for(recipe)):
         if not Path(source).is_file():
             raise ValueError(f'Codice mancante dal disco: {source}')
-        obj=f'build/unit{len(objects)}.o'
-        objects.append(obj)
         inputs.append((source,recipe['flags'][index],obj))
-    if not objects:
+    if not inputs:
         raise ValueError('Nessuna unità da compilare')
     def compile_one(item):
         source,flags,obj=item
@@ -134,6 +206,10 @@ def compile_game(recipe,binaries):
         finally:
             for future in futures:
                 future.cancel()
+
+
+def link_game(recipe,binaries):
+    objects=objects_for(recipe)
     status(90,'Collegamento del motore…')
     Path('game.so').unlink(missing_ok=True)
     run(binaries/'liblld-bin.so','-flavor','gnu',*recipe['link'],*objects)
@@ -178,8 +254,15 @@ def main():
         return
     if mode not in ('build','update'):
         sys.exit('Modalità sconosciuta')
-    generate(chapter,image,binaries)
-    compile_game(recipe,binaries)
+    status(17,'Verifica del disco e dei file di compilazione…')
+    key = translation_key(recipe, image, binaries)
+    reuse = mode == 'update' and reuse_objects(recipe, key)
+    generate(chapter, image, binaries, reuse)
+    if reuse:
+        status(89,'Riutilizzo del codice ARM64 verificato…')
+    else:
+        compile_game(recipe,binaries)
+    link_game(recipe,binaries)
     if chapter == 2:
         import setup
         status(94,'Esportazione di modelli e texture…')
@@ -188,10 +271,11 @@ def main():
         (setup.MRP_ASSETS/'version.txt').write_text(setup.MRP_ASSETS_VERSION+'\n')
     else:
         export_models(binaries,image,chapter)
-    # The current game needs only the finished library, dumps, disc and exports.
+    save_manifest(recipe,key)
     shutil.rmtree('kit')
-    shutil.rmtree('build')
-    if chapter!=2:
+    if not reuse:
+        shutil.rmtree('build')
+    if chapter!=2 and not reuse:
         shutil.rmtree('assets/generated/src')
         if chapter==4:
             shutil.rmtree('assets/generated/levels',ignore_errors=True)

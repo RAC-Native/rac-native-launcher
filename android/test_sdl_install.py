@@ -34,7 +34,7 @@ def prepare_code(image,force,jobs):
     Path('build/gen/unit.cpp').touch()
 """)
         for name,script in {
-                'clang-bin':'if [ "$1" != "--version" ]; then touch "$7"; fi',
+                'clang-bin':'if [ "$1" != "--version" ]; then echo object >"$7"; fi',
                 'lld-bin':'if [ "$3" != "--version" ]; then echo success >game.so; fi',
                 'rac2-extract':'test "$2" = export',
         }.items():
@@ -58,6 +58,72 @@ def prepare_code(image,force,jobs):
         self.assertEqual(result.returncode,0,result.stderr)
         self.assertEqual((self.slot/'game.so').stat().st_mode & 0o777,0o500)
         self.assertEqual((self.slot/'assets/generated/mrp/version.txt').read_text(),'1\n')
+
+    def seed_cache(self):
+        import shutil
+        shutil.copytree(self.slot/'kit', self.root/'kit')
+        result = self.invoke()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        (self.slot/'compiled').rename(self.root/'a/compiled')
+        (self.root/'kit').rename(self.slot/'kit')
+        (self.slot/'game.so').unlink()
+        shutil.rmtree(self.slot/'assets')
+
+    def test_update_relinks_without_translation(self):
+        self.seed_cache()
+        kit = self.slot/'kit/recipe.json'
+        recipe = json.loads(kit.read_text())
+        recipe['link'] = ['new-host.o']
+        kit.write_text(json.dumps(recipe))
+        result = self.invoke('update')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('Riutilizzo', result.stdout)
+        self.assertNotIn('Compilazione ARM64', result.stdout)
+        self.assertTrue((self.slot/'assets/generated/mrp/version.txt').is_file())
+        self.assertEqual((self.slot/'game.so').read_text(), 'success\n')
+        (self.slot/'compiled/unit0.o').write_bytes(b'changed')
+        self.assertEqual((self.root/'a/compiled/unit0.o').read_text(), 'object\n')
+
+    def test_update_rejects_bad_object(self):
+        self.seed_cache()
+        (self.root/'a/compiled/unit0.o').write_bytes(b'broken')
+        result = self.invoke('update')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('Compilazione ARM64', result.stdout)
+
+    def test_update_rejects_new_header(self):
+        self.seed_cache()
+        header = self.slot/'kit/game/example.h'
+        header.parent.mkdir()
+        header.touch()
+        result = self.invoke('update')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('Compilazione ARM64', result.stdout)
+
+    def test_translation_inputs(self):
+        import sdl_install
+        from contextlib import chdir
+        from unittest.mock import patch
+        with chdir(self.slot), patch.dict(os.environ, PYTHONHOME=str(self.root)):
+            recipe = json.loads(Path('kit/recipe.json').read_text())
+            image = self.root/'disc.iso'
+            def key():
+                return sdl_install.translation_key(recipe, image, self.root/'bin')
+            before = key()
+            recipe['flags'][0].append('-O0')
+            self.assertNotEqual(before, key())
+            recipe['flags'][0].clear()
+            image.write_bytes(b'other')
+            self.assertNotEqual(before, key())
+
+    def test_update_link_failure_keeps_previous_slot(self):
+        self.seed_cache()
+        (self.root/'bin/liblld-bin.so').write_text('#!/bin/sh\nexit 1\n')
+        result = self.invoke('update')
+        self.assertIn('Riutilizzo', result.stdout)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual((self.root/'a/compiled/unit0.o').read_text(), 'object\n')
+
 
     def test_wrong_chapter(self):
         self.assertNotEqual(self.invoke(chapter=3).returncode,0)
