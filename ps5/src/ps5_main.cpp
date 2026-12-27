@@ -283,6 +283,7 @@ int main(int argc, char** argv) {
     static Screen screen;
     static Pad pad;
     static Sound sound;
+    sound.music(read_file(std::string(kRoot) + "/launcher/music.mp3"));
     static Speaker speaker(sound);
     sceUserServiceInitialize(nullptr);
     scePadInit();

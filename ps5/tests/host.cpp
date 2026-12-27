@@ -65,6 +65,7 @@ static bool sounds(const std::string& path) {
         for (std::size_t i = from; i < all.size(); ++i) most = std::max(most, std::abs(static_cast<int>(all[i])));
         return most;
     };
+    s.music(read_file(path.substr(0, path.rfind('/')) + "/music.mp3"));
     s.volumes(80, 0);
     bool good = listen(0.2f) == 0;
     for (const Sfx x : {Sfx::kMove, Sfx::kTick, Sfx::kSelect, Sfx::kBack, Sfx::kCourse, Sfx::kLaunch, Sfx::kDone, Sfx::kError, Sfx::kIntro}) {
@@ -79,8 +80,8 @@ static bool sounds(const std::string& path) {
     s.game(true);
     listen(3);
     const int left = listen(0.5f);
-    std::printf("ambience: %d, as a game starts: %d\n", hum, left);
-    good = good && hum > 100 && hum < 12000 && left < 40;
+    std::printf("music: %d, as a game starts: %d\n", hum, left);
+    good = good && hum > 1500 && hum < 16000 && left < 40;
     std::FILE* f = std::fopen(path.c_str(), "wb");
     if (f == nullptr) return false;
     const auto put = [f](unsigned v, int n) {

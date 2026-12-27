@@ -66,5 +66,6 @@ run shot:stopped cross shot:log >/dev/null
 for i in 0 1 2 3 4; do LAUNCHER_LANGUAGE=$i run options shot:launcher$i circle circle cross | grep -q quit || fail "quit"; done
 run options down right right shot:volume >/dev/null
 grep -q '"sfxVolume": 100.*"intro": 1' "$app/data/launcher/launcher.json" || fail "the volume not kept"
+cp "$here/../src/renderer/src/assets/music.mp3" "$out/music.mp3"
 run sounds || fail "the sounds"
 echo PASS

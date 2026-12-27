@@ -57,6 +57,7 @@ def main():
             sys.exit("snd0.at9: larger than the 2 MiB the console takes")
         shutil.copyfile(art / "snd0.at9", app / "sce_sys/snd0.at9")
     shutil.copyfile(art / "intro.rgb", app / "launcher/intro.rgb")
+    shutil.copyfile(repo / "src/renderer/src/assets/music.mp3", app / "launcher/music.mp3")
     for f in (repo / "games").glob("*.json"):
         shutil.copyfile(f, app / "launcher/games" / f.name)
     subprocess.run([sys.executable, repo / "ps5/tools/fonts.py", modules, app / "launcher/fonts"], check=True)

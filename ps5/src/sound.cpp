@@ -3,11 +3,21 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
+
+#define MINIMP3_IMPLEMENTATION
+#define MINIMP3_ONLY_MP3
+#define MINIMP3_NO_SIMD
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wall"
+#pragma GCC diagnostic ignored "-Wextra"
+#include "../third_party/minimp3.h"
+#pragma GCC diagnostic pop
 
 namespace launcher {
 namespace {
 constexpr float kPi = 3.14159265f, kStep = 1.0f / Sound::kRate;
-constexpr float kEffects = 0.55f, kAmbience = 0.22f;
+constexpr float kEffects = 0.55f, kMusic = 0.55f;
 constexpr float kMaster = 5;  // (what Web Audio's compressor adds to quiet sounds, and a little for a television across the room)
 constexpr std::size_t kEcho = static_cast<std::size_t>(0.19f * Sound::kRate);
 
@@ -31,7 +41,42 @@ Sound::Filter Sound::band(float hz, float q) {
     return {a * n, 0, -a * n, -2 * c * n, (1 - a) * n};
 }
 
+struct Sound::Player {
+    std::string file;
+    std::size_t at = 0;
+    mp3dec_t decoder;
+    std::int16_t pcm[MINIMP3_MAX_SAMPLES_PER_FRAME];
+    int channels = 0, count = 0, next = 0;  // (the frame decoded: its samples a channel, the one to play)
+    explicit Player(std::string f) : file(std::move(f)) { mp3dec_init(&decoder); }
+    // the next frame; the file's beginning again after its end. False: nothing in it to play
+    bool more() {
+        for (int turns = 0; turns < 2;) {
+            mp3dec_frame_info_t info{};
+            const std::size_t left = file.size() - at;
+            count = left == 0 ? 0 : mp3dec_decode_frame(&decoder, reinterpret_cast<const std::uint8_t*>(file.data()) + at, static_cast<int>(left), pcm, &info);
+            at += static_cast<std::size_t>(info.frame_bytes);
+            if (count > 0 && info.hz == kRate) {
+                channels = info.channels, next = 0;
+                return true;
+            }
+            if (left == 0 || info.frame_bytes == 0) at = 0, ++turns, mp3dec_init(&decoder);
+        }
+        return false;
+    }
+    bool take(float& l, float& r) {
+        if (next >= count && !more()) return false;
+        l = static_cast<float>(pcm[next * channels]) / 32768, r = static_cast<float>(pcm[next * channels + channels - 1]) / 32768;
+        ++next;
+        return true;
+    }
+};
+
 Sound::Sound() : echo_(kEcho, 0.0f), dark_(low(2200, 1)) { voices_.reserve(64); }
+Sound::~Sound() = default;
+void Sound::music(std::string mp3) {
+    const std::lock_guard lock(mutex_);
+    player_ = mp3.empty() ? nullptr : std::make_unique<Player>(std::move(mp3));
+}
 
 void Sound::fm(float f0, float f1, float at, float seconds, float volume, float ratio, float depth) {
     add({Wave::kFm, f0, f1, 0, 0, ratio, depth, volume, 0.006f, seconds, static_cast<int>(at * kRate)});
@@ -76,6 +121,7 @@ void Sound::play(Sfx s) {
             break;
         }
         case Sfx::kIntro:  // (with intro.cpp's times: the scene coming near, the ship's flight, its arrival with the name)
+            hold_ = static_cast<int>(3.4f * kRate);
             add({Wave::kSaw, 55, 55, 90, 620, 0, 0, 0.085f, 1.6f, 4.6f, 0});
             add({Wave::kSaw, 82.6f, 82.6f, 90, 760, 0, 0, 0.055f, 1.8f, 4.6f, 0});
             whoosh(160, 5200, 0.7f, 2.5f, 0.30f);
@@ -91,13 +137,14 @@ void Sound::play(Sfx s) {
     }
 }
 
-void Sound::volumes(int effects, int ambience) {
+void Sound::volumes(int effects, int music) {
     const std::lock_guard lock(mutex_);
     effects_ = static_cast<float>(std::clamp(effects, 0, 100)) / 100;
-    ambient_ = static_cast<float>(std::clamp(ambience, 0, 100)) / 100;
+    music_ = static_cast<float>(std::clamp(music, 0, 100)) / 100;
 }
 void Sound::stop() {
     const std::lock_guard lock(mutex_);
+    hold_ = 0;
     for (Voice& v : voices_)
         if (v.wait > 0) v.at = static_cast<int>(v.seconds * kRate) + 1;  // (not begun: gone)
         else if (v.seconds > 1.5f) v.volume = std::min(v.volume, 0.0002f);
@@ -122,7 +169,7 @@ float Sound::voice(Voice& v) {
         x = band(sweep(v.c0, v.c1, k), 4).run(noise(), v.z1, v.z2);
     } else {
         const float f = sweep(v.f0, v.f1, k);
-        if (v.wave == Wave::kFm || v.wave == Wave::kPing) {
+        if (v.wave == Wave::kFm) {
             const float shake = v.depth <= 0 ? 0 : sweep(v.f0 * v.depth, std::max(1.0f, v.f0 * v.depth * 0.1f), k) * std::sin(2 * kPi * static_cast<float>(turn(v.other, f * v.ratio)));
             x = std::sin(2 * kPi * static_cast<float>(turn(v.phase, f + shake)));
         } else {
@@ -133,43 +180,24 @@ float Sound::voice(Voice& v) {
     return x * envelope;
 }
 
-// The engine (three low saws, a filter that opens and closes), the hull's air (noise in a band that drifts), a far sonar now and then
-float Sound::ambience() {
-    const float want = game_ ? 0 : kAmbience * ambient_, most = kAmbience * kStep / (want > level_ ? 2.5f : 0.6f);
-    level_ += std::clamp(want - level_, -most, most);
-    if (time_ % 64 == 0) {
-        const float t = static_cast<float>(time_ % (100 * kRate)) * kStep;  // (both turns fit in 100 seconds)
-        hull_ = low(220 + 90 * std::sin(2 * kPi * 0.05f * t), 2);
-        air_ = band(500 + 260 * std::sin(2 * kPi * 0.07f * t), 1.2f);
-    }
-    if (++time_ >= ping_) {
-        ping_ = time_ + 7 * kRate + static_cast<std::int64_t>((noise() + 1) * 4 * kRate);
-        if (!game_ && ambient_ > 0) add({Wave::kPing, 1760, 1700, 0, 0, 0, 0, 0.025f, 0.01f, 1.4f, 0});
-    }
-    if (level_ <= 0) return 0;
-    float x = 0;
-    int i = 0;
-    for (const double f : {55.0, 55.4, 82.6}) {
-        double& p = saws_[i++];
-        p += f * kStep;
-        if (p >= 1) p -= 1;
-        x += saw(p, f * kStep);
-    }
-    return (hull_.run(x, hull1_, hull2_) * 0.09f + air_.run(noise(), air1_, air2_) * 0.035f) * level_;
-}
-
 void Sound::render(std::int16_t* out, int frames) {
     const std::lock_guard lock(mutex_);
     for (int i = 0; i < frames; ++i) {
-        const float around = ambience();
+        // the music, waiting where it is while it is not heard
+        if (hold_ > 0) --hold_;
+        const float want = game_ || hold_ > 0 ? 0 : kMusic * music_, most = kMusic * kStep / (want > level_ ? 2.5f : 0.6f);
+        level_ += std::clamp(want - level_, -most, most);
+        float left = 0, right = 0;
+        if (level_ > 0 && player_ != nullptr && !player_->take(left, right)) player_.reset();
         float fx = 0;
         for (Voice& v : voices_) fx += voice(v);
         fx *= kEffects * effects_;
         const float back = dark_.run(echo_[echo_at_], dark1_, dark2_);
         echo_[echo_at_] = fx + back * 0.32f;
         echo_at_ = (echo_at_ + 1) % kEcho;
-        const float x = std::tanh((fx + back * 0.35f + around) * kMaster);
-        out[2 * i] = out[2 * i + 1] = static_cast<std::int16_t>(std::lround(x * 32000));
+        const float x = std::tanh((fx + back * 0.35f) * kMaster);
+        out[2 * i] = static_cast<std::int16_t>(std::lround(std::clamp(x + left * level_, -1.0f, 1.0f) * 32000));
+        out[2 * i + 1] = static_cast<std::int16_t>(std::lround(std::clamp(x + right * level_, -1.0f, 1.0f) * 32000));
         if ((i & 63) == 0) std::erase_if(voices_, [](const Voice& v) { return static_cast<float>(v.at) * kStep >= v.seconds; });
     }
 }
