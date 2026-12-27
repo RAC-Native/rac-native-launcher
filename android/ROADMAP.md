@@ -1,6 +1,6 @@
 # Android • piano di lavoro
 
-Le modifiche restano su port/android in ciascun repository, da riallineare spesso a origin/dev. PR distinte verso dev, prima il motore, poi i giochi. Nessun tag del motore. Mantenere il pin dei giochi fino a una release condivisa. Per i test usare RAC_ENGINE_DIR. Coordinare le modifiche a Display e alla scelta del renderer con il lavoro già in corso.
+Il ramo Android corrente dei sei repository è `port/android-next`. Confrontarlo spesso con `origin/dev`. I backup `port/android` e `port/android-shared-engine` restano dove sono. Evitare di riscrivere la storia pubblicata. PR distinte verso dev, prima il motore, poi i giochi. Nessun tag del motore. Mantenere il pin dei giochi fino a una release condivisa. Per i test usare RAC_ENGINE_DIR. Coordinare le modifiche a Display e alla scelta del renderer con il lavoro già in corso.
 
 1. **Launcher**. Riutilizzare catalogo, pianeti e font del launcher. Selezione ISO con il selettore di sistema, verifica del disco e dello spazio, avanzamento ed errori leggibili. Verificare tasti direzionali, conferma, indietro, levetta e touch. Cartelle private separate dalla vecchia installazione.
 2. **Build locale**. Fornire strumenti ARM64 e codice del port senza dati di gioco. Sul tablet estrarre e verificare il disco, eseguire i generatori di RAC1, compilare la parte dipendente dalla ISO, collegare al motore e preparare i dati. Installazione in staging, attivazione solo a successo. Riprovare dopo interruzione, preservare salvataggi e versione precedente. Aggiornamenti da pacchetti firmati, in futuro prodotti da main dopo il merge e la verifica delle versioni.
@@ -9,6 +9,31 @@ Le modifiche restano su port/android in ciascun repository, da riallineare spess
 5. **Rete**. Confrontare versione del protocollo, impronte, seriali e stato di gioco. Provare host e join LAN e relay, cambio pianeta e riconnessione su Linux, Windows e macOS. Wii U in seguito. Una compilazione con rete abilitata non dimostra l'interoperabilità.
 6. **Altri capitoli**. Riutilizzare launcher, supporto di piattaforma e input in RAC2, RAC3 e Deadlocked, uno alla volta. Abilitare installazione per ogni titolo dopo prove con il suo setup e i suoi dischi.
 7. **Prima della beta**. Build pulite Android e desktop, regressioni dei test del motore e del launcher, installazione da zero senza PC, aggiornamento interrotto e ripristino, verifica licenze degli strumenti, firma e distribuzione. Nessuna pubblicazione automatica.
+
+## Anteprima di sviluppo 9 · 27 dicembre 2026
+
+Nessuna release. I sei rami sono separati da dev e main. Per questo giro il motore è basato su 97af2f7 e Deadlocked include il nuovo dev 06c72cc. Il confronto con dev va ripetuto prima del checkpoint. Nessun tag del motore.
+
+### Verifiche sul Samsung SM-X820
+
+| Area | Risultato | Limite della prova |
+| --- | --- | --- |
+| Prestazioni | Deadlocked, tutorial, stesso percorso di 7.720 frame con l’anteprima 7. Sui 170 frame finali, 1× ha richiesto 46,4 ms di logica e 93,1 ms nella fase GS. A 4× i valori erano 48,3 e 151,6 ms. Sullo schermo circa 7 presentazioni/s a 1× e 5–6 a 4×. | La fase GS comprende le attese. Il contatore GPU separato non era disponibile. Il campione a 4× è in parte sovrapposto alla prova di RAC2. Ripetere sul dev più recente. |
+| Grafica | Nel launcher la scala automatica di Deadlocked può essere limitata a 1× o 2×. La scelta manuale nel gioco prevale. Per RAC3 i 17 shader Android a sorgente singola usano il fattore GS quando il canale alfa è protetto da scrittura. | Servono confronti immagine per immagine nelle stesse scene. Resta il caso in cui occorre anche scrivere il canale alfa. |
+| Filmati | Decoder MPEG-2 integrato nei quattro kit. RAC1 con interfaccia ha completato le 436 immagini del primo filmato. In modalità senza finestra RAC2 ha raggiunto 1.200 vsync, RAC3 e Deadlocked 1.400 frame, con lettura dei filmati dai dischi. | Verificare audio, sottotitoli, salto e ritorno al gioco in tutti i capitoli. |
+| Rete | RAC1 anteprima 8, Linux host e tablet ospite su Veldin. Movimento, salto e croce touch, 6.000 frame riportati da entrambi, zero desincronizzazioni. Il primo host a durata ridotta è scaduto durante l'introduzione. | Verificare anche la direzione inversa, il cambio di livello e le riconnessioni. |
+| Motore | 47 test su Linux, 14 sul tablet. Otto sessioni del banco prova da 300 tick ciascuna, lockstep e rollback con entrambi i ruoli, contro Linux e Win64 sotto Wine. Log uguali. | Per Windows nativo e macOS servono ancora prove effettive. Non estendere il risultato del banco prova ai giochi. |
+| Launcher | 19 test degli installer. Sul tablet, modulo di prova compilato, recuperato, ricompilato dopo danneggiamento e ricollegato nel secondo slot. Aggiornamento di RAC1, ritorno alla versione precedente e ripristino provati con l’anteprima 8. | Verificare anche interruzione reale, spazio esaurito, cambio ISO e salvataggi su una copia di prova. |
+| Comandi | Editor del layout verificato sul tablet con spostamento, dimensione, opacità, riapertura e reset. Test del pad SDL e dei tocchi brevi superati. Rilevamento dei dispositivi aggiornato in RAC1, vibrazione implementata per il pad principale in RAC1 e con SDL negli altri capitoli. | Verificare con pad USB e Bluetooth reali, incluso il distacco durante la vibrazione. |
+
+### Ordine di lavoro per il prossimo controllo
+
+1. Confermare tempi e stabilità del percorso ISO completo. Ripetere gli aggiornamenti con cache e cronometrare separatamente generazione, collegamento ed esportazione. Misurare il primo caricamento di RAC2.
+2. Confrontare le scene pesanti a parità di salvataggio, rendering e temperatura. Registrare i dati disponibili con `android/sample_device.py`. Verificare le trasparenze su Mali e su un secondo dispositivo.
+3. Provare sessioni prolungate, sospensione, ripresa, salvataggi, controller ed eventi simultanei. Completare la matrice rete per titolo, sistema, ruoli e relay.
+4. Rivalutare insieme lo stato prima di preparare la beta. Mantenere separati motore e giochi.
+
+## Diario delle verifiche precedenti
 
 ## Verifiche della prima anteprima · 26 dicembre 2026
 

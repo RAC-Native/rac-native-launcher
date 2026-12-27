@@ -116,3 +116,9 @@ python3 -m unittest test_install test_sdl_install
 cc -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" test_sdlpad.c -lSDL3 -o /tmp/rac-test-sdlpad
 /tmp/rac-test-sdlpad
 ```
+
+### Device performance samples
+
+With only the target device connected, open the game and run
+`python3 android/sample_device.py --samples 12 --interval 5` from the launcher checkout.
+This read-only ADB tool stops when the preview loses focus. It reports process PSS in KiB, battery temperature in °C and Android's thermal status when available. SurfaceFlinger data is optional. Its rolling history can overlap across samples. An unchanged last presentation timestamp means no new frame was observed. Presentation frequency is distinct from simulation speed. Record the scene, renderer, graphics settings, game build and device with the results.
