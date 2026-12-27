@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+static void (*devices)(void);
 static void (*point)(float, float, int);
 static void (*touch)(int, float, float, float, float);
 
@@ -24,6 +25,7 @@ void ANativeActivity_onCreate(ANativeActivity *activity, void *saved, size_t siz
     }
     touch = dlsym(lib, "rac_touch");
     point = dlsym(lib, "rac_menu_touch");
+    devices = dlsym(lib, "rac_devices_changed");
     void (*https)(JNIEnv*, jclass) = dlsym(lib, "rac_android_https");
     if (https) {
         JNIEnv *env = activity->env;
@@ -44,4 +46,8 @@ JNIEXPORT void JNICALL Java_it_racnative_launcher_TouchPad_send(
 JNIEXPORT void JNICALL Java_it_racnative_launcher_TouchPad_point(
         JNIEnv *env, jclass type, jfloat x, jfloat y, jint action) {
     if (point) point(x, y, action);
+}
+
+JNIEXPORT void JNICALL Java_it_racnative_launcher_Game_devicesChanged(JNIEnv *env, jclass type) {
+    if (devices) devices();
 }

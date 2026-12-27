@@ -34,6 +34,10 @@ public final class SdlGame extends SDLActivity {
         user=new File(root,"userdata");
         if (!user.isDirectory() && !user.mkdirs()) throw new IllegalStateException("Cannot create userdata");
         try {
+            if (chapter==4) {
+                int cap=getIntent().getIntExtra("autoScaleMax",0);
+                Os.setenv("DL_ANDROID_AUTO_SCALE_MAX",Integer.toString(cap),true);
+            }
             Os.setenv("RAC_ANDROID_ROOT",slot.getPath(),true);
             Os.setenv("RAC_ANDROID_TOUCH",touch?"1":"0",true);
             Os.setenv("HOME",user.getPath(),true);

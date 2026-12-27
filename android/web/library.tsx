@@ -67,7 +67,7 @@ function Library() {
             ? t('Nuovo pacchetto disponibile. Aggiorna il gioco dalla ISO salvata.','New kit available. Update the game from your saved ISO.')
             : info.ready ? t('Pronto per giocare','Ready to play')
             : t(`Scegli una ISO personale ${disc}. La preparazione avviene sul dispositivo.`,`Choose your own ${disc} ISO. Setup runs on this device.`))}</p>
-          {!info.busy && index===2 && info.outdated && <p className="warning">{t('Aggiorna per correggere lo schermo nero nel primo livello su Mali.','Update to fix the black screen in the first level on Mali.')}</p>}
+          {!info.busy && index===2 && info.built<7 && info.outdated && <p className="warning">{t('Aggiorna per correggere lo schermo nero nel primo livello su Mali.','Update to fix the black screen in the first level on Mali.')}</p>}
           {!info.busy && !info.vulkan13 && <p className="warning">{t('Android non segnala Vulkan 1.3. Il gioco potrebbe non avviarsi.','Android does not report Vulkan 1.3. The game may fail to start.')}</p>}
           {info.busy && <><progress max="100" value={info.progress || undefined}/>
             <div className="actions"><button onClick={()=>setDimmed(true)}>{t('Oscura schermo','Dim screen')}</button></div></>}
@@ -77,6 +77,9 @@ function Library() {
             {info.hasDisc && !info.busy && <button onClick={()=>Android.rebuild()}>{info.ready?t('Aggiorna','Update'):t('Riprova','Retry')}</button>}
             {!info.busy && <button onClick={()=>Android.controls(!touch)}>{touch?'✓ Touchscreen':'Controller'}</button>}
             {!info.busy && <button onClick={()=>Android.editPad()}>{t("Configura touch","Edit touch controls")}</button>}
+            {!info.busy && index===3 && info.built>=8 && <button onClick={()=>Android.cycleAutoScale()}>
+              {t('Scala auto','Auto scale')} · {info.autoScaleMax ? '≤ '+info.autoScaleMax+'×' : t('Finestra','Window')}
+            </button>}
             {!info.busy && info.canRestore && <button onClick={()=>Android.restore()}>{t("Cambia versione","Switch build")}</button>}
             {!info.busy && <button onClick={()=>Android.updates()}>{info.available?t('Apri release','Open releases'):t('Cerca aggiornamenti APK','Check for APK updates')}</button>}
           </div>

@@ -7,8 +7,18 @@ The preview runs in its own package, `it.racnative.launcher.preview`. It keeps i
 1. Install the debug APK on an ARM64 Android 10+ device with Vulkan 1.3. Allow at least 12 GiB free in addition to the source ISO. Keep the launcher open during setup.
 2. Select RAC1 and choose a supported personal disc image with the Android document picker. The launcher makes a private copy. No all-files permission, root, PC connection or separate Termux app is needed for setup.
 3. The installer checks the disc, extracts its files, runs the game's generators, compiles the disc-dependent translation units with Clang, links against the packaged native port and engine and checks the files against the entire ISO. It runs the game's own data conversion steps before switching slots. A failure leaves the selected installation unchanged.
-4. Start the game with Play. D-pad or left stick navigates the library. Down selects the actions, left/right cycles them, A confirms, B returns. The touchscreen toggle enables or hides both sticks and the virtual buttons. In RAC1 the Touchscreen page enables the overlay again. Its layout is fixed.
+4. Start the game with Play. D-pad or left stick navigates the library. Down selects the actions, left/right cycles them, A confirms, B returns. The touchscreen toggle enables or hides both sticks and the virtual buttons. In RAC1 the Touchscreen page enables the overlay again. Use Edit touch controls to move individual controls, adjust scale and opacity or reset the layout. The launcher keeps each chapter’s layout separately.
 5. The APK check looks at the ten most recent launcher releases, including previews, for `rac-native-android-arm64-<versionCode>.apk`. A higher version opens the releases page on request. Install a matching, signed APK through Android. Then use Update to rebuild from the cached ISO with the installed kit. There is no unattended install or checkout of remote Git branches. No Android release has been published by this work.
+
+### Updates and controls in preview 9
+
+During installation, **Dim screen** hides the navigation bar and displays the percentage on a black background at low brightness. It also starts after one minute. Tap anywhere or press a controller button to see the details again. The launcher restores normal brightness when setup ends. This setting affects the window only.
+
+**Switch build** is available after a successful update from the same disc. Switching preserves shared saves. A disc change invalidates this option. A failed ISO check leaves both slots intact. Once the actual rebuild starts, only the previously active slot is guaranteed to survive.
+
+On Deadlocked, **Auto scale** cycles between Window, a 1× cap and a 2× cap. An explicit in-game scale always wins. The cap only applies to automatic resolution. All four kits enable the engine’s built-in MPEG-2 decoder. Rebuild the installed games to pick up native changes.
+
+RAC1 listens for gamepad addition and removal. Its single-player motor requests go to the selected physical controller only. RAC3 uses SDL rumble, as do RAC2 and Deadlocked. The Android VIBRATE permission allows supported controllers to vibrate. Hardware support and the driver determine whether pulses reach a specific pad.
 
 ## Following dev
 
@@ -94,6 +104,8 @@ Use the same engine checkout for generation and packaging. Run each game's setup
 RAC2 and Deadlocked import Vulkan 1.3 commands and require Android 13+. Allow at least 19 GiB free before a new import. Keep the launcher in the foreground. Each new chapter has its own private disc, two slots, settings and saves. The first game's existing directories are unchanged. The first install or update with preview 7 recompiles the generated units. Later updates may reuse those objects as described below. Keep the previous APK and back up your saves before testing. There is no migration from other package names.
 
 ### Local updates for RAC2, RAC3 and Deadlocked
+
+If compilation is interrupted, retry with the same disc. The installer regenerates the source, then verifies each finished object against the kit and ISO key, generated source and object checksums. A changed kit or disc invalidates that attempt. These temporary files stay in the chapter’s private `partial-a` or `partial-b` directory until linking and export succeed. A compiler that outlives its parent writes only to a unique temporary file.
 
 Each new slot retains a private `compiled` directory. Only **Update** with the saved ISO can reuse it. The installer hashes the full image, ordered compilation recipe, translator inputs, installer, compiler, unpacker and headers. It copies each numbered object from the active slot and checks its SHA-256 against the saved manifest. A missing, damaged or incompatible cache triggers a full translation and compilation. Host objects and linker arguments always come from the newly installed kit. The installer links again and creates fresh runtime exports before activation. Each slot needs space for its own copy. Never share these directories or include them in an APK.
 

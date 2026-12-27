@@ -1,11 +1,15 @@
 package it.racnative.launcher;
 
 import android.app.NativeActivity;
+import android.hardware.input.InputManager;
 import android.os.Bundle;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.view.InputDevice;
 import android.system.Os;
 import java.io.File;
 
-public final class Game extends NativeActivity {
+public final class Game extends NativeActivity implements InputManager.InputDeviceListener {
     static { System.loadLibrary("racboot"); }
     public static byte[] request(byte[] method, byte[] url, byte[] token, byte[] body,
                                  int connectMs, int totalMs) throws java.io.IOException {
@@ -33,7 +37,45 @@ public final class Game extends NativeActivity {
             if (!enabled) { pad.release(); overlay.dismiss(); }
         });
     }
+    private static native void devicesChanged();
+    private Vibrator motor;
+    private int vibratingId = -1;
+    private boolean resumed;
+    private void stopPad() {
+        if (motor != null) motor.cancel();
+        vibratingId = -1;
+        motor = null;
+    }
+    // Called on the NativeActivity looper. Only use the physical controller's
+    // own motor. A short pulse also expires if the game stops polling.
+    public void rumblePad(int id,int strength) {
+        runOnUiThread(() -> {
+            if (id!=vibratingId || strength<=0 || !resumed) stopPad();
+            if (!resumed || id<0 || strength<=0) return;
+            if (motor==null) {
+                InputDevice pad = InputDevice.getDevice(id);
+                if (pad==null || pad.isVirtual() || !pad.getVibrator().hasVibrator()) return;
+                motor=pad.getVibrator();
+                vibratingId=id;
+            }
+            motor.vibrate(VibrationEffect.createOneShot(180,Math.min(strength,255)));
+        });
+    }
+    @Override public void onInputDeviceAdded(int id) { devicesChanged(); }
+    @Override public void onInputDeviceChanged(int id) { devicesChanged(); }
+    @Override public void onInputDeviceRemoved(int id) {
+        if (id==vibratingId) stopPad();
+        devicesChanged();
+    }
+    @Override protected void onResume() {
+        super.onResume();
+        resumed=true;
+        getSystemService(InputManager.class).registerInputDeviceListener(this,null);
+    }
     @Override protected void onPause() {
+        resumed=false;
+        getSystemService(InputManager.class).unregisterInputDeviceListener(this);
+        stopPad();
         if (pad!=null) pad.release();
         super.onPause();
     }

@@ -96,7 +96,28 @@ public final class Library extends Activity {
         return ready() && prefs.contains("previousBuild")
             && new File(root,slotB()?"a/game.so":"b/game.so").isFile();
     }
+    private int priorBars;
     private void dimScreen(boolean dim) {
+        if (dim == (getWindow().getAttributes().screenBrightness >= 0)) return;
+        // The tablet taskbar would otherwise stay lit over the black progress view.
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController bars = getWindow().getInsetsController();
+            if (bars != null) {
+                if (dim) {
+                    priorBars = bars.getSystemBarsBehavior();
+                    bars.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                    bars.hide(WindowInsets.Type.navigationBars());
+                } else {
+                    bars.setSystemBarsBehavior(priorBars);
+                    bars.show(WindowInsets.Type.navigationBars());
+                }
+            }
+        } else {
+            View decor = getWindow().getDecorView();
+            if (dim) priorBars = decor.getSystemUiVisibility();
+            decor.setSystemUiVisibility(dim ? priorBars | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY |
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION : priorBars);
+        }
         WindowManager.LayoutParams params=getWindow().getAttributes();
         params.screenBrightness=dim?.02f:WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
         getWindow().setAttributes(params);
@@ -114,6 +135,7 @@ public final class Library extends Activity {
             JSONObject data = new JSONObject().put("chapter",selected).put("packaged",packaged[selected])
                 .put("supported",supported(selected)).put("vulkan13",vulkan13)
                 .put("busy",busy).put("ready",ready()).put("status",status)
+                .put("autoScaleMax",prefs.getInt("autoScaleMax",0))
                 .put("canRestore",canRestore()).put("built",prefs.getLong("built",0)).put("kit",version)
                 .put("progress",progress).put("hasDisc",activeDisc().isFile()).put("touch",prefs.getBoolean("touch",true))
                 .put("available",available).put("outdated",ready() && prefs.getLong("built",0)<version)
@@ -139,6 +161,15 @@ public final class Library extends Activity {
         @JavascriptInterface public void controls(boolean touch) {
             runOnUiThread(() -> {
                 if (!busy && !picking) prefs.edit().putBoolean("touch",touch).apply();
+                state();
+            });
+        }
+        @JavascriptInterface public void cycleAutoScale() {
+            runOnUiThread(() -> {
+                if (!busy && !picking && selected==4) {
+                    int cap=prefs.getInt("autoScaleMax",0);
+                    prefs.edit().putInt("autoScaleMax",(cap+1)%3).apply();
+                }
                 state();
             });
         }
@@ -205,6 +236,7 @@ public final class Library extends Activity {
                 if (!busy && !picking && packaged[selected] && supported(selected) && ready()) startActivity(new Intent(Library.this, selected==1 ? Game.class : SdlGame.class)
                     .putExtra("chapter",selected)
                     .putExtra("padLayout",prefs.getString("padLayout",null))
+                    .putExtra("autoScaleMax",prefs.getInt("autoScaleMax",0))
                     .putExtra("slotB",slotB()).putExtra("touch",prefs.getBoolean("touch",true)));
             });
         }
@@ -219,6 +251,14 @@ public final class Library extends Activity {
         if (request==PICK) picking=false;
         if (request==PICK && result==RESULT_OK && data!=null && data.getData()!=null
                 && "content".equals(data.getData().getScheme())) build(data.getData());
+    }
+    private static void clearDirectory(File target) throws IOException {
+        if (!target.exists()) return;
+        // Don't follow the setup ISO symlink.
+        try (var entries=Files.walk(target.toPath())) {
+            for (var entry : entries.sorted(java.util.Comparator.reverseOrder()).toArray(java.nio.file.Path[]::new))
+                Files.delete(entry);
+        }
     }
     private void build(Uri uri) {
         if (busy || picking || !packaged[selected] || !supported(selected)) return;
@@ -251,18 +291,15 @@ public final class Library extends Activity {
                 }
                 update("Verifica del disco e degli strumenti…",16);
                 unpack("tools.zip",new File(getFilesDir(),"tools"));
-                // A failed rebuild must never make a partially written slot selectable.
+                // Check the ISO and kit before retiring a working rollback slot.
+                File staging = new File(root,"staging");
+                clearDirectory(staging);
+                unpack(pack(selected),staging);
+                run(staging,uri==null?disc:tmp,"check");
                 if (prefs.contains("previousBuild") && !prefs.edit().remove("previousBuild").commit())
                     throw new IOException("Salvataggio non riuscito");
-                // Only clear the inactive slot. Never follow the setup ISO symlink.
-                if (target.exists()) {
-                    try (var entries=Files.walk(target.toPath())) {
-                        for (var entry : entries.sorted(java.util.Comparator.reverseOrder()).toArray(java.nio.file.Path[]::new))
-                            Files.delete(entry);
-                    }
-                }
-                unpack(pack(selected),target);
-                run(target,uri==null?disc:tmp,"check");
+                clearDirectory(target);
+                Files.move(staging.toPath(),target.toPath());
                 File candidate = disc;
                 if (uri!=null) {
                     candidate = new File(root,disc.getName().equals("disc.iso") ? "next.iso" : "disc.iso");
