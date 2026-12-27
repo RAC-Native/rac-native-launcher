@@ -2,6 +2,7 @@
 # The launcher as a PS5 app: ps5/build.sh, then the games' programs in it (rac2-native's tools/ps5/title.sh with APP=<the app>).
 # ps5/README.md. The app: dist/ps5/PPSA99402, a folder for the console's /data/homebrew.
 # PS5_VULKAN: the PS5_Vulkan checkout with its dependencies set up, rac2-native's (beside this repository) unless given.
+# ART: the folder of tools/art.py's pictures, made when they are missing (Pillow and etcpak: pip install pillow etcpak).
 # Needs clang, lld and llvm-config of LLVM 18, python3, and the npm packages (npm ci), or FONTS=<a node_modules> with @fontsource.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
@@ -17,10 +18,15 @@ export PS5_CLANG=${PS5_CLANG:-$("$LLVM_CONFIG" --bindir)/clang}
 version=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' "$root/package.json")
 mkdir -p "$build"
 objects=()
-for f in app canvas planet files sound ps5_main; do
+for f in app canvas intro planet files sound ps5_main; do
     sh "$vulkan/tooling/prospero-clang18" -std=c++20 -O3 -march=znver2 -ffunction-sections -Wall -Wextra "-DLAUNCHER_VERSION=\"$version\"" \
         -c "$here/src/$f.cpp" -o "$build/$f.o"
     objects+=("$build/$f.o")
 done
 "$here/link.sh" "$vulkan" "$build/launcher.elf" "${objects[@]}"
-python3 "$here/tools/package.py" "$vulkan" "$build/launcher.elf" "$out" "$root" "${FONTS:-$root/node_modules}"
+art=${ART:-$build/art}  # (the pictures, drawn once: about a minute)
+if [ ! -f "$art/pic1.dds" ]; then
+    python3 "$here/tools/fonts.py" "${FONTS:-$root/node_modules}" "$build/fonts"
+    python3 "$here/tools/art.py" "$build/fonts/display.ttf" "$art"
+fi
+python3 "$here/tools/package.py" "$vulkan" "$build/launcher.elf" "$out" "$root" "${FONTS:-$root/node_modules}" "$art"

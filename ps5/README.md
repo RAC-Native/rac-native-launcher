@@ -10,7 +10,7 @@ manifests (`games/*.json`), fonts, planets and settings files as the desktop lau
 | Settings | the manifest's settings that mean something on a console, saved in the game's own files at every change |
 | Memory card | backups: made, restored (the card in use is backed up first), deleted |
 | Log | the game's last run; shown by itself after a game that stopped with an error |
-| Launcher | the language, the sounds' volumes (the desktop launcher's sounds, synthesised), the disc images found |
+| Launcher | the language, the intro, the sounds' volumes (the desktop launcher's sounds, synthesised), the disc images found |
 
 ## The app's folder
 
@@ -38,6 +38,11 @@ APP=$PWD/dist/ps5/PPSA99402 ../rac2-native/tools/ps5/title.sh   # Going Commando
 The tools are PS5_Vulkan's and its payload SDK's (GPL-3.0-or-later), which rac2-native's script fetches and builds at pinned
 revisions; the app links their start code, so an app handed out is under that licence. A game's program is made from your disc:
 do not share it.
+
+## The pictures
+
+The icon, the home screen's background, the picture shown as the app starts and the intro's scene are original art, drawn by
+`art/scene.cpp` and lettered by `tools/art.py`: nothing of the games is in them.
 
 ## Without a console
 

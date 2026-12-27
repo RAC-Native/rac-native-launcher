@@ -7,13 +7,14 @@
 
 namespace launcher {
 
-enum class Sfx { kMove, kSelect, kBack, kTick, kCourse, kLaunch, kDone, kError };
+enum class Sfx { kMove, kSelect, kBack, kTick, kCourse, kLaunch, kDone, kError, kIntro };
 
 class Sound {
 public:
     static constexpr int kRate = 48000;
     Sound();
     void play(Sfx s);                       // (from any thread)
+    void stop();                            // the long sounds cut (the intro skipped)
     void volumes(int effects, int ambience);  // 0 to 100
     void game(bool starting);               // the ambience fades out as a game starts, and in again
     void render(std::int16_t* stereo, int frames);

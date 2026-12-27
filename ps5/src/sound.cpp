@@ -75,6 +75,15 @@ void Sound::play(Sfx s) {
             for (const float f : {523.0f, 784.0f, 1047.0f, 1568.0f}) fm(f, f, at, 0.22f, 0.06f, 2, 0.9f), at += 0.09f;
             break;
         }
+        case Sfx::kIntro:  // (with intro.cpp's times: the scene coming near, the ship's flight, its arrival with the name)
+            add({Wave::kSaw, 55, 55, 90, 620, 0, 0, 0.085f, 1.6f, 4.6f, 0});
+            add({Wave::kSaw, 82.6f, 82.6f, 90, 760, 0, 0, 0.055f, 1.8f, 4.6f, 0});
+            whoosh(160, 5200, 0.7f, 2.5f, 0.30f);
+            fm(120, 41, 2.75f, 1.1f, 0.26f, 1, 0.3f);
+            for (const float f : {261.6f, 392.0f, 523.3f, 784.0f}) fm(f, f, 2.78f, 2.4f, 0.055f, 2, 0.7f);
+            fm(1568, 1568, 3.02f, 0.9f, 0.035f, 3, 0.4f);
+            fm(2093, 2093, 3.16f, 1.1f, 0.030f, 3, 0.4f);
+            break;
         case Sfx::kError:
             synth(Wave::kSquare, 196, 185, 900, 500, 0, 0.14f, 0.06f);
             synth(Wave::kSquare, 147, 139, 900, 400, 0.16f, 0.22f, 0.06f);
@@ -86,6 +95,12 @@ void Sound::volumes(int effects, int ambience) {
     const std::lock_guard lock(mutex_);
     effects_ = static_cast<float>(std::clamp(effects, 0, 100)) / 100;
     ambient_ = static_cast<float>(std::clamp(ambience, 0, 100)) / 100;
+}
+void Sound::stop() {
+    const std::lock_guard lock(mutex_);
+    for (Voice& v : voices_)
+        if (v.wait > 0) v.at = static_cast<int>(v.seconds * kRate) + 1;  // (not begun: gone)
+        else if (v.seconds > 1.5f) v.volume = std::min(v.volume, 0.0002f);
 }
 void Sound::game(bool starting) {
     const std::lock_guard lock(mutex_);

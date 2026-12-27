@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lays out the PS5 app: package.py <PS5_Vulkan> <the linked launcher> <out dir> <this repository> <node_modules>
+"""Lays out the PS5 app: package.py <PS5_Vulkan> <the linked launcher> <out dir> <this repository> <node_modules> <art.py's folder>
 
 <out dir>/PPSA99402/: eboot.bin (the launcher), sce_module/libc.prx (PS5_Vulkan's clean-room module), sce_sys/, launcher/ (the
 fonts and the games' manifests), and the folders for the rest: games/<id>/<id>.bin, isos/, data/.
@@ -40,7 +40,7 @@ def param(version):
 
 
 def main():
-    vulkan, program, out, repo, modules = (pathlib.Path(a) for a in sys.argv[1:6])
+    vulkan, program, out, repo, modules, art = (pathlib.Path(a) for a in sys.argv[1:7])
     tool = vulkan / "build/runtime-shim/ps5-native-tool"
     app = out / TITLE_ID
     for d in ("sce_sys", "sce_module", "launcher/games", "games", "isos", "data"):
@@ -50,7 +50,9 @@ def main():
     shutil.copyfile(vulkan / "runtime/libc.prx", app / "sce_module/libc.prx")
     version = json.loads((repo / "package.json").read_text())["version"]
     (app / "sce_sys/param.json").write_text(json.dumps(param(version), indent=2) + "\n")
-    shutil.copyfile(repo / "ps5/icon0.png", app / "sce_sys/icon0.png")
+    for f in ("icon0.png", "pic0.dds", "pic1.dds"):
+        shutil.copyfile(art / f, app / "sce_sys" / f)
+    shutil.copyfile(art / "intro.rgb", app / "launcher/intro.rgb")
     for f in (repo / "games").glob("*.json"):
         shutil.copyfile(f, app / "launcher/games" / f.name)
     subprocess.run([sys.executable, repo / "ps5/tools/fonts.py", modules, app / "launcher/fonts"], check=True)

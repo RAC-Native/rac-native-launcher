@@ -3,6 +3,7 @@
 // it the pad and shows its picture, tests/host.cpp drives it on a computer.
 #include "canvas.h"
 #include "files.h"
+#include "intro.h"
 #include "json.h"
 #include "planet.h"
 #include "sound.h"
@@ -26,6 +27,7 @@ struct Host {
     std::function<int(const std::string& program, const std::vector<std::string>& args)> start;  // (returns only when refused)
     std::function<void()> quit;
     std::function<void(Sfx)> sound = [](Sfx) {};
+    std::function<void()> hush = [] {};  // the intro's sounds cut
     std::function<void(int, int)> volumes = [](int, int) {};  // the effects', the ambience's: 0 to 100
     std::function<std::string()> clock;  // "HH:MM"
     std::function<std::string()> stamp;  // "YYYYMMDD-HHMMSS"
@@ -108,7 +110,7 @@ private:
     void draw_dialog();
 
     Host host_;
-    int language_ = 1, effects_ = 80, ambience_ = 60;
+    int language_ = 1, effects_ = 80, ambience_ = 60, intro_on_ = 1;
     std::unique_ptr<Font> display_, body_, strong_, mono_;
     std::vector<Game> games_;
     std::vector<Disc> discs_;
@@ -134,6 +136,8 @@ private:
     std::string starting_;
     float start_in_ = 0;  // (seconds before the game is started: the picture that says so, the engines' sound)
 
+    std::unique_ptr<Intro> intro_;  // (null: over, or not wanted)
+    float intro_at_ = -1;           // (its first picture not shown yet)
     Canvas c_;
     Image background_;
     float time_ = 0, enter_ = 0;
