@@ -136,9 +136,9 @@ public final class Library extends Activity {
                 .put("supported",supported(selected)).put("vulkan13",vulkan13)
                 .put("busy",busy).put("ready",ready()).put("status",status)
                 .put("autoScaleMax",prefs.getInt("autoScaleMax",0))
-                .put("canRestore",canRestore()).put("built",prefs.getLong("built",0)).put("kit",version)
+                .put("canRestore",canRestore()).put("built",prefs.getLong("built",0)).put("apk",version).put("kit",BuildConfig.KIT_REVISIONS[selected])
                 .put("progress",progress).put("hasDisc",activeDisc().isFile()).put("touch",prefs.getBoolean("touch",true))
-                .put("available",available).put("outdated",ready() && prefs.getLong("built",0)<version)
+                .put("available",available).put("outdated",ready() && prefs.getLong("built",0)<BuildConfig.KIT_REVISIONS[selected])
                 .put("space",getFilesDir().getUsableSpace()/GIB);
             web.evaluateJavascript("window.renderState?.("+data+")",null);
         } catch (org.json.JSONException e) { throw new IllegalStateException(e); }
@@ -308,7 +308,7 @@ public final class Library extends Activity {
                 run(target,candidate,uri==null && ready() ? "update" : "build");
                 if (!new File(target,"game.so").isFile()) throw new IOException("Build incompleta");
                 SharedPreferences.Editor activate=prefs.edit().putBoolean("slotB",next)
-                    .putString("disc",candidate.getName()).putLong("built",version);
+                    .putString("disc",candidate.getName()).putLong("built",BuildConfig.KIT_REVISIONS[selected]);
                 // Only same-disc updates leave a playable previous version.
                 if (uri==null && ready()) activate.putLong("previousBuild",prefs.getLong("built",0));
                 if (!activate.commit()) throw new IOException("Salvataggio non riuscito");

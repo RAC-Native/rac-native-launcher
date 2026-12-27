@@ -54,7 +54,7 @@ function Library() {
       <span>{info.progress}% · {t('Tocca per i dettagli','Tap for details')}</span>
     </button>}
     <Stars/>
-    <header><strong>RAC <span>NATIVE</span></strong><small>ANDROID　/　ARM64　·　KIT {info.kit}{info.ready && `　/　${t('GIOCO','GAME')} ${info.built}`}</small></header>
+    <header><strong>RAC <span>NATIVE</span></strong><small>ARM64　·　APK {info.apk}　/　KIT {info.kit}{info.ready && `　/　${t('GIOCO','GAME')} ${info.built}`}</small></header>
     <nav>{games.map((g,i)=><button aria-disabled={info.busy} key={g.id} aria-current={index===i} onClick={()=>select(i)}>
       <b>0{i+1}</b> {g.title}</button>)}</nav>
     <article>

@@ -4,9 +4,11 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
+import tempfile
 
 def status(n, text):
     print(f'@@ {n} {text}',flush=True)
@@ -164,6 +166,47 @@ def generate_units(command, options):
             raise subprocess.CalledProcessError(child.returncode, args)
 
 
+def deadlocked_parts(path, budget=3_000_000):
+    """Split only the two known oversized translator outputs at function boundaries."""
+    text = path.read_text()
+    functions = list(re.finditer(r'^static TrRet (\w+)\([^()\n]*\) \{$', text, re.M))
+    first = text.find('static TrRet ')
+    end = text.rfind('}  // namespace dl')
+    if (len(functions)<2 or first<0 or end<functions[-1].end()
+            or 'namespace dl {' not in text[:first] or text[end:].strip()!='}  // namespace dl'):
+        raise ValueError(f'Formato della traduzione non riconosciuto: {path}')
+    # All parts share the declarations. The generated entry point and the
+    # registration table each remain in exactly one object. Keep symbols local
+    # to the resulting library even though they now cross object boundaries.
+    header = text[:first] + '#pragma GCC visibility push(hidden)\n'
+    header += ''.join(f[0].removeprefix('static ')[:-2]+';\n' for f in functions)
+    header += '#pragma GCC visibility pop\n'
+    entry = re.sub(r'^static TrRet [^\n]+;[^\n]*\n', '', text[first:functions[0].start()], flags=re.M)
+    begin = functions[0].start()
+    for stop in [f.start() for f in functions[1:]] + [end]:
+        if stop-begin < budget and stop != end:
+            continue
+        body = re.sub(r'^static TrRet ', 'TrRet ', text[begin:stop], flags=re.M)
+        yield header + entry + body + '\n}  // namespace dl\n'
+        begin = stop
+        entry = ''
+
+
+def compile_deadlocked(path, clang, linker, output):
+    # A single large -O1 compile exhausts memory on the tablet. Compile the
+    # parts serially inside the existing worker limit, then keep one cache
+    # object per recipe entry, just like a regular compilation.
+    with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
+        objects = []
+        for i, contents in enumerate(deadlocked_parts(path)):
+            part = Path(tmp)/f'part{i}.cpp'
+            part.write_text(contents)
+            obj = part.with_suffix('.o')
+            run(*clang,'-iquote',path.parent,'-c',part,'-o',obj)
+            objects.append(obj)
+        run(linker,'-flavor','gnu','-r',*objects,'-o',output)
+
+
 def compile_game(recipe,binaries,key=None):
     # The launcher clears the inactive slot before retry. Keep completed
     # translations beside it until link and export have both succeeded.
@@ -200,9 +243,8 @@ def compile_game(recipe,binaries,key=None):
                 if stamp.read_bytes() == (source_hash + digest(obj)).encode():
                     return True
             stamp.unlink(missing_ok=True)
-        # Clang still runs the mandatory inliner at -O0. In particular,
-        # Deadlocked's boot.cpp can exhaust the Android process mapping limit
-        # in that pass. Emit native code directly for these very large units.
+        # Skip the mandatory inliner on other oversized units. The two
+        # Deadlocked units handled below keep the recipe's optimizations.
         extra = []
         if Path(source).stat().st_size > 10_000_000:
             extra = ['-O0']
@@ -211,14 +253,19 @@ def compile_game(recipe,binaries,key=None):
         # A compiler surviving a killed launcher must never overwrite
         # another attempt's output, even after it has moved into an active slot.
         output = obj.with_suffix('.' + os.urandom(8).hex() + '.tmp') if resume else obj
-        args=[binaries/'libclang-bin.so','--driver-mode=g++','-resource-dir',
-              os.environ['PYTHONHOME']+'/lib/clang/21',*flags,*extra,'-c',source,'-o',output]
-        result=subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-        if result.returncode:
-            print(result.stdout)
-            error=next((s for s in result.stdout.splitlines() if 'error:' in s),str(result.returncode))
-            output.unlink(missing_ok=True)
-            raise RuntimeError(f'{source}: {error}')
+        clang=[binaries/'libclang-bin.so','--driver-mode=g++','-resource-dir',
+               os.environ['PYTHONHOME']+'/lib/clang/21',*flags]
+        if recipe['chapter']==4 and source in ('assets/generated/src/game/boot/boot.cpp',
+                                               'assets/generated/src/game/level/fold_level0.cpp'):
+            compile_deadlocked(Path(source),clang,binaries/'liblld-bin.so',output)
+        else:
+            args=[*clang,*extra,'-c',source,'-o',output]
+            result=subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+            if result.returncode:
+                print(result.stdout)
+                error=next((s for s in result.stdout.splitlines() if 'error:' in s),str(result.returncode))
+                output.unlink(missing_ok=True)
+                raise RuntimeError(f'{source}: {error}')
         if resume:
             if not output.stat().st_size:
                 raise RuntimeError(f'{source}: oggetto vuoto')

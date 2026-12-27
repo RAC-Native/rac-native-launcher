@@ -20,6 +20,12 @@ On Deadlocked, **Auto scale** cycles between Window, a 1× cap and a 2× cap. An
 
 RAC1 listens for gamepad addition and removal. Its single-player motor requests go to the selected physical controller only. RAC3 uses SDL rumble, as do RAC2 and Deadlocked. The Android VIBRATE permission allows supported controllers to vibrate. Hardware support and the driver determine whether pulses reach a specific pad.
 
+### Preview 10
+
+The header distinguishes the installed APK, the selected chapter’s kit and its installed game. The per-chapter kit revisions in `android/app/build.gradle` identify the last APK requiring a rebuild of each game. Increase the entries affected by a new runtime or game update. For preview 10 only Deadlocked needs rebuilding from preview 9.
+
+The Deadlocked installer compiles the generated boot and level 0 code in smaller units at the regular optimization level. It joins them with a relocatable link before caching. The registration table, entry point and each generated function are defined once. The existing low-memory path is retained for other large files.
+
 ## Following dev
 
 Run `python3 android/dev_snapshot.py --fetch` from the launcher checkout. It prints JSON with the current branch, full HEAD and origin/dev revisions and ahead/behind counts for each of the six sibling checkouts. It returns a nonzero status if a checkout is behind dev, has uncommitted changes or cannot be inspected. Omit `--fetch` for offline checks. The command never switches branches, rebases, tags or publishes. Save its output outside the checkout before and after a coordinated build and compare both snapshots. Record the APK checksum separately. Generated files ignored by Git and the external toolchains still need independent verification.
@@ -112,7 +118,7 @@ Each new slot retains a private `compiled` directory. Only **Update** with the s
 On a Linux host with SDL3 and a JDK, run these checks from this directory.
 
 ```sh
-python3 -m unittest test_install test_sdl_install
+python3 -m unittest test_install test_sdl_install test_dl_units test_sample_device
 cc -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" test_sdlpad.c -lSDL3 -o /tmp/rac-test-sdlpad
 /tmp/rac-test-sdlpad
 ```
