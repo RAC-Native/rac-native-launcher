@@ -75,8 +75,8 @@ def translation_key(recipe, image, binaries):
     return key.hexdigest()
 
 
-def objects_for(recipe):
-    return [Path('compiled')/f'unit{i}.o' for i in range(len(recipe['units']))]
+def objects_for(recipe, directory=Path('compiled')):
+    return [directory/f'unit{i}.o' for i in range(len(recipe['units']))]
 
 
 def reuse_objects(recipe, key):
@@ -164,16 +164,28 @@ def generate_units(command, options):
             raise subprocess.CalledProcessError(child.returncode, args)
 
 
-def compile_game(recipe,binaries):
+def compile_game(recipe,binaries,key=None):
+    # The launcher clears the inactive slot before retry. Keep completed
+    # translations beside it until link and export have both succeeded.
+    slot = Path.cwd().name
+    resume = key is not None and slot in ('a', 'b')
+    directory = Path('..') / ('partial-' + slot) if resume else Path('compiled')
+    if resume:
+        marker = directory/'key'
+        if not marker.is_file() or marker.read_bytes() != key.encode():
+            if directory.exists():
+                shutil.rmtree(directory)
+            directory.mkdir()
+            marker.write_bytes(key.encode())
     Path('build').mkdir(exist_ok=True)
     if recipe.get('vu'):
         status(38,'Traduzione delle unità vettoriali…')
         Path('build/generated_vu0l').mkdir(exist_ok=True)
         for args in recipe['vu']:
             run(sys.executable,'-Bu',*args)
-    Path('compiled').mkdir()
+    directory.mkdir(exist_ok=True)
     inputs=[]
-    for (source,index),obj in zip(recipe['units'].items(), objects_for(recipe)):
+    for (source,index),obj in zip(recipe['units'].items(), objects_for(recipe,directory)):
         if not Path(source).is_file():
             raise ValueError(f'Codice mancante dal disco: {source}')
         inputs.append((source,recipe['flags'][index],obj))
@@ -181,6 +193,13 @@ def compile_game(recipe,binaries):
         raise ValueError('Nessuna unità da compilare')
     def compile_one(item):
         source,flags,obj=item
+        if resume:
+            stamp = obj.with_suffix('.sha256')
+            source_hash = digest(Path(source))
+            if stamp.is_file() and obj.is_file() and obj.stat().st_size:
+                if stamp.read_bytes() == (source_hash + digest(obj)).encode():
+                    return True
+            stamp.unlink(missing_ok=True)
         # Clang still runs the mandatory inliner at -O0. In particular,
         # Deadlocked's boot.cpp can exhaust the Android process mapping limit
         # in that pass. Emit native code directly for these very large units.
@@ -189,27 +208,40 @@ def compile_game(recipe,binaries):
             extra = ['-O0']
             if recipe['chapter'] in (3, 4):
                 extra += ['-Xclang', '-disable-llvm-passes']
+        # A compiler surviving a killed launcher must never overwrite
+        # another attempt's output, even after it has moved into an active slot.
+        output = obj.with_suffix('.' + os.urandom(8).hex() + '.tmp') if resume else obj
         args=[binaries/'libclang-bin.so','--driver-mode=g++','-resource-dir',
-              os.environ['PYTHONHOME']+'/lib/clang/21',*flags,*extra,'-c',source,'-o',obj]
+              os.environ['PYTHONHOME']+'/lib/clang/21',*flags,*extra,'-c',source,'-o',output]
         result=subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         if result.returncode:
             print(result.stdout)
             error=next((s for s in result.stdout.splitlines() if 'error:' in s),str(result.returncode))
+            output.unlink(missing_ok=True)
             raise RuntimeError(f'{source}: {error}')
+        if resume:
+            if not output.stat().st_size:
+                raise RuntimeError(f'{source}: oggetto vuoto')
+            output.replace(obj)
+            stamp.write_bytes((source_hash + digest(obj)).encode())
+        return False
     status(40,'Compilazione ARM64…')
     with concurrent.futures.ThreadPoolExecutor(2) as pool:
         futures=[pool.submit(compile_one,item) for item in inputs]
+        resumed=0
         try:
             for i,future in enumerate(concurrent.futures.as_completed(futures),1):
-                future.result()
-                status(40+49*i//len(inputs),f'Compilazione ARM64 · {i}/{len(inputs)}')
+                resumed += int(future.result())
+                suffix = f' · {resumed} recuperati' if resumed else ''
+                status(40+49*i//len(inputs),f'Compilazione ARM64 · {i}/{len(inputs)}{suffix}')
         finally:
             for future in futures:
                 future.cancel()
+    return directory
 
 
-def link_game(recipe,binaries):
-    objects=objects_for(recipe)
+def link_game(recipe,binaries,directory):
+    objects=objects_for(recipe,directory)
     status(90,'Collegamento del motore…')
     Path('game.so').unlink(missing_ok=True)
     run(binaries/'liblld-bin.so','-flavor','gnu',*recipe['link'],*objects)
@@ -258,11 +290,12 @@ def main():
     key = translation_key(recipe, image, binaries)
     reuse = mode == 'update' and reuse_objects(recipe, key)
     generate(chapter, image, binaries, reuse)
+    directory = Path("compiled")
     if reuse:
         status(89,'Riutilizzo del codice ARM64 verificato…')
     else:
-        compile_game(recipe,binaries)
-    link_game(recipe,binaries)
+        directory = compile_game(recipe,binaries,key)
+    link_game(recipe,binaries,directory)
     if chapter == 2:
         import setup
         status(94,'Esportazione di modelli e texture…')
@@ -271,6 +304,11 @@ def main():
         (setup.MRP_ASSETS/'version.txt').write_text(setup.MRP_ASSETS_VERSION+'\n')
     else:
         export_models(binaries,image,chapter)
+    if directory != Path('compiled'):
+        directory.rename('compiled')
+        for pattern in ('key', '*.tmp', '*.sha256'):
+            for path in Path('compiled').glob(pattern):
+                path.unlink()
     save_manifest(recipe,key)
     shutil.rmtree('kit')
     if not reuse:

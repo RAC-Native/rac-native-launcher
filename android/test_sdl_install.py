@@ -116,6 +116,43 @@ def prepare_code(image,force,jobs):
             image.write_bytes(b'other')
             self.assertNotEqual(before, key())
 
+    def interrupted_build(self):
+        import shutil
+        linker = self.root/'bin/liblld-bin.so'
+        script = linker.read_bytes()
+        linker.write_text('#!/bin/sh\nexit 1\n')
+        result = self.invoke()
+        self.assertNotEqual(result.returncode,0)
+        linker.write_bytes(script)
+        # Reproduce the launcher's fresh unpack on the next attempt.
+        shutil.rmtree(self.slot/'build')
+        obj = self.root/'partial-b/unit0.o'
+        self.assertTrue(obj.is_file())
+        return obj
+
+    def test_recover_after_link_interrupted(self):
+        obj = self.interrupted_build()
+        result = self.invoke()
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertIn('1 recuperati',result.stdout)
+        self.assertFalse(obj.parent.exists())
+        self.assertEqual(sorted(p.name for p in (self.slot/'compiled').iterdir()),
+                         ['manifest.json','unit0.o'])
+
+    def test_recovery_rejects_bad_object(self):
+        self.interrupted_build().write_bytes(b'truncated')
+        result = self.invoke()
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertNotIn('recuperati',result.stdout)
+        self.assertEqual((self.slot/'compiled/unit0.o').read_bytes(),b'object\n')
+
+    def test_recovery_rejects_different_kit(self):
+        self.interrupted_build()
+        (self.slot/'tools/new.py').touch()
+        result = self.invoke()
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertNotIn('recuperati',result.stdout)
+
     def test_update_link_failure_keeps_previous_slot(self):
         self.seed_cache()
         (self.root/'bin/liblld-bin.so').write_text('#!/bin/sh\nexit 1\n')
