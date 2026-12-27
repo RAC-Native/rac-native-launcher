@@ -48,3 +48,5 @@ The icon, the home screen's background, the picture shown as the app starts and 
 
 `tests/run.sh` builds the same launcher for the computer, drives it through its screens in a made-up app folder and checks what it
 writes; `OUT=<folder>` keeps the pictures.
+
+The tile's music on the home screen: `snd0.at9` in the pictures' folder (`ART`), ATRAC9 at 48 kHz, 192 kbit/s and 2 MiB at most. None is in the repository.

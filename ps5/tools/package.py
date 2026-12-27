@@ -52,6 +52,10 @@ def main():
     (app / "sce_sys/param.json").write_text(json.dumps(param(version), indent=2) + "\n")
     for f in ("icon0.png", "pic0.dds", "pic1.dds"):
         shutil.copyfile(art / f, app / "sce_sys" / f)
+    if (art / "snd0.at9").is_file():  # (the tile's music on the home screen: ATRAC9, 48 kHz, 2 MiB at most)
+        if (art / "snd0.at9").stat().st_size > 2 << 20:
+            sys.exit("snd0.at9: larger than the 2 MiB the console takes")
+        shutil.copyfile(art / "snd0.at9", app / "sce_sys/snd0.at9")
     shutil.copyfile(art / "intro.rgb", app / "launcher/intro.rgb")
     for f in (repo / "games").glob("*.json"):
         shutil.copyfile(f, app / "launcher/games" / f.name)
