@@ -5,6 +5,7 @@
 #include "files.h"
 #include "json.h"
 #include "planet.h"
+#include "sound.h"
 #include "texts.h"
 
 #include <functional>
@@ -24,6 +25,8 @@ struct Host {
     std::string root;  // the app's folder: launcher/ (fonts, manifests), games/<id>/<id>.bin, isos/, data/
     std::function<int(const std::string& program, const std::vector<std::string>& args)> start;  // (returns only when refused)
     std::function<void()> quit;
+    std::function<void(Sfx)> sound = [](Sfx) {};
+    std::function<void(int, int)> volumes = [](int, int) {};  // the effects', the ambience's: 0 to 100
     std::function<std::string()> clock;  // "HH:MM"
     std::function<std::string()> stamp;  // "YYYYMMDD-HHMMSS"
     int language = 1;                    // the console's, among kLanguages
@@ -85,12 +88,13 @@ private:
     void open_game(Page page);
     void open_tab(int i);
     void load_settings(const std::string& group);
+    void move_row(int step, int last);
     void change(int step);
     void save_setting(const Setting& s);
     void load_backups();
     std::string backup(const std::string& why);  // (an error, or nothing)
     void ask(const std::string& question, std::function<void()> yes, const std::string& yes_text = {});
-    void toast(const std::string& s) { toast_ = s, toast_left_ = 3.5f; }
+    void toast(const std::string& s, Sfx sound = Sfx::kDone) { toast_ = s, toast_left_ = 3.5f, host_.sound(sound); }
     std::string when_of(const std::string& folder) const;
 
     void draw_background();
@@ -104,7 +108,7 @@ private:
     void draw_dialog();
 
     Host host_;
-    int language_ = 1;
+    int language_ = 1, effects_ = 80, ambience_ = 60;
     std::unique_ptr<Font> display_, body_, strong_, mono_;
     std::vector<Game> games_;
     std::vector<Disc> discs_;
@@ -128,7 +132,7 @@ private:
     std::string toast_;
     float toast_left_ = 0;
     std::string starting_;
-    int start_in_ = 0;  // (pictures shown before the game is started)
+    float start_in_ = 0;  // (seconds before the game is started: the picture that says so, the engines' sound)
 
     Canvas c_;
     Image background_;

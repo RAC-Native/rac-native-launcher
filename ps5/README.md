@@ -10,7 +10,7 @@ manifests (`games/*.json`), fonts, planets and settings files as the desktop lau
 | Settings | the manifest's settings that mean something on a console, saved in the game's own files at every change |
 | Memory card | backups: made, restored (the card in use is backed up first), deleted |
 | Log | the game's last run; shown by itself after a game that stopped with an error |
-| Launcher | the language, the disc images found |
+| Launcher | the language, the sounds' volumes (the desktop launcher's sounds, synthesised), the disc images found |
 
 ## The app's folder
 

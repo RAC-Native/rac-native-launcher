@@ -8,7 +8,7 @@ trap 'rm -rf "$work"' EXIT
 out=${OUT:-$work/out}
 app=$work/app
 mkdir -p "$out" "$app/launcher/games" "$app/games/rac2" "$app/assets/mrp" "$app/data/memcard/BASCUS"
-"${CXX:-c++}" -std=c++20 -O1 -g -fsanitize=address,undefined -Wall -Wextra "$here"/src/{app,canvas,planet,files}.cpp "$here/tests/host.cpp" -o "$work/host"
+"${CXX:-c++}" -std=c++20 -O1 -g -fsanitize=address,undefined -Wall -Wextra "$here"/src/{app,canvas,planet,files,sound}.cpp "$here/tests/host.cpp" -o "$work/host"
 python3 "$here/tools/fonts.py" "${1:-$here/../node_modules}" "$app/launcher/fonts"
 cp "$here"/../games/*.json "$app/launcher/games/"
 python3 - "$app/rac2.iso" <<'P'
@@ -62,4 +62,7 @@ echo rac2 >"$app/data/launcher/running.txt"
 run shot:stopped cross shot:log >/dev/null
 [ ! -e "$app/data/launcher/running.txt" ] || fail "the stop told twice"
 for i in 0 1 2 3 4; do LAUNCHER_LANGUAGE=$i run options shot:launcher$i circle circle cross | grep -q quit || fail "quit"; done
+run options down right right shot:volume >/dev/null
+grep -q '"sfxVolume": 100' "$app/data/launcher/launcher.json" || fail "the volume not kept"
+run sounds || fail "the sounds"
 echo PASS

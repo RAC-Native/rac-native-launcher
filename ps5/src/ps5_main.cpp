@@ -13,7 +13,9 @@
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
+#include <atomic>
 #include <ctime>
+#include <thread>
 
 extern "C" {
 std::size_t sceKernelGetDirectMemorySize(void);
@@ -28,6 +30,11 @@ int sceVideoOutRegisterBuffers2(std::int32_t handle, std::int32_t set, std::int3
                                 void* option);
 int sceVideoOutSubmitFlip(std::int32_t handle, std::int32_t index, std::uint32_t mode, std::int64_t arg);
 int sceVideoOutWaitVblank(std::int32_t handle);
+int sceAudioOutInit(void);
+int sceAudioOutOpen(int user, int type, int index, unsigned frames, unsigned rate, unsigned format);
+int sceAudioOutOutput(int handle, const void* samples);
+int sceAudioOutSetVolume(int handle, int channels, const int* volumes);
+int sceAudioOutClose(int handle);
 int sceUserServiceInitialize(const int* priority);
 int sceUserServiceGetInitialUser(int* user);
 int sceUserServiceGetForegroundUser(int* user);
@@ -195,6 +202,47 @@ private:
     float repeat_ = 0;
 };
 
+// ---- the sound: AudioOut's main port, whose output call waits for it ----
+class Speaker {
+public:
+    explicit Speaker(Sound& sound) : sound_(sound) {}
+    void open() {
+        sceAudioOutInit();
+        port_ = sceAudioOutOpen(0xff, 0, 0, kFrames, Sound::kRate, 1);
+        say("audio port 0x%x", static_cast<unsigned>(port_));
+        if (port_ < 0) return;
+        int full[8];
+        std::fill(std::begin(full), std::end(full), 0x8000);
+        sceAudioOutSetVolume(port_, 3, full);
+        run_ = true;
+        thread_ = std::thread([this] {
+            alignas(64) static std::int16_t pieces[2][kFrames * 2];  // (the one before may still be read)
+            bool told = false;
+            for (int i = 0; run_; i ^= 1) {
+                sound_.render(pieces[i], kFrames);
+                if (const int r = sceAudioOutOutput(port_, pieces[i]); r < 0) {
+                    if (!told) told = true, say("sceAudioOutOutput: 0x%08x", static_cast<unsigned>(r));
+                    usleep(5000);
+                }
+            }
+            sceAudioOutOutput(port_, nullptr);  // (what is queued played)
+        });
+    }
+    void close() {
+        run_ = false;
+        if (thread_.joinable()) thread_.join();
+        if (port_ >= 0) sceAudioOutClose(port_);
+        port_ = -1;
+    }
+
+private:
+    static constexpr int kFrames = 512;
+    Sound& sound_;
+    std::thread thread_;
+    std::atomic<bool> run_{false};
+    int port_ = -1;
+};
+
 // (the console's own time zone, its minutes from UTC, and summer time: parameters 4 and 5)
 std::string at_time(const char* format) {
     int zone = 0, summer = 0;
@@ -234,6 +282,8 @@ int main(int argc, char** argv) {
 
     static Screen screen;
     static Pad pad;
+    static Sound sound;
+    static Speaker speaker(sound);
     sceUserServiceInitialize(nullptr);
     scePadInit();
     pad.open();
@@ -246,16 +296,24 @@ int main(int argc, char** argv) {
     host.root = kRoot;
     host.version = LAUNCHER_VERSION;
     host.language = console_language();
+    host.sound = [](Sfx s) {
+        if (s == Sfx::kLaunch) sound.game(true);
+        sound.play(s);
+    };
+    host.volumes = [](int effects, int ambience) { sound.volumes(effects, ambience); };
     host.clock = [] { return at_time("%H:%M"); };
     host.stamp = [] { return at_time("%Y%m%d-%H%M%S"); };
     const auto become = [](const char* path, const char* const* list) {
         say("LoadExec %s", path);
         screen.close();
         pad.close();
+        speaker.close();
         const int r = sceSystemServiceLoadExec(path, list);
         for (int i = 0; r >= 0 && i < 600; ++i) usleep(100000);  // (accepted: the process is replaced a moment later)
         say("LoadExec: 0x%08x", static_cast<unsigned>(r));
         pad.open();
+        sound.game(false);
+        speaker.open();
         if (!screen.open()) say("no picture after it");
         return r;
     };
@@ -269,6 +327,7 @@ int main(int argc, char** argv) {
     host.quit = [become] { become("exit", nullptr); };
 
     static App app(std::move(host), args);
+    speaker.open();  // (the volumes known)
     int zone = -1, summer = -1;
     sceSystemServiceParamGetInt(4, &zone), sceSystemServiceParamGetInt(5, &summer);
     say("time zone %d, summer time %d", zone, summer);

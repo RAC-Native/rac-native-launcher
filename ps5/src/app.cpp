@@ -177,9 +177,12 @@ void App::load_prefs() {
         if (p["language"].str() == kLanguages[i]) language_ = i;
     for (std::size_t i = 0; i < games_.size(); ++i)
         if (p["game"].str() == games_[i].id) chosen_ = static_cast<int>(i);
+    effects_ = std::clamp(static_cast<int>(p["sfxVolume"].num(80)), 0, 100);
+    ambience_ = std::clamp(static_cast<int>(p["ambienceVolume"].num(60)), 0, 100);
+    host_.volumes(effects_, ambience_);
 }
 void App::save_prefs() {
-    write_file(host_.root + "/data/launcher/launcher.json", std::string("{\"language\": \"") + kLanguages[language_] + "\", \"game\": \"" + game().id + "\"}\n");
+    write_file(host_.root + "/data/launcher/launcher.json", std::string("{\"language\": \"") + kLanguages[language_] + "\", \"game\": \"" + game().id + "\", \"sfxVolume\": " + std::to_string(effects_) + ", \"ambienceVolume\": " + std::to_string(ambience_) + "}\n");
 }
 
 std::string App::local(const Game& g, const std::string& english) const { return g.manifest["l10n"][kLanguages[language_]][english].str(english); }
@@ -195,6 +198,7 @@ void App::select(int step) {
     if (to == chosen_) return;
     chosen_ = to;
     direction_ = step;
+    host_.sound(Sfx::kCourse);
     enter_ = 0;
 }
 
@@ -202,23 +206,25 @@ void App::play() {
     Game& g = game();
     if (g.state != State::kReady) {
         find_discs();  // (an image copied since)
-        if (g.state != State::kReady) return;
+        if (g.state != State::kReady) return host_.sound(Sfx::kError);
     }
     make_folder(data_of(g));
     std::string project = g.id;
     for (char& ch : project) ch = static_cast<char>(ch >= 'a' && ch <= 'z' ? ch - 32 : ch);
     if (!write_file(data_of(g) + "/launch.txt", project + "_ISO=" + g.disc.path + "\n") || !write_file(host_.root + "/data/launcher/running.txt", g.id)) {
-        toast(t(T::kFailed, "data/"));
+        toast(t(T::kFailed, "data/"), Sfx::kError);
         return;
     }
     save_prefs();
     starting_ = t(T::kStarting, g.title);
-    start_in_ = 3;
+    start_in_ = 1.25f;
+    host_.sound(Sfx::kLaunch);
 }
 
 void App::open_game(Page page) {
     Game& g = game();
-    if (g.state == State::kPlanned) return;
+    if (g.state == State::kPlanned) return host_.sound(Sfx::kError);
+    host_.sound(Sfx::kSelect);
     tabs_.clear();
     for (const Json& s : g.manifest["settings"].items) {
         if (!for_console(s)) continue;
@@ -286,7 +292,13 @@ void App::save_setting(const Setting& s) {
     put(s.key, stored(*s.def, s.value));
     for (const auto& [k, v] : (*s.def)["also"].fields) put(k, v.str());
     make_folder(path.substr(0, path.rfind('/')));
-    if (!write_file(path, all)) toast(t(T::kFailed, s.file));
+    if (!write_file(path, all)) toast(t(T::kFailed, s.file), Sfx::kError);
+}
+
+void App::move_row(int step, int last) {
+    const int to = std::clamp(row_ + step, 0, last);
+    if (to != row_) host_.sound(Sfx::kMove);
+    row_ = to;
 }
 
 void App::change(int step) {
@@ -295,6 +307,7 @@ void App::change(int step) {
     const int n = static_cast<int>((*s.def)["values"].items.size()), to = std::clamp(s.value + step, 0, n - 1);
     if (to == s.value) return;
     s.value = to;
+    host_.sound(Sfx::kTick);
     save_setting(s);
 }
 
@@ -336,6 +349,7 @@ void App::ask(const std::string& question, std::function<void()> yes, const std:
     dialog_.title = question;
     dialog_.act = std::move(yes);
     dialog_.yes = yes_text;
+    host_.sound(Sfx::kSelect);
 }
 
 void App::update(unsigned b, float dt) {
@@ -343,20 +357,22 @@ void App::update(unsigned b, float dt) {
     enter_ = std::min(1.0f, enter_ + dt * 3.2f);
     toast_left_ -= dt;
     if (start_in_ > 0) {
-        if (--start_in_ > 0) return;  // (the picture that says so shown first)
+        if ((start_in_ -= dt) > 0) return;
+        start_in_ = 0;
         const Game& g = game();
         const int r = host_.start("/games/" + g.id + "/" + g.id + ".bin", {"--launcher"});
         remove((host_.root + "/data/launcher/running.txt").c_str());
         char code[24];
         std::snprintf(code, sizeof code, "0x%08x", static_cast<unsigned>(r));
         starting_.clear();
-        toast(t(T::kStartFailed, code));
+        toast(t(T::kStartFailed, code), Sfx::kError);
         return;
     }
     if (dialog_.open) {
-        if (b & kCircle) dialog_.open = false;
+        if (b & kCircle) dialog_.open = false, host_.sound(Sfx::kBack);
         else if (b & kCross) {
             dialog_.open = false;
+            host_.sound(Sfx::kSelect);
             if (const auto act = dialog_.act) act();
         }
         return;
@@ -368,29 +384,43 @@ void App::update(unsigned b, float dt) {
         if (b & kCross) play();
         else if (b & kTriangle) open_game(Page::kSettings);
         else if (b & kSquare) open_game(Page::kCard);
-        else if (b & kOptions) screen_ = Screen::kLauncher, row_ = 0;
+        else if (b & kOptions) screen_ = Screen::kLauncher, row_ = 0, host_.sound(Sfx::kSelect);
         else if (b & kCircle) ask(t(T::kQuitAsk), [this] { save_prefs(), host_.quit(); }, t(T::kQuit));
         return;
     }
     if (screen_ == Screen::kLauncher) {
-        row_ = std::clamp(row_ + down - up, 0, 2);
-        if (row_ == 0 && (b & (kLeft | kRight | kCross))) {
-            language_ = (language_ + ((b & kLeft) ? kLanguageCount - 1 : 1)) % kLanguageCount;
+        move_row(down - up, 4);
+        const int step = ((b & (kRight | kCross)) ? 1 : 0) - ((b & kLeft) ? 1 : 0);
+        if (row_ == 0 && step != 0) {
+            language_ = (language_ + kLanguageCount + step) % kLanguageCount;
             save_prefs();
+            host_.sound(Sfx::kTick);
         }
-        if (row_ == 1 && (b & kCross)) toast(t(T::kScanned, std::to_string(find_discs())));
-        if (b & kCircle) screen_ = Screen::kLibrary;
+        if ((row_ == 1 || row_ == 2) && step != 0 && !(b & kCross)) {
+            int& v = row_ == 1 ? effects_ : ambience_;
+            v = std::clamp(v + 10 * step, 0, 100);
+            host_.volumes(effects_, ambience_);
+            save_prefs();
+            host_.sound(row_ == 1 ? Sfx::kSelect : Sfx::kTick);
+        }
+        if (row_ == 3 && (b & kCross)) toast(t(T::kScanned, std::to_string(find_discs())));
+        if (b & kCircle) screen_ = Screen::kLibrary, host_.sound(Sfx::kBack);
         return;
     }
     if (b & kCircle) {
+        host_.sound(Sfx::kBack);
         screen_ = Screen::kLibrary;
         return;
     }
-    if (b & kL1) return open_tab(tab_ - 1);
-    if (b & kR1) return open_tab(tab_ + 1);
+    if (b & (kL1 | kR1)) {
+        const int before = tab_;
+        open_tab(tab_ + ((b & kR1) ? 1 : -1));
+        if (tab_ != before) host_.sound(Sfx::kMove);
+        return;
+    }
     switch (tabs_[static_cast<std::size_t>(tab_)].page) {
         case Page::kSettings:
-            row_ = std::clamp(row_ + down - up, 0, std::max(0, static_cast<int>(settings_.size()) - 1));
+            move_row(down - up, std::max(0, static_cast<int>(settings_.size()) - 1));
             if (b & kLeft) change(-1);
             if (b & kRight) change(1);
             if ((b & kSquare) && !settings_.empty()) {
@@ -400,13 +430,13 @@ void App::update(unsigned b, float dt) {
             }
             break;
         case Page::kCard: {
-            row_ = std::clamp(row_ + down - up, 0, static_cast<int>(backups_.size()));
+            move_row(down - up, static_cast<int>(backups_.size()));
             if (row_ == 0) {
                 if (!(b & kCross)) break;
-                if (!has_card_) return toast(t(T::kNoCard));
+                if (!has_card_) return toast(t(T::kNoCard), Sfx::kError);
                 const std::string e = backup("manual");
                 load_backups();
-                toast(e.empty() ? t(T::kBackedUp) : t(T::kFailed, e));
+                toast(e.empty() ? t(T::kBackedUp) : t(T::kFailed, e), e.empty() ? Sfx::kDone : Sfx::kError);
                 break;
             }
             const Backup k = backups_[static_cast<std::size_t>(row_ - 1)];
@@ -428,13 +458,13 @@ void App::update(unsigned b, float dt) {
                         }
                     }
                     load_backups();
-                    toast(e.empty() ? t(T::kRestored) : t(T::kFailed, e));
+                    toast(e.empty() ? t(T::kRestored) : t(T::kFailed, e), e.empty() ? Sfx::kDone : Sfx::kError);
                 }, t(T::kRestore));
             else if (b & kSquare)
                 ask(t(T::kDeleteAsk, k.when), [this, dir] {
                     const bool ok = remove_folder(dir);
                     load_backups();
-                    toast(ok ? t(T::kDeleted) : t(T::kFailed, dir));
+                    toast(ok ? t(T::kDeleted) : t(T::kFailed, dir), ok ? Sfx::kDone : Sfx::kError);
                 }, t(T::kDelete));
             break;
         }
@@ -617,7 +647,7 @@ void App::draw_library() {
                     if (l["id"].str() == o.planet_id) return l;
                 return Json{};
             }());
-            small.emplace_back(key, p.draw(72, 0.1f));
+            small.emplace_back(key, p.small(72, 0.1f));
             it = small.end() - 1;
         }
         c_.image(it->second, static_cast<int>(at(i)) - 36, 850 - 36, on ? 1 : 0.55f);
@@ -724,15 +754,16 @@ void App::draw_launcher() {
     c_.text(*display_, kLeftEdge - 2, 216, t(T::kPrefs), 52, kText);
     c_.rect(kLeftEdge, 262, kRightEdge - kLeftEdge, 1, kLine2);
     const float top = 296, w = 1060, side = kLeftEdge + w + 60, hw = kRightEdge - side;
-    const T names[] = {T::kLanguage, T::kScan, T::kFolder}, help[] = {T::kLanguageText, T::kScanText, T::kFolderText};
-    draw_rows(3, row_, kLeftEdge, top, w, 84, [&](int i, float y, bool on) {
+    const T names[] = {T::kLanguage, T::kEffects, T::kAmbience, T::kScan, T::kFolder};
+    const T help[] = {T::kLanguageText, T::kEffectsText, T::kAmbienceText, T::kScanText, T::kFolderText};
+    draw_rows(5, row_, kLeftEdge, top, w, 84, [&](int i, float y, bool on) {
         c_.text(*strong_, kLeftEdge + 26, y + 47, t(names[i]), 28, kText);
-        const std::string v = i == 0 ? kLanguageNames[language_] : i == 1 ? std::to_string(discs_.size()) : "data/";
+        const std::string v = i == 0 ? kLanguageNames[language_] : i == 1 ? std::to_string(effects_) + "%" : i == 2 ? std::to_string(ambience_) + "%" : i == 3 ? std::to_string(discs_.size()) : "data/";
         c_.right(*body_, kLeftEdge + w - 30, y + 47, v, 27, on ? kText : kText2);
     });
     float y = c_.wrap(*strong_, side, top + 34, hw, t(names[row_]), 32, kText, 44);
     y = c_.wrap(*body_, side, y + 12, hw, t(help[row_]), 27, kText2, 41) + 14;
-    if (row_ == 1)
+    if (row_ == 3)
         for (const Disc& d : discs_) {
             c_.text(*mono_, side, y, c_.fit(*mono_, d.boot + (d.version.empty() ? "" : " v" + d.version), 21, hw), 21, kText2);
             c_.text(*mono_, side, y + 28, c_.fit(*mono_, d.path.substr(d.path.rfind('/') + 1), 19, hw), 19, kMuted);
@@ -740,8 +771,8 @@ void App::draw_launcher() {
         }
     c_.text(*mono_, kLeftEdge, 950, t(T::kVersion) + " " + host_.version, 21, kFaint);
     std::vector<std::pair<unsigned, std::string>> hints = {{kUp | kDown, t(T::kPrefs)}};
-    if (row_ == 0) hints.push_back({kLeft | kRight, t(T::kChange)});
-    if (row_ == 1) hints.push_back({kCross, t(T::kScan)});
+    if (row_ < 3) hints.push_back({kLeft | kRight, t(T::kChange)});
+    if (row_ == 3) hints.push_back({kCross, t(T::kScan)});
     hints.push_back({kCircle, t(T::kBack)});
     draw_footer(hints);
 }

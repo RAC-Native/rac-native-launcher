@@ -18,7 +18,7 @@ enum class T {
     kBackupNow, kBackupNowText, kBackups, kNoCard, kNoBackups, kRestore, kDelete, kRestoreAsk, kDeleteAsk, kBackedUp, kRestored, kDeleted, kFailed,
     kManual, kBeforeRestore, kFiles,
     kLanguage, kLanguageText, kScan, kScanText, kScanned, kFolder, kFolderText, kVersion,
-    kQuitAsk, kStarting, kStartFailed, kCrashed, kCrashedText, kSeeLog, kClose, kResetDone, kScroll, kReturn,
+    kQuitAsk, kStarting, kStartFailed, kCrashed, kCrashedText, kSeeLog, kClose, kResetDone, kScroll, kReturn, kEffects, kEffectsText, kAmbience, kAmbienceText,
     kCount
 };
 
@@ -89,6 +89,10 @@ inline constexpr const char* kTexts[static_cast<std::size_t>(T::kCount)][kLangua
     /* kResetDone */ {"Valori predefiniti ripristinati", "Defaults restored", "Valeurs par défaut rétablies", "Valores predeterminados restaurados", "Standardwerte wiederhergestellt"},
     /* kScroll */ {"Scorri", "Scroll", "Défiler", "Desplazar", "Scrollen"},
     /* kReturn */ {"Per tornare qui dal gioco: tieni premuti touchpad e OPTIONS", "To come back here from the game: hold the touchpad and OPTIONS", "Pour revenir ici depuis le jeu : maintenez le pavé tactile et OPTIONS", "Para volver aquí desde el juego: mantén pulsados el panel táctil y OPTIONS", "Zurück hierher aus dem Spiel: Touchpad und OPTIONS gedrückt halten"},
+    /* kEffects */ {"Volume effetti", "Effects volume", "Volume des effets", "Volumen de efectos", "Effektlautstärke"},
+    /* kEffectsText */ {"I suoni di spostamento e di scelta.", "The sounds of moving and choosing.", "Les sons de déplacement et de choix.", "Los sonidos al moverte y al elegir.", "Die Töne beim Bewegen und Auswählen."},
+    /* kAmbience */ {"Volume ambiente", "Ambience volume", "Volume de l'ambiance", "Volumen ambiental", "Ambiente-Lautstärke"},
+    /* kAmbienceText */ {"Il ronzio di sottofondo della mappa galattica.", "The background hum of the galactic map.", "Le bourdonnement de fond de la carte galactique.", "El zumbido de fondo del mapa galáctico.", "Das Hintergrundsummen der Galaxiekarte."},
 };
 
 inline std::string text(T t, int language, const std::string& value = {}) {

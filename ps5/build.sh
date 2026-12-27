@@ -17,7 +17,7 @@ export PS5_CLANG=${PS5_CLANG:-$("$LLVM_CONFIG" --bindir)/clang}
 version=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' "$root/package.json")
 mkdir -p "$build"
 objects=()
-for f in app canvas planet files ps5_main; do
+for f in app canvas planet files sound ps5_main; do
     sh "$vulkan/tooling/prospero-clang18" -std=c++20 -O3 -march=znver2 -ffunction-sections -Wall -Wextra "-DLAUNCHER_VERSION=\"$version\"" \
         -c "$here/src/$f.cpp" -o "$build/$f.o"
     objects+=("$build/$f.o")

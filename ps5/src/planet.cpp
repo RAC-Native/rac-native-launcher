@@ -75,6 +75,7 @@ Planet::Planet(const Json& look) {
 
 void Planet::build(int size) {
     size_ = size;
+    half_ = -1;
     dots_.assign(static_cast<std::size_t>(size * size), {});
     out_ = Image(size, size);
     over_ = Image(size, size);
@@ -83,19 +84,20 @@ void Planet::build(int size) {
         for (int x = 0; x < size; ++x) {
             const float px = (static_cast<float>(x) + 0.5f - c) / r, py = (static_cast<float>(y) + 0.5f - c) / r, d = std::hypot(px, py);
             Dot& t = dots_[static_cast<std::size_t>(y * size + x)];
-            t.cover = static_cast<std::uint8_t>(std::clamp((1 - d) * r + 0.5f, 0.0f, 1.0f) * 255);
-            // the atmosphere round it
-            const float out = (d - 1) * r / (0.1f * c);
-            if (out > -0.2f && out < 1) {
-                const float a = out < 0 ? 0.8f : 0.45f * (1 - out) * (1 - out);
-                over_.px[static_cast<std::size_t>(y * size + x)] = pack(atmo_.alpha(a));
-            }
-            if (t.cover == 0) continue;
+            const float cover = std::clamp((1 - d) * r + 0.5f, 0.0f, 1.0f), past = (d - 1) * r / (0.1f * c);
+            const float glow = past < 1 ? 0.45f * (1 - std::max(past, 0.0f)) * (1 - std::max(past, 0.0f)) : 0;
+            const float rim = 0.8f * std::clamp((d - 1) * r + std::max(1.2f, 0.02f * c) + 0.5f, 0.0f, 1.0f);
+            // (the glow, over it the ball as far as it covers the dot, on it the bright rim: over_ keeps the colour's share of the two)
+            const float all = cover + (1 - cover) * glow;
+            t.alpha = static_cast<std::uint8_t>(std::lround(all * 255));
+            t.ball = cover > 0;
+            if (all > 0) over_.px[static_cast<std::size_t>(y * size + x)] = pack(atmo_.alpha(1 - (1 - rim) * cover / all));
+            if (!t.ball) continue;
             const float k = std::min(1.0f, 0.9995f / std::max(d, 0.9995f)), qx = px * k, qy = py * k, qz = std::sqrt(std::max(0.0f, 1 - qx * qx - qy * qy));
             // (the axis leaning a little)
             const float ax = qx * 0.966f + qy * 0.259f, ay = -qx * 0.259f + qy * 0.966f;
-            t.x = static_cast<std::uint16_t>((std::atan2(ax, qz) / kPi + 0.5f) * kTex);
-            t.y = static_cast<std::uint16_t>(std::clamp(std::asin(std::clamp(ay, -1.0f, 1.0f)) / kPi + 0.5f, 0.0f, 0.999f) * kTex);
+            t.x = static_cast<std::uint16_t>(std::clamp((std::atan2(ax, qz) / kPi + 0.5f) * kTex, 0.0f, kTex - 0.01f) * 128);
+            t.y = static_cast<std::uint16_t>(std::clamp(std::asin(std::clamp(ay, -1.0f, 1.0f)) / kPi + 0.5f, 0.0f, 0.998f) * kTex * 128);
             const float light = -0.52f * qx - 0.55f * qy + 0.65f * qz;
             t.shade = static_cast<std::uint8_t>(std::clamp(0.82f - light * 1.15f, 0.0f, 0.86f) * 255);
             t.light = static_cast<std::uint8_t>(std::clamp(light - 0.72f, 0.0f, 0.3f) * 0.75f * 255);
@@ -108,9 +110,8 @@ void Planet::build(int size) {
             for (std::size_t i = 0; i < m.a.size(); ++i)
                 if (m.a[i] != 0) {
                     const Color d = unpack(over_.px[i]);
-                    Color e = mix(d, col, d.a == 0 ? 1 : static_cast<float>(m.a[i]) / 255);
-                    e.a = std::max(d.a, m.a[i]);
-                    over_.px[i] = pack(e);
+                    const float on = static_cast<float>(m.a[i]) / 255, all = on + (1 - on) * static_cast<float>(d.a) / 255;
+                    over_.px[i] = pack(mix(d, col, on / all).alpha(all));
                 }
         };
         lay(kMark, 32, hex("#0D3F86")), lay("M102 160 L102 160", 30, hex("#0D3F86"));
@@ -120,16 +121,30 @@ void Planet::build(int size) {
 
 const Image& Planet::draw(int size, float turn) {
     if (size != size_) build(size);
-    const int spin = static_cast<int>((turn - std::floor(turn)) * 2 * kTex), drift = static_cast<int>((turn * 1.4f - std::floor(turn * 1.4f)) * 2 * kTex);
-    for (std::size_t i = 0; i < dots_.size(); ++i) {
+    const unsigned spin = static_cast<unsigned>((turn - std::floor(turn)) * 2 * kTex * 128), drift = static_cast<unsigned>((turn * 1.4f - std::floor(turn * 1.4f)) * 2 * kTex * 128);
+    // (between the four dots round the point: r and b together, g and a together)
+    const auto at = [](const Image& im, unsigned x, unsigned y) {
+        const unsigned x0 = (x >> 7) & (kTex - 1), x1 = (x0 + 1) & (kTex - 1), y0 = y >> 7, y1 = std::min<unsigned>(y0 + 1, kTex - 1), fx = (x & 127) >> 3, fy = (y & 127) >> 3;
+        const std::uint32_t p[4] = {im.px[y0 * kTex + x0], im.px[y0 * kTex + x1], im.px[y1 * kTex + x0], im.px[y1 * kTex + x1]};
+        const unsigned w[4] = {(16 - fx) * (16 - fy), fx * (16 - fy), (16 - fx) * fy, fx * fy};
+        std::uint32_t rb = 0, ga = 0;
+        for (int i = 0; i < 4; ++i) rb += (p[i] & 0xff00ff) * w[i], ga += (p[i] >> 8 & 0xff00ff) * w[i];
+        return (rb >> 8 & 0xff00ff) | (ga & 0xff00ff00);
+    };
+    // (one half of it at a time, the other at the next call: it turns by less than a dot between them)
+    const std::size_t middle = dots_.size() / 2;
+    std::size_t from = 0, to = dots_.size();
+    if (half_ == 0) from = middle;
+    else if (half_ == 1) to = middle;
+    half_ = half_ == 0 ? 1 : 0;
+    for (std::size_t i = from; i < to; ++i) {
         const Dot& t = dots_[i];
         const std::uint32_t o = over_.px[i];
-        if (t.cover == 0) {
-            out_.px[i] = o;
+        if (!t.ball) {
+            out_.px[i] = (o & 0xffffff) | static_cast<std::uint32_t>(t.alpha) << 24;
             continue;
         }
-        const std::size_t row = static_cast<std::size_t>(t.y) * kTex;
-        const std::uint32_t s = surface_.px[row + static_cast<std::size_t>((t.x + spin) & (kTex - 1))], w = clouds_.px[row + static_cast<std::size_t>((t.x + drift) & (kTex - 1))];
+        const std::uint32_t s = at(surface_, t.x + spin, t.y), w = at(clouds_, t.x + drift, t.y);
         const unsigned dark = 255u - t.shade, cloud = w >> 24;
         const auto lit = [&](unsigned v) {
             v = (v * (255 - cloud) + 255 * cloud) / 255;
@@ -142,9 +157,27 @@ const Image& Planet::draw(int size, float turn) {
             g = (g * (255 - a) + (o >> 8 & 255) * a) / 255;
             b = (b * (255 - a) + (o >> 16 & 255) * a) / 255;
         }
-        out_.px[i] = r | g << 8 | b << 16 | static_cast<std::uint32_t>(std::max<unsigned>(t.cover, o >> 24)) << 24;
+        out_.px[i] = r | g << 8 | b << 16 | static_cast<std::uint32_t>(t.alpha) << 24;
     }
     return out_;
+}
+
+Image Planet::small(int size, float turn) {
+    size_ = 0;  // (the whole of it)
+    const Image& big = draw(size * 4, turn);
+    Image to(size, size);
+    for (int y = 0; y < size; ++y)
+        for (int x = 0; x < size; ++x) {
+            unsigned sum[4] = {};
+            for (int j = 0; j < 4; ++j)
+                for (int i = 0; i < 4; ++i) {
+                    const std::uint32_t p = big.px[static_cast<std::size_t>((y * 4 + j) * big.w + x * 4 + i)], a = p >> 24;
+                    sum[0] += (p & 255) * a, sum[1] += (p >> 8 & 255) * a, sum[2] += (p >> 16 & 255) * a, sum[3] += a;
+                }
+            if (sum[3] == 0) continue;
+            to.px[static_cast<std::size_t>(y * size + x)] = sum[0] / sum[3] | sum[1] / sum[3] << 8 | sum[2] / sum[3] << 16 | (sum[3] / 16) << 24;
+        }
+    return to;
 }
 
 }  // namespace launcher

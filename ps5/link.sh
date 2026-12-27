@@ -28,7 +28,7 @@ PS5_CLANG=$work/clang radv_link_recipe "$root" "$sdk" "$work/nothing.a"
     --version-script "$native/app-symbols.map" --exclude-libs=ALL -e _start -o "$work/pie.elf" \
     "$work/app_crt.o" "$work/app_cpp_runtime.o" "$@" "${radv_link_inputs[@]}" --as-needed "$sdk"/target/lib/*.so
 names() { "$sdk/bin/prospero-nm" -D "$1" "$2" | awk '{ print $NF }' | LC_ALL=C sort -u; }
-for m in libkernel libSceLibcInternal libSceVideoOut libSceSystemService libScePad libSceUserService; do
+for m in libkernel libSceLibcInternal libSceVideoOut libSceSystemService libSceAudioOut libScePad libSceUserService; do
     names --defined-only "$sdk/target/lib/$m.so"
 done | LC_ALL=C sort -u >"$work/given"
 missing=$(names --undefined-only "$work/pie.elf" | LC_ALL=C comm -23 - "$work/given")
