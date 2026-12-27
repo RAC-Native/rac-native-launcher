@@ -10,6 +10,10 @@ The preview runs in its own package, `it.racnative.launcher.preview`. It keeps i
 4. Start the game with Play. D-pad or left stick navigates the library. Down selects the actions, left/right cycles them, A confirms, B returns. The touchscreen toggle enables or hides both sticks and the virtual buttons. In RAC1 the Touchscreen page enables the overlay again. Its layout is fixed.
 5. The APK check looks at the ten most recent launcher releases, including previews, for `rac-native-android-arm64-<versionCode>.apk`. A higher version opens the releases page on request. Install a matching, signed APK through Android. Then use Update to rebuild from the cached ISO with the installed kit. There is no unattended install or checkout of remote Git branches. No Android release has been published by this work.
 
+## Following dev
+
+Run `python3 android/dev_snapshot.py --fetch` from the launcher checkout. It prints JSON with the current branch, full HEAD and origin/dev revisions and ahead/behind counts for each of the six sibling checkouts. It returns a nonzero status if a checkout is behind dev, has uncommitted changes or cannot be inspected. Omit `--fetch` for offline checks. The command never switches branches, rebases, tags or publishes. Save its output outside the checkout before and after a coordinated build and compare both snapshots. Record the APK checksum separately. Generated files ignored by Git and the external toolchains still need independent verification.
+
 ## Packaging on Linux
 
 Use sibling checkouts of rac-native-launcher, rac1-native-game and rac-engine on their respective Android branches. The PC build needs Git, Node and npm, JDK 17, Gradle 8.7, Android SDK 34, NDK 27.3.13750724, CMake with Ninja, glslc, Python 3.11+, curl and dpkg-deb. Set ANDROID_HOME and put Gradle on PATH. The optional variables RAC1_DIR, RAC_ENGINE_DIR, RAC_ANDROID_BUILD, RAC_TOOL_CACHE and JOBS override the defaults in build.sh.
@@ -87,7 +91,11 @@ Run `bash android/build.sh` from the launcher checkout. The default adds the SDL
 
 Use the same engine checkout for generation and packaging. Run each game's setup using your own disc first. Never distribute the reference tree, device installation, dumps or linked game libraries. The APK contains the installer, engine, native host and compiler inputs. The build checks the link after removing the disc objects and using the reference objects externally. The device reconstructs those objects from the selected disc. RAC3's additional VU translations are recorded from the CMake build graph. Its exporters and Deadlocked's run from the locally linked module.
 
-RAC2 and Deadlocked import Vulkan 1.3 commands and require Android 13+. Allow at least 19 GiB free before a new import. Keep the launcher in the foreground. Each new chapter has its own private disc, two slots, settings and saves. The first game's existing directories are unchanged. Updating an SDL title currently recompiles the generated units. Keep the previous APK and back up your saves before testing. There is no migration from other package names.
+RAC2 and Deadlocked import Vulkan 1.3 commands and require Android 13+. Allow at least 19 GiB free before a new import. Keep the launcher in the foreground. Each new chapter has its own private disc, two slots, settings and saves. The first game's existing directories are unchanged. The first install or update with preview 7 recompiles the generated units. Later updates may reuse those objects as described below. Keep the previous APK and back up your saves before testing. There is no migration from other package names.
+
+### Local updates for RAC2, RAC3 and Deadlocked
+
+Each new slot retains a private `compiled` directory. Only **Update** with the saved ISO can reuse it. The installer hashes the full image, ordered compilation recipe, translator inputs, installer, compiler, unpacker and headers. It copies each numbered object from the active slot and checks its SHA-256 against the saved manifest. A missing, damaged or incompatible cache triggers a full translation and compilation. Host objects and linker arguments always come from the newly installed kit. The installer links again and creates fresh runtime exports before activation. Each slot needs space for its own copy. Never share these directories or include them in an APK.
 
 On a Linux host with SDL3 and a JDK, run these checks from this directory.
 
