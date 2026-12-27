@@ -10,6 +10,41 @@ Il ramo Android corrente dei sei repository è `port/android-next`. Confrontarlo
 6. **Altri capitoli**. Riutilizzare launcher, supporto di piattaforma e input in RAC2, RAC3 e Deadlocked, uno alla volta. Abilitare installazione per ogni titolo dopo prove con il suo setup e i suoi dischi.
 7. **Prima della beta**. Build pulite Android e desktop, regressioni dei test del motore e del launcher, installazione da zero senza PC, aggiornamento interrotto e ripristino, verifica licenze degli strumenti, firma e distribuzione. Nessuna pubblicazione automatica.
 
+## Anteprima 10 · 28 dicembre 2026
+
+APK di debug ARM64 installato sul Samsung SM-X820, impronta verificata dopo l’installazione. I kit hanno ora una revisione distinta dall’APK. Le build in prova sono state prodotte sul tablet dalle ISO private, avviando gli installer del launcher via ADB in cartelle separate. Lo schermo era bloccato. L’attivazione è stata eseguita via ADB conservando lo slot attivo come ripristino. Resta da ripetere l’intero percorso dall’interfaccia della 10.
+
+| Gioco | Kit attivo | Ripristino | Prima build misurata | Seconda con cache | Oggetti in cache |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| RAC1 | 9 | 8 | 2 min 49 s | — | — |
+| RAC2 | 9 | 7 | 28 min 24 s | 11 s | 134 MiB |
+| RAC3 | 9 | 7 | 2 h 2 min 59 s | 1 min 50 s | 265 MiB |
+| Deadlocked | 10 | 9 | 37 min 47 s | 16 s | 163 MiB |
+
+I tempi includono la verifica del disco già copiato. RAC1 aggiorna dall’installazione precedente. Gli altri tre giochi hanno compilato da zero, poi riutilizzato gli oggetti verificati con lo stesso installer. I processi si sono parzialmente sovrapposti. Per ciascuno dei tre titoli, i due manifest e le impronte SHA-256 dei due eseguibili coincidono. Cambiare installer, compilatore o disco può richiedere una nuova compilazione. Anche a kit invariato, il passaggio dall’APK 9 al 10 cambia l’installer SDL e può invalidare la cache al successivo aggiornamento manuale.
+
+### Deadlocked
+
+Nel tutorial senza finestra, stessi input e stesso fotogramma di controllo (8.790) dopo 8.800 frame. Le misure usano i 200 frame finali. Le colonne riportano i tempi medi complessivi delle fasi del gioco e del GS, incluse le attese. Non sono misure isolate del tempo GPU né FPS a schermo.
+
+| Kit locale | 1× | 4× |
+| --- | ---: | ---: |
+| 9 | 160,5 ms | 165,6 ms |
+| 10 | 112,2 ms | 151,0 ms |
+
+A 1× il tempo scende del 30% circa, con il fotogramma di controllo identico byte per byte. Nella 9, senza rendering restavano circa 104 ms. La 10 suddivide i due file generati più grandi, compila con ottimizzazioni e unisce i risultati in due oggetti rilocabili. Il limite di scala è facoltativo. Ripetere le misure nella finestra SDL, in altre scene e a parità di carico.
+
+### RAC3 su Mali
+
+La build locale del kit 9 ha completato 4.800 frame senza finestra, con ingresso nel livello, pausa e ripresa. Su Veldin ai frame 4.200 e 4.750 rimane sovrapposta una parte dell’immagine precedente. Il difetto persiste disattivando le ottimizzazioni Vulkan provate. Una variante diagnostica che usa il fattore GS anche durante le scritture del canale alfa sovraespone la scena al frame 4.200. È stata esclusa dall’APK. Verificare separatamente i passaggi di composizione che devono conservare l’alfa sul dispositivo senza dualSrcBlend.
+
+### Controlli prima di una beta
+
+- Verificati 25 test Python (installer, generazione in parti e campionamento ADB), test del layout e del pad. Sul tablet 43 prove di rete del motore, incluse le dieci prove di condivisione dello schermo su rete simulata. I test su Linux e le sessioni con Win64 sotto Wine sono descritti sotto.
+- Provare l’interfaccia del nuovo APK, compresa la barra di sistema durante l’oscuramento, il selettore ISO e il cambio versione. Confermare audio e video, trasparenze di RAC3, tempi di ingresso in partita di RAC2, temperature in partite prolungate, salvataggi e controller fisici.
+- Ripetere i test multiplayer su Windows e macOS nativi, con scambio dei ruoli, relay e riconnessione per ogni gioco supportato. Le prove del motore non bastano per convalidare un gioco.
+- Le misure riguardano il motore 5d3d18d, RAC1 11f4295d, RAC2 051cdbb, RAC3 fa91d67, Deadlocked 35cb382 e il launcher 480d3e3. Durante la prova sono avanzati il motore e i quattro giochi su dev. Riesaminare le nuove modifiche a safe mode e grafica di RAC1 con particolare attenzione a CMakeLists.txt, graphics.cpp e orig_main.cpp. Mantenere i rami pubblicati e separare il lavoro di integrazione dalla verifica della release.
+
 ## Anteprima di sviluppo 9 · 27 dicembre 2026
 
 Nessuna release. I sei rami sono separati da dev e main. Per questo giro il motore è basato su 97af2f7 e Deadlocked include il nuovo dev 06c72cc. Il confronto con dev va ripetuto prima del checkpoint. Nessun tag del motore.
