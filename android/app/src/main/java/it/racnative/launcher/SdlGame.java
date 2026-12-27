@@ -36,12 +36,6 @@ public final class SdlGame extends SDLActivity {
         try {
             Os.setenv("RAC_ANDROID_ROOT",slot.getPath(),true);
             Os.setenv("RAC_ANDROID_TOUCH",touch?"1":"0",true);
-            if (chapter==3) {
-                // Keep frame submission on the game thread while investigating
-                // the level transition on Mali. Keep the saved renderer intact.
-                Os.setenv("RAC3_PIPELINE","0",true);
-                Os.setenv("RAC3_SINK_THREAD","0",true);
-            }
             Os.setenv("HOME",user.getPath(),true);
             Os.setenv("XDG_CONFIG_HOME",user.getPath(),true);
             Os.setenv("XDG_DATA_HOME",user.getPath(),true);

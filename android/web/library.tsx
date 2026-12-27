@@ -53,9 +53,9 @@ function Library() {
         {info.packaged && info.supported ? <>
           <p>{info.status || (info.outdated
             ? t('Nuovo pacchetto disponibile. Aggiorna il gioco dalla ISO salvata.','New kit available. Update the game from your saved ISO.')
-            : info.ready ? index===2 ? t('Versione di prova installata','Test build installed') : t('Pronto per giocare','Ready to play')
+            : info.ready ? t('Pronto per giocare','Ready to play')
             : t(`Scegli una ISO personale ${disc}. La preparazione avviene sul dispositivo.`,`Choose your own ${disc} ISO. Setup runs on this device.`))}</p>
-          {!info.busy && index===2 && <p className="warning">{t('Sperimentale · Possibile schermo nero o blocco entrando nel primo livello.','Experimental · The first level may freeze or show a black screen.')}</p>}
+          {!info.busy && index===2 && info.outdated && <p className="warning">{t('Aggiorna per correggere lo schermo nero nel primo livello su Mali.','Update to fix the black screen in the first level on Mali.')}</p>}
           {!info.busy && !info.vulkan13 && <p className="warning">{t('Android non segnala Vulkan 1.3. Il gioco potrebbe non avviarsi.','Android does not report Vulkan 1.3. The game may fail to start.')}</p>}
           {info.busy && <progress max="100" value={info.progress || undefined}/>}
           <div className="actions">
