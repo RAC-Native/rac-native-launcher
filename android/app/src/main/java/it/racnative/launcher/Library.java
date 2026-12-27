@@ -16,7 +16,7 @@ import java.util.zip.*;
 public final class Library extends Activity {
     private static final String ORIGIN = "https://rac.invalid/";
     private static final long GIB = 1L << 30;
-    private static final int PICK = 42;
+    private static final int PICK = 42, EDIT_PAD = 43;
     private static final ExecutorService worker = Executors.newSingleThreadExecutor();
     private WebView web;
     // A single installer runs at a time. Never switch its chapter mid-import.
@@ -92,16 +92,29 @@ public final class Library extends Activity {
     private File activeDisc() { return new File(root, prefs.getString("disc","disc.iso")); }
     private boolean slotB() { return prefs.getBoolean("slotB",false); }
     private boolean ready() { return new File(root,slotB()?"b/game.so":"a/game.so").isFile() && prefs.contains("slotB"); }
+    private boolean canRestore() {
+        return ready() && prefs.contains("previousBuild")
+            && new File(root,slotB()?"a/game.so":"b/game.so").isFile();
+    }
+    private void dimScreen(boolean dim) {
+        WindowManager.LayoutParams params=getWindow().getAttributes();
+        params.screenBrightness=dim?.02f:WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+        getWindow().setAttributes(params);
+    }
     private void state() {
         Library active = current.get();
         if (active == null || active.isDestroyed()) return;
         if (active != this) { active.state(); return; }
         if (busy) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else {
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            if (getWindow().getAttributes().screenBrightness>=0) dimScreen(false);
+        }
         try {
             JSONObject data = new JSONObject().put("chapter",selected).put("packaged",packaged[selected])
                 .put("supported",supported(selected)).put("vulkan13",vulkan13)
                 .put("busy",busy).put("ready",ready()).put("status",status)
+                .put("canRestore",canRestore()).put("built",prefs.getLong("built",0)).put("kit",version)
                 .put("progress",progress).put("hasDisc",activeDisc().isFile()).put("touch",prefs.getBoolean("touch",true))
                 .put("available",available).put("outdated",ready() && prefs.getLong("built",0)<version)
                 .put("space",getFilesDir().getUsableSpace()/GIB);
@@ -127,6 +140,34 @@ public final class Library extends Activity {
             runOnUiThread(() -> {
                 if (!busy && !picking) prefs.edit().putBoolean("touch",touch).apply();
                 state();
+            });
+        }
+        @JavascriptInterface public void dim(boolean enabled) {
+            runOnUiThread(() -> dimScreen(enabled && busy));
+        }
+        @JavascriptInterface public void restore() {
+            runOnUiThread(() -> {
+                if (busy || picking || !canRestore()) return;
+                int id=selected;
+                boolean it="it".equals(java.util.Locale.getDefault().getLanguage());
+                new android.app.AlertDialog.Builder(Library.this)
+                    .setTitle(it?"Cambiare versione del gioco?":"Switch game build?")
+                    .setMessage(it?"Verrà attivata l’altra versione installata. I salvataggi sono condivisi fra le due versioni.":
+                        "The other installed build will become active. Both builds share the same saves.")
+                    .setNegativeButton(android.R.string.cancel,null)
+                    .setPositiveButton(android.R.string.ok,(dialog,which)->{
+                        if (busy || picking || id!=selected || !canRestore()) return;
+                        long previous=prefs.getLong("previousBuild",0);
+                        boolean ok=prefs.edit().putBoolean("slotB",!slotB()).putLong("built",previous)
+                            .putLong("previousBuild",prefs.getLong("built",0)).commit();
+                        update(ok?"":it?"Impossibile cambiare versione":"Cannot switch builds",0);
+                    }).show();
+            });
+        }
+        @JavascriptInterface public void editPad() {
+            runOnUiThread(() -> {
+                if (!busy && !picking) startActivityForResult(new Intent(Library.this,PadEditor.class)
+                    .putExtra("chapter",selected).putExtra("padLayout",prefs.getString("padLayout",null)),EDIT_PAD);
             });
         }
         @JavascriptInterface public void install() {
@@ -163,12 +204,18 @@ public final class Library extends Activity {
             runOnUiThread(() -> {
                 if (!busy && !picking && packaged[selected] && supported(selected) && ready()) startActivity(new Intent(Library.this, selected==1 ? Game.class : SdlGame.class)
                     .putExtra("chapter",selected)
+                    .putExtra("padLayout",prefs.getString("padLayout",null))
                     .putExtra("slotB",slotB()).putExtra("touch",prefs.getBoolean("touch",true)));
             });
         }
     }
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request,result,data);
+        if (request==EDIT_PAD && result==RESULT_OK && data!=null && data.getIntExtra("chapter",0)==selected) {
+            prefs.edit().putString("padLayout",PadLayout.read(data.getStringExtra("padLayout")).encode())
+                .putBoolean("touch",true).apply();
+            state();
+        }
         if (request==PICK) picking=false;
         if (request==PICK && result==RESULT_OK && data!=null && data.getData()!=null
                 && "content".equals(data.getData().getScheme())) build(data.getData());
@@ -204,6 +251,9 @@ public final class Library extends Activity {
                 }
                 update("Verifica del disco e degli strumenti…",16);
                 unpack("tools.zip",new File(getFilesDir(),"tools"));
+                // A failed rebuild must never make a partially written slot selectable.
+                if (prefs.contains("previousBuild") && !prefs.edit().remove("previousBuild").commit())
+                    throw new IOException("Salvataggio non riuscito");
                 // Only clear the inactive slot. Never follow the setup ISO symlink.
                 if (target.exists()) {
                     try (var entries=Files.walk(target.toPath())) {
@@ -220,7 +270,11 @@ public final class Library extends Activity {
                 }
                 run(target,candidate,uri==null && ready() ? "update" : "build");
                 if (!new File(target,"game.so").isFile()) throw new IOException("Build incompleta");
-                if (!prefs.edit().putBoolean("slotB",next).putString("disc",candidate.getName()).putLong("built",version).commit()) throw new IOException("Salvataggio non riuscito");
+                SharedPreferences.Editor activate=prefs.edit().putBoolean("slotB",next)
+                    .putString("disc",candidate.getName()).putLong("built",version);
+                // Only same-disc updates leave a playable previous version.
+                if (uri==null && ready()) activate.putLong("previousBuild",prefs.getLong("built",0));
+                if (!activate.commit()) throw new IOException("Salvataggio non riuscito");
                 if (uri!=null) disc.delete();
                 update("Installazione completata",100);
             } catch (Exception e) {

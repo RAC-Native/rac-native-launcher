@@ -9,6 +9,7 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <activity android:name=".PadEditor" android:exported="false" android:screenOrientation="sensorLandscape"/>
         <activity android:name=".SdlGame" android:exported="false" android:process=":sdl" android:launchMode="singleTask"
             android:screenOrientation="sensorLandscape" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|locale|layoutDirection|fontScale"/>
         <activity android:name=".Game" android:exported="false" android:process=":game" android:launchMode="singleTask"

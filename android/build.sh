@@ -11,7 +11,7 @@ cmake -S "$game" -B "$build" -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" \
   -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-29 -DANDROID_STL=c++_static \
   -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_BUILD_TYPE=Release \
-  -DRAC_ENGINE_DIR="$engine" -DRAC1_NET_LOBBY=ON -DRAC1_MOVIES=OFF \
+  -DRAC_ENGINE_DIR="$engine" -DRAC1_NET_LOBBY=ON -DRAC1_MOVIES=ON \
   -DRAC1_VULKAN=REQUIRED -DRAC1_GLSLC="$(command -v glslc)" -DRAC1_NO_GENERATED=OFF
 cmake --build "$build" --target rac1-native -j "${JOBS:-6}"
 python3 tools.py "${RAC_TOOL_CACHE:-$HOME/.cache/rac-android}"

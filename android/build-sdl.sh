@@ -29,7 +29,7 @@ for n in "${chapters[@]}"; do
     fi
     game=$(realpath "$game")
     build="${out}-$n"
-    flags=("${common[@]}" "-D${prefix}_GLSLC=$(command -v glslc)" "-D${prefix}_MOVIES=OFF")
+    flags=("${common[@]}" "-D${prefix}_GLSLC=$(command -v glslc)" "-D${prefix}_MOVIES=ON")
     if [[ "$n" != 3 ]]; then flags+=("${vk[@]}"); fi
     if [[ "$n" != 4 ]]; then flags+=("-D${prefix}_DEVTOOLS=OFF"); fi
     kit=()

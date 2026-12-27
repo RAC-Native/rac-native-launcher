@@ -29,43 +29,44 @@ final class TouchPad extends View {
         layoutKeys(getWidth(), getHeight());
     }
 
-    TouchPad(Context c) {
+    private final PadLayout layout;
+    private final boolean editing;
+    private int dragged=-1;
+    private float prevX,prevY;
+
+    TouchPad(android.app.Activity activity) {
+        this(activity,PadLayout.read(activity.getIntent().getStringExtra("padLayout")),false);
+    }
+    TouchPad(Context c,PadLayout layout,boolean editing) {
         super(c);
+        this.layout=layout;
+        this.editing=editing;
         ink.setTextAlign(Paint.Align.CENTER);
         for (int i=0;i<keys.length;i++) keys[i]=new PointF();
     }
     @Override protected void onSizeChanged(int w,int h,int oldW,int oldH) {
-        release();
+        if (!editing) release();
         layoutKeys(w,h);
     }
+    void refresh() { layoutKeys(getWidth(), getHeight()); }
     private void layoutKeys(int w,int h) {
-        float r=radius=menu ? Math.min(h*.037f,w*.019f) : Math.min(h*.047f,w*.032f);
-        sticks[0].set(3.55f*r,h-3.6f*r);
-        sticks[1].set(w-3.55f*r,h-3.6f*r);
-        for (int side=0;side<2;side++) {
-            float x=sticks[side].x, y=menu ? h*.52f : h-10.2f*r;
-            keys[side==0?11:3].set(x,y-2.15f*r);
-            keys[side==0?12:1].set(x+2.15f*r,y);
-            keys[side==0?13:0].set(x,y+2.15f*r);
-            keys[side==0?14:2].set(x-2.15f*r,y);
-            keys[4+side].set(x,4.6f*r);
-            keys[15+side].set(x,2*r);
-            if (menu) {
-                keys[9+side].set(x,h-5*r);
-                keys[6+side].set(x,h-2.2f*r);
-            } else {
-                keys[9+side].set(side==0?7.4f*r:w-7.4f*r,h-2*r);
-                keys[6+side].set(w*.5f+(side==0?-2.25f:2.25f)*r,h-1.6f*r);
-            }
-        }
+        layout.arrange(w,h,menu);
+        radius=layout.radius;
+        for (int i=0;i<keys.length;i++) keys[i].set(layout.x[i],layout.y[i]);
+        for (int i=0;i<2;i++) sticks[i].set(layout.x[PadLayout.LEFT+i],layout.y[PadLayout.LEFT+i]);
+        invalidate();
+    }
+    private void color(int argb) {
+        ink.setColor(argb);
+        ink.setAlpha((argb>>>24)*layout.opacity/100);
     }
     private void circle(Canvas c,PointF p,float r,boolean on) {
         ink.setStyle(Paint.Style.FILL);
-        ink.setColor(on?0xc0ffb463:0x55203246);
+        color(on?0xc0ffb463:0x55203246);
         c.drawCircle(p.x,p.y,r,ink);
         ink.setStyle(Paint.Style.STROKE);
         ink.setStrokeWidth(radius*.05f);
-        ink.setColor(on?0xffffdb97:0x9de2f1ff);
+        color(on?0xffffdb97:0x9de2f1ff);
         c.drawCircle(p.x,p.y,r,ink);
     }
     @Override protected void onDraw(Canvas c) {
@@ -75,7 +76,7 @@ final class TouchPad extends View {
             boolean pressed=(bits & (1<<i))!=0;
             circle(c,key,radius,pressed);
             ink.setStyle(Paint.Style.FILL);
-            ink.setColor(pressed?0xff152338:0xe6ffffff);
+            color(pressed?0xff152338:0xe6ffffff);
             ink.setTextSize(radius*(i==6||i==7?.42f:i<4?1.26f:.68f));
             c.drawText(LABEL[i],key.x,key.y-(ink.ascent()+ink.descent())/2,ink);
         }
@@ -107,6 +108,17 @@ final class TouchPad extends View {
     }
     @Override public boolean onTouchEvent(MotionEvent e) {
         int action=e.getActionMasked();
+        if (editing) {
+            float x=e.getX(), y=e.getY();
+            if (action==MotionEvent.ACTION_DOWN) dragged=layout.hit(x,y);
+            if (action==MotionEvent.ACTION_MOVE && dragged>=0) {
+                layout.drag(dragged,x-prevX,y-prevY);
+                refresh();
+            }
+            if (action==MotionEvent.ACTION_UP || action==MotionEvent.ACTION_CANCEL) dragged=-1;
+            prevX=x; prevY=y;
+            return true;
+        }
         if (action == MotionEvent.ACTION_CANCEL) { release(); return true; }
         // One gesture owns either a menu pointer or a pad control until lift.
         // Never reinterpret a slider drag crossing a button as a pad press.

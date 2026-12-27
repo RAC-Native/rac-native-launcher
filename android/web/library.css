@@ -24,3 +24,6 @@ p{color:#bacde7;line-height:1.5;overflow-wrap:anywhere;white-space:pre-line}
 progress{width:90%;accent-color:var(--accent)}
 footer{border-top:1px solid #ffffff24;padding-top:2vh}
 .pl-spin{animation:spin linear infinite}@keyframes spin{to{transform:translateX(-200px)}}
+.shade,.shade:active,.shade:focus{position:fixed;inset:0;z-index:5;width:100%;height:100%;border:0;border-radius:0;outline:none;background:#000;transform:none;color:#677584}
+.shade span{position:absolute;left:8%;top:12%;font-size:clamp(12px,1.3vw,18px);animation:drift 83s linear infinite alternate}
+@keyframes drift{to{left:58%;top:81%}}
