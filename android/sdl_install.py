@@ -47,17 +47,29 @@ def digest(path):
         return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
-def translation_key(recipe, image, binaries):
+def translation_keys(recipe, image, binaries):
+    # The signed kit lists only reviewed installer revisions with identical
+    # translation semantics. Never read compatibility metadata from the cache.
     # Preserve unit order: the recipe maps source names to flags by index.
     # Host objects and link arguments can change without translating the disc.
     inputs = {k:v for k,v in recipe.items() if k != 'link'}
     key = hashlib.sha256(json.dumps(inputs, separators=(',', ':')).encode())
 
+    keys=[key]
     def include(name, path):
-        key.update(name.encode() + b'\0' + digest(path).encode())
+        data=name.encode()+b'\0'+digest(path).encode()
+        for candidate in keys:
+            candidate.update(data)
 
     include('iso', image)
-    include('installer', Path(__file__))
+    current=digest(Path(__file__))
+    versions=[current]
+    policy=Path('kit/compatible.json')
+    if recipe['chapter'] in (2,3) and policy.is_file():
+        versions.extend(json.loads(policy.read_text()).get(current,[]))
+    keys=[key.copy() for _ in versions]
+    for candidate,version in zip(keys,versions):
+        candidate.update(b'installer\0'+version.encode())
     include('clang', binaries/'libclang-bin.so')
     if recipe['chapter'] != 2:
         tool = 'librac3-unpack.so' if recipe['chapter'] == 3 else 'libdl-unpack.so'
@@ -74,14 +86,18 @@ def translation_key(recipe, image, binaries):
     for path in sorted((lib/'clang/21').rglob('*')):
         if path.is_file():
             include(str(path.relative_to(lib)), path)
-    return key.hexdigest()
+    return [candidate.hexdigest() for candidate in keys]
+
+
+def translation_key(recipe, image, binaries):
+    return translation_keys(recipe,image,binaries)[0]
 
 
 def objects_for(recipe, directory=Path('compiled')):
     return [directory/f'unit{i}.o' for i in range(len(recipe['units']))]
 
 
-def reuse_objects(recipe, key):
+def reuse_objects(recipe, key, compatible=()):
     # Only read the active slot. Never take paths or linker arguments from
     # the cache. A partial copy is disposable, like any other staging file.
     slot = Path.cwd().name
@@ -91,7 +107,7 @@ def reuse_objects(recipe, key):
     objects = objects_for(recipe)
     try:
         manifest = json.loads((previous/'manifest.json').read_text())
-        if not isinstance(manifest, dict) or manifest.get('key') != key:
+        if not isinstance(manifest, dict) or manifest.get('key') not in (key,*compatible):
             return False
         hashes = manifest.get('objects')
         if not isinstance(hashes, list) or len(hashes) != len(objects):
@@ -334,8 +350,8 @@ def main():
     if mode not in ('build','update'):
         sys.exit('Modalità sconosciuta')
     status(17,'Verifica del disco e dei file di compilazione…')
-    key = translation_key(recipe, image, binaries)
-    reuse = mode == 'update' and reuse_objects(recipe, key)
+    key,*compatible = translation_keys(recipe, image, binaries)
+    reuse = mode == 'update' and reuse_objects(recipe, key, compatible)
     generate(chapter, image, binaries, reuse)
     directory = Path("compiled")
     if reuse:

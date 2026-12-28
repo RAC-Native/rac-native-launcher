@@ -8,7 +8,15 @@ The preview runs in its own package, `it.racnative.launcher.preview`. It keeps i
 2. Select RAC1 and choose a supported personal disc image with the Android document picker. The launcher makes a private copy. No all-files permission, root, PC connection or separate Termux app is needed for setup.
 3. The installer checks the disc, extracts its files, runs the game's generators, compiles the disc-dependent translation units with Clang, links against the packaged native port and engine and checks the files against the entire ISO. It runs the game's own data conversion steps before switching slots. A failure leaves the selected installation unchanged.
 4. Start the game with Play. D-pad or left stick navigates the library. Down selects the actions, left/right cycles them, A confirms, B returns. The touchscreen toggle enables or hides both sticks and the virtual buttons. In RAC1 the Touchscreen page enables the overlay again. Use Edit touch controls to move individual controls, adjust scale and opacity or reset the layout. The launcher keeps each chapter’s layout separately.
-5. The APK check looks at the ten most recent launcher releases, including previews, for `rac-native-android-arm64-<versionCode>.apk`. A higher version opens the releases page on request. Install a matching, signed APK through Android. Then use Update to rebuild from the cached ISO with the installed kit. There is no unattended install or checkout of remote Git branches. No Android release has been published by this work.
+5. Open **Setup** to choose a new disc or rebuild from the saved copy. Review the space estimate and the previous version before proceeding. After disc verification a new build replaces the inactive slot. The active game and saves remain in place. The log shows the last 8 KiB of installer output on this device. **3D scale** in RAC1 can override the 3D resolution at launch (75% or 50%). Choose **In-game** to follow the saved setting. The override does not edit the game's settings.
+
+### Launcher updates
+
+**Updates** is separate from the per-game setup. Direct APK builds default to manual checks. Tap the mode button to cycle through manual, daily check at startup, and automatic download on unmetered connections. Checks use the latest 30 GitHub releases. Only debug builds consider pre-releases. The download stays in private cache until Android confirms installation. After granting Android permission to install from this source, return and tap **Install APK** again. Updating the launcher never triggers an unattended game build.
+
+For direct distribution, use a stable signing key and upload an asset named `rac-native-android-arm64-<versionCode>.apk` with the matching Android version code. The launcher requires a SHA-256 digest from GitHub, a matching package ID and signer, and a higher version code. An APK signed by another developer’s debug key will fail verification. Never uninstall to bypass a signature error. Uninstalling erases the app’s private saves.
+
+Use `gradle -Pdistribution=play :app:assembleDebug` to test the store-specific source set. It delegates updates to Google Play and excludes the direct updater and installation permission. This preview still uses the development package ID. A production package, signing, SDK requirements, licensing and review of locally generated native code are still pending. No store submission has been made.
 
 ### Updates and controls in preview 9
 
@@ -97,7 +105,7 @@ After updating the game, stand on level ground with the wrench. Hold left or rig
 
 ## Four-chapter developer build
 
-Run `bash android/build.sh` from the launcher checkout. The default adds the SDL ports whose reference trees are present. Set `RAC_ANDROID_GAMES="2 3 4"` to require all three, or set it to an empty string for RAC1 alone. Set `SDL_ANDROID_DIR` to an existing Android SDL 3.4.2 install prefix or let the script verify and build the pinned upstream source. The build host also needs Ninja on PATH.
+Run `bash android/build.sh` from the launcher checkout. The default adds RAC2 and RAC3 when their reference trees are present. Deadlocked is paused and excluded from normal builds. Set `RAC_ANDROID_GAMES="2 3 4"` to require all three, or set it to an empty string for RAC1 alone. Set `SDL_ANDROID_DIR` to an existing Android SDL 3.4.2 install prefix or let the script verify and build the pinned upstream source. The build host also needs Ninja on PATH.
 
 | Chapter | Optional root override | Local reference input | Current Android disc support |
 | --- | --- | --- | --- |
@@ -113,7 +121,7 @@ RAC2 and Deadlocked import Vulkan 1.3 commands and require Android 13+. Allow at
 
 If compilation is interrupted, retry with the same disc. The installer regenerates the source, then verifies each finished object against the kit and ISO key, generated source and object checksums. A changed kit or disc invalidates that attempt. These temporary files stay in the chapter’s private `partial-a` or `partial-b` directory until linking and export succeed. A compiler that outlives its parent writes only to a unique temporary file.
 
-Each new slot retains a private `compiled` directory. Only **Update** with the saved ISO can reuse it. The installer hashes the full image, ordered compilation recipe, translator inputs, installer, compiler, unpacker and headers. It copies each numbered object from the active slot and checks its SHA-256 against the saved manifest. A missing, damaged or incompatible cache triggers a full translation and compilation. Host objects and linker arguments always come from the newly installed kit. The installer links again and creates fresh runtime exports before activation. Each slot needs space for its own copy. Never share these directories or include them in an APK.
+Each new slot retains a private `compiled` directory. Only **Build from saved ISO** can reuse it. For RAC2 and RAC3 the kit can identify known equivalent installer revisions by SHA-256. A changed installer disables this migration unless both versions are explicitly reviewed. Every other translation input and object digest must still match. The installer hashes the full image, ordered compilation recipe, translator inputs, installer, compiler, unpacker and headers. It copies each numbered object from the active slot and checks its SHA-256 against the saved manifest. A missing, damaged or incompatible cache triggers a full translation and compilation. Host objects and linker arguments always come from the newly installed kit. The installer links again and creates fresh runtime exports before activation. Each slot needs space for its own copy. Never share these directories or include them in an APK.
 
 On a Linux host with SDL3 and a JDK, run these checks from this directory.
 

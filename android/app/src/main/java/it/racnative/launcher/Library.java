@@ -35,7 +35,29 @@ public final class Library extends Activity {
     private boolean supported(int id) {
         return (id == 1 || id == 3 || android.os.Build.VERSION.SDK_INT >= 33);
     }
-    private static boolean available;
+    private static long started;
+    private static volatile boolean resumed;
+    private static final android.os.Handler ui=new android.os.Handler(android.os.Looper.getMainLooper());
+    static void postUpdate(Runnable task) {
+        ui.post(()->{
+            task.run();
+            Library a=current.get();
+            if (a!=null && a.web!=null && !a.isDestroyed()) a.state();
+        });
+    }
+    static void openInstaller(Intent intent) {
+        ui.post(()->{
+            Library a=current.get();
+            if (a==null || !resumed || busy || picking || a.isDestroyed() || !a.hasWindowFocus()) return;
+            try { a.startActivity(intent); }
+            catch (ActivityNotFoundException | SecurityException e) { a.update("Installer unavailable",0); }
+        });
+    }
+    @Override protected void onResume() { super.onResume(); resumed=true; if(web!=null) state(); }
+    @Override protected void onPause() { resumed=false; super.onPause(); }
+    private int required(boolean importing) { return (selected==1?7:14)+(importing?5:0); }
+    private static boolean italian() { return "it".equals(java.util.Locale.getDefault().getLanguage()); }
+
     private long version;
 
     @Override protected void onCreate(Bundle saved) {
@@ -76,6 +98,7 @@ public final class Library extends Activity {
         });
         setContentView(web);
         web.loadUrl(ORIGIN+"index.html");
+        Updates.startup(this);
     }
     @Override protected void onSaveInstanceState(Bundle out) {
         out.putInt("chapter",selected);
@@ -138,8 +161,21 @@ public final class Library extends Activity {
                 .put("autoScaleMax",prefs.getInt("autoScaleMax",0))
                 .put("canRestore",canRestore()).put("built",prefs.getLong("built",0)).put("apk",version).put("kit",BuildConfig.KIT_REVISIONS[selected])
                 .put("progress",progress).put("hasDisc",activeDisc().isFile()).put("touch",prefs.getBoolean("touch",true))
-                .put("available",available).put("outdated",ready() && prefs.getLong("built",0)<BuildConfig.KIT_REVISIONS[selected])
+                .put("minimum",required(false)).put("previous",prefs.getLong("previousBuild",0))
+                .put("elapsed",busy?(android.os.SystemClock.elapsedRealtime()-started)/1000:0)
+                .put("lastDuration",prefs.getLong("lastDuration",0))
+                .put("interrupted",!busy && prefs.getBoolean("running",false))
+                .put("hasLog",new File(root,"setup.log").isFile())
+                .put("outdated",ready() && prefs.getLong("built",0)<BuildConfig.KIT_REVISIONS[selected])
                 .put("space",getFilesDir().getUsableSpace()/GIB);
+            Updates.state(this,data);
+            org.json.JSONArray games=new org.json.JSONArray();
+            for(int i=1;i<=4;i++) {
+                SharedPreferences g=getSharedPreferences(i==1?"library":"library"+i,MODE_PRIVATE);
+                long build=g.getLong("built",0);
+                games.put(!packaged[i]?"missing":build==0?"new":build<BuildConfig.KIT_REVISIONS[i]?"update":"ready");
+            }
+            data.put("games",games);
             web.evaluateJavascript("window.renderState?.("+data+")",null);
         } catch (org.json.JSONException e) { throw new IllegalStateException(e); }
     }
@@ -166,7 +202,7 @@ public final class Library extends Activity {
         }
         @JavascriptInterface public void cycleAutoScale() {
             runOnUiThread(() -> {
-                if (!busy && !picking && selected==4) {
+                if (!busy && !picking && (selected==1 || selected==4)) {
                     int cap=prefs.getInt("autoScaleMax",0);
                     prefs.edit().putInt("autoScaleMax",(cap+1)%3).apply();
                 }
@@ -209,25 +245,27 @@ public final class Library extends Activity {
                     .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), PICK);
             });
         }
-        @JavascriptInterface public void updates() {
+        @JavascriptInterface public void updates(String key) {
             runOnUiThread(() -> {
-                if (busy) return;
-                if (available) {
-                    try { startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(Updates.RELEASES))); }
-                    catch (ActivityNotFoundException e) { update("Browser non disponibile",0); }
-                    return;
-                }
-                busy=true;
-                update("Ricerca aggiornamenti Android…",0);
-                worker.execute(() -> {
-                    try {
-                        int newest=Updates.latest();
-                        available=newest>version;
-                        update(available ? "Disponibile APK "+newest+" · dopo l’installazione aggiorna il gioco" :
-                            newest==0 ? "Nessun APK Android pubblicato nelle ultime release" : "Launcher aggiornato",0);
-                    } catch (Exception e) { update("Controllo aggiornamenti non riuscito · "+e.getMessage(),0); }
-                    finally { runOnUiThread(() -> { busy=false; state(); }); }
-                });
+                if (busy || picking) return;
+                try { Updates.action(Library.this,key); }
+                catch(ActivityNotFoundException | SecurityException e) { update("Store unavailable",0); }
+                state();
+            });
+        }
+        @JavascriptInterface public void viewLog() {
+            runOnUiThread(()->{
+                if (busy || picking) return;
+                try(RandomAccessFile file=new RandomAccessFile(new File(root,"setup.log"),"r")) {
+                    int size=(int)Math.min(8192,file.length());
+                    file.seek(file.length()-size);
+                    byte[] data=new byte[size];
+                    file.readFully(data);
+                    new android.app.AlertDialog.Builder(Library.this)
+                        .setTitle(italian()?"Registro installazione":"Installation log")
+                        .setMessage(new String(data,java.nio.charset.StandardCharsets.UTF_8))
+                        .setPositiveButton(android.R.string.ok,null).show();
+                } catch(IOException e) { update(italian()?"Registro non disponibile":"Log unavailable",0); }
             });
         }
         @JavascriptInterface public void rebuild() { runOnUiThread(() -> build(null)); }
@@ -263,6 +301,8 @@ public final class Library extends Activity {
     private void build(Uri uri) {
         if (busy || picking || !packaged[selected] || !supported(selected)) return;
         busy=true;
+        started=android.os.SystemClock.elapsedRealtime();
+        prefs.edit().putBoolean("running",true).apply();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         update("Preparazione…",0);
         worker.execute(() -> {
@@ -272,7 +312,7 @@ public final class Library extends Activity {
                 boolean next = !slotB();
                 File target = new File(root, next?"b":"a");
                 File disc = activeDisc();
-                if (root.getUsableSpace() < ((selected==1?7:14)+(uri==null?0:5))*GIB) throw new IOException("Spazio insufficiente");
+                if (root.getUsableSpace() < required(uri!=null)*GIB) throw new IOException("Spazio insufficiente");
                 if (uri!=null) {
                     try (InputStream in=getContentResolver().openInputStream(uri);
                          OutputStream out=new FileOutputStream(tmp)) {
@@ -284,7 +324,7 @@ public final class Library extends Activity {
                             size+=n;
                             if (size>5*GIB) throw new IOException("Immagine troppo grande");
                             out.write(block,0,n);
-                            int pct=(int)(size*15/(4*GIB));
+                            int pct=(int)(size*15/(5*GIB));
                             if (pct!=last) { update("Importazione ISO…",pct); last=pct; }
                         }
                     }
@@ -311,6 +351,8 @@ public final class Library extends Activity {
                     .putString("disc",candidate.getName()).putLong("built",BuildConfig.KIT_REVISIONS[selected]);
                 // Only same-disc updates leave a playable previous version.
                 if (uri==null && ready()) activate.putLong("previousBuild",prefs.getLong("built",0));
+                activate.putLong("lastDuration",(android.os.SystemClock.elapsedRealtime()-started)/1000)
+                    .remove("running");
                 if (!activate.commit()) throw new IOException("Salvataggio non riuscito");
                 if (uri!=null) disc.delete();
                 update("Installazione completata",100);
@@ -318,6 +360,7 @@ public final class Library extends Activity {
                 Log.e("RacInstall","Setup failed",e);
                 update("Installazione interrotta · "+e.getMessage(),0);
             } finally {
+                prefs.edit().remove("running").apply();
                 tmp.delete();
                 runOnUiThread(() -> {
                     busy=false;

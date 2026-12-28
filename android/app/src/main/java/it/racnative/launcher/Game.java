@@ -92,6 +92,9 @@ public final class Game extends NativeActivity implements InputManager.InputDevi
             File slot = new File(getFilesDir(), getIntent().getBooleanExtra("slotB", false) ? "b" : "a");
             Os.setenv("RAC_ANDROID_ROOT", slot.getAbsolutePath(), true);
             Os.setenv("RAC_ANDROID_USER", new File(getFilesDir(),"userdata").getAbsolutePath(),true);
+            int scale=getIntent().getIntExtra("autoScaleMax",0);
+            if (scale==1 || scale==2) Os.setenv("RAC1_RENDER_SCALE",scale==1?"75":"50",true);
+            else Os.unsetenv("RAC1_RENDER_SCALE");
             Os.setenv("RAC_ANDROID_TOUCH", getIntent().getBooleanExtra("touch", true) ? "1" : "0", true);
         } catch (android.system.ErrnoException e) {
             throw new IllegalStateException(e);

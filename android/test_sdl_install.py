@@ -255,3 +255,29 @@ else:
             self.assertIn('-O1 -O0 -Xclang -disable-llvm-passes -c boot.cpp',
                           next(a for a in args if 'boot.cpp' in a))
             self.assertIn('-O1 -c small.cpp', next(a for a in args if 'small.cpp' in a))
+
+    def test_reviewed_installer_migration(self):
+        import sdl_install
+        from contextlib import chdir
+        from unittest.mock import patch
+        self.seed_cache()
+        with chdir(self.slot), patch.dict(os.environ, PYTHONHOME=str(self.root)):
+            recipe=json.loads(Path('kit/recipe.json').read_text())
+            args=recipe,self.root/'disc.iso',self.root/'bin'
+            current=sdl_install.digest(Path(sdl_install.__file__))
+            policy=Path('kit/compatible.json')
+            policy.write_text(json.dumps({current:['0'*64]}))
+            key,legacy=sdl_install.translation_keys(*args)
+            self.assertNotEqual(key,legacy)
+            policy.write_text(json.dumps({'1'*64:['0'*64]}))
+            self.assertEqual(sdl_install.translation_keys(*args),[key])
+            policy.write_text(json.dumps({current:['0'*64]}))
+            manifest=self.root/'a/compiled/manifest.json'
+            m=json.loads(manifest.read_text())
+            self.assertEqual(key,m['key'])
+            m['key']=legacy
+            manifest.write_text(json.dumps(m))
+        result=self.invoke('update')
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertIn('Riutilizzo',result.stdout)
+        self.assertEqual(json.loads((self.slot/'compiled/manifest.json').read_text())['key'],key)

@@ -14,7 +14,7 @@ vk=(-DVulkan_INCLUDE_DIR="$out/_deps/vulkan_headers-src/include"
     -DVulkan_LIBRARY="$ndk/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/33/libvulkan.so")
 jni=app/build/bundle/jniLibs/arm64-v8a
 rm -f app/build/bundle/assets/port{2,3,4}.zip "$jni"/lib{rac2-extract,rac3-unpack,rac3-levelcore,dl-unpack,dl-levelcore}.so
-read -r -a chapters <<< "${RAC_ANDROID_GAMES-2 3 4}"
+read -r -a chapters <<< "${RAC_ANDROID_GAMES-2 3}"
 for n in "${chapters[@]}"; do
     case "$n" in
         2) game=${RAC2_DIR:-../../rac2-native-game}; target=rac2-native; ref=build/gen/images.cpp; prefix=RAC2;;

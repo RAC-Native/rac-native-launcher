@@ -194,6 +194,14 @@ def make(args, kit):
     archive.parent.mkdir(parents=True,exist_ok=True)
     with zipfile.ZipFile(archive.with_suffix('.tmp'),'w',zipfile.ZIP_DEFLATED,compresslevel=2) as z:
         z.write('sdl_install.py','install.py')
+        # 9 -> 10 only changed DL compilation. 14 adds this cache migration.
+        # Pin both ends. Editing sdl_install.py disables migration by default.
+        if args.chapter in (2,3):
+            z.writestr('kit/compatible.json',json.dumps({
+                '85b34d8480774f8147602c006384fd60a7176fcd467eac0a129a27583d575c5e': [
+                    '0754411b72fdc2150dc2f517bb31863a435aff1287043054967ad9629b49b5b3',
+                    'ade713dece0a829585aa9c18b4c1758f43de4ae00e4d3ec585048e416f99b90d'
+                ]}))
         folders=['tools/codegen','tools/setup.json','src/game/*.h','src/game/*.hpp'] if args.chapter!=2 else ['tools/setup.py','tools/recomp','tools/disc','tools/codegen']
         if args.chapter==3:
             folders.extend(str(f.relative_to(game)) for f in scripts)

@@ -42,8 +42,12 @@ def sample():
                   thermal_status=number(r'Thermal Status:\s*(\d+)',read('dumpsys','thermalservice')))
     if activity in ('Game','SdlGame'):
         layers = read('dumpsys','SurfaceFlinger','--list')
-        layer = next((s for s in layers.splitlines() if 'SurfaceView' in s
-                      and 'launcher.' + activity in s and 'BLAST' in s), None)
+        # Samsung reports RequestedLayerState{name parentId=...}. NativeActivity
+        # presents on its own VRI layer. The SDL surface is a separate child.
+        names=[re.sub(r'^RequestedLayerState\{(.+?)(?: parentId=.*|\})$',r'\1',s) for s in layers.splitlines()]
+        layer=next((s for s in names if 'SurfaceView' in s and 'launcher.'+activity in s and 'BLAST' in s),None)
+        if not layer and activity=='Game':
+            layer=next((s for s in names if s.startswith('VRI-'+PACKAGE+'/') and '.Game$' in s),None)
         if layer:
             times = presentation_times(read('dumpsys','SurfaceFlinger','--latency',layer))
             result.update(presents=len(times), last_present_ns=times[-1] if times else None)

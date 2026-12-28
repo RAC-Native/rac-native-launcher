@@ -72,3 +72,28 @@ with open('steps','a') as log:
         self.assertNotEqual(self.invoke('update').returncode,0)
         self.assertFalse((self.target/'game.so').exists())
         self.assertFalse((self.target/'steps').exists())
+
+    def test_detects_corrupt_native_object(self):
+        import shutil
+        first=self.invoke('update')
+        self.assertEqual(first.returncode,0,first.stderr)
+        shutil.copytree(self.target/'build',self.active/'build')
+        for corrupt in (False,True):
+            if corrupt:
+                (self.active/'build/gen0.o').write_bytes(b'damaged')
+            for name in ('assets','build'):
+                shutil.rmtree(self.target/name)
+            result=self.invoke('update')
+            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertIn('cache '+('0' if corrupt else '1'),result.stdout)
+            self.assertEqual((self.target/'game.so').read_text(),'previous')
+
+    def test_header_change_forces_compilation(self):
+        import shutil
+        self.assertEqual(self.invoke('update').returncode,0)
+        shutil.copytree(self.target/'build',self.active/'build')
+        shutil.rmtree(self.target/'assets')
+        (self.target/'kit/version.h').write_text('#define REVISION 2')
+        result=self.invoke('update')
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertIn('cache 0',result.stdout)
