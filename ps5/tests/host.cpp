@@ -1,6 +1,8 @@
 // ps5/tests/host.cpp: the launcher on a computer: host <the app's folder> <out folder> <script>. The script's words: a button's name
 // (pressed for one picture), wait (a second and a half), shot:<name> (the picture written as <name>.ppm), arg:<text> (given at the start), sounds (every sound
-// one after the other, written as sounds.wav: heard, and not cut).
+// one after the other, written as sounds.wav: heard, and not cut). LAUNCHER_CONSOLE=wiiu: as on the Wii U (the app's folder is the SD
+// card, with what the program ships in <card>/content), LAUNCHER_SCALE: the picture's. turn: the picture drawn where it changed only,
+// for a second, and compared with the whole of it.
 #include "../src/app.h"
 
 #include <cstdio>
@@ -8,6 +10,23 @@
 #include <map>
 
 static bool sounds(const std::string& path);
+
+// What draw_changes leaves on the screen is what draw would have put there, press after press
+static bool turns(launcher::App& app, launcher::App& whole) {
+    using namespace launcher;
+    int drawn = 0, planets = 0, none = 0;
+    for (const unsigned b : {0u, unsigned{kRight}, 0u, unsigned{kLeft}, unsigned{kOptions}, unsigned{kDown}, unsigned{kDown}, unsigned{kDown}, unsigned{kCross}, 0u, 0u, 0u, 0u, 0u, 0u, unsigned{kCircle},
+                             unsigned{kSquare}, unsigned{kCircle}, unsigned{kCircle}, 0u, unsigned{kCircle}, 0u})
+        for (int k = 0; k < 14; ++k) {  // (0.7 s)
+            app.update(k == 0 ? b : 0, 0.05f), whole.update(k == 0 ? b : 0, 0.05f);
+            Area a;
+            const Image &one = app.draw_changes(a), &other = whole.draw();
+            ++(a.w == 0 ? none : a.w == one.w ? drawn : planets);
+            if (one.px != other.px) return std::printf("turn: a different picture (button %u, %d)\n", b, k), false;
+        }
+    std::printf("turn: %d whole, %d the planet alone, %d nothing\n", drawn, planets, none);
+    return drawn > 0 && planets > 0 && none > 0;
+}
 
 int main(int argc, char** argv) {
     using namespace launcher;
@@ -17,6 +36,8 @@ int main(int argc, char** argv) {
         if (std::string(argv[i]).rfind("arg:", 0) == 0) args.push_back(argv[i] + 4);
     Host h;
     h.root = argv[1];
+    if (const char* c = std::getenv("LAUNCHER_CONSOLE"); c != nullptr && std::string(c) == "wiiu") h.console = kWiiU, h.shipped = h.root + "/content";
+    if (const char* s = std::getenv("LAUNCHER_SCALE"); s != nullptr) h.scale = std::strtof(s, nullptr);
     h.language = std::getenv("LAUNCHER_LANGUAGE") != nullptr ? std::atoi(std::getenv("LAUNCHER_LANGUAGE")) : 0;
     h.version = "test";
     h.clock = [] { return std::string("20:45"); };
@@ -26,7 +47,7 @@ int main(int argc, char** argv) {
         std::snprintf(s, sizeof s, "20261226-2045%02d", n++);
         return std::string(s);
     };
-    h.start = [](const std::string& p, const std::vector<std::string>& a) { return std::printf("start %s %s\n", p.c_str(), a.empty() ? "" : a[0].c_str()), -1; };
+    h.start = [](const std::string& p, const std::vector<std::string>& a) { return std::printf("start %s %s\n", p.c_str(), a.empty() ? "" : a[0].c_str()), std::getenv("LAUNCHER_STARTS") != nullptr ? Host::kStarted : -1; };
     h.quit = [] { std::printf("quit\n"); };
     App app(h, args);
     const std::map<std::string, unsigned> names = {{"up", kUp}, {"down", kDown}, {"left", kLeft}, {"right", kRight}, {"cross", kCross}, {"circle", kCircle},
@@ -36,6 +57,9 @@ int main(int argc, char** argv) {
         if (w.rfind("arg:", 0) == 0) continue;
         if (w == "wait") {
             for (int k = 0; k < 90; ++k) app.update(0, 1.0f / 60);
+        } else if (w == "turn") {
+            App whole(h, args);  // (drawn whole each time)
+            if (!turns(app, whole)) return 1;
         } else if (w.rfind("shot:", 0) == 0) {
             const Image& im = app.draw();
             std::FILE* f = std::fopen((std::string(argv[2]) + "/" + w.substr(5) + ".ppm").c_str(), "wb");

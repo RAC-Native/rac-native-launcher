@@ -99,8 +99,16 @@ inline constexpr const char* kTexts[static_cast<std::size_t>(T::kCount)][kLangua
     /* kOff */ {"No", "Off", "Non", "No", "Aus"},
 };
 
-inline std::string text(T t, int language, const std::string& value = {}) {
+// A console's own words for a text (console.h), instead of the table's
+struct Words {
+    T t;
+    const char* in[kLanguageCount];
+};
+
+inline std::string text(T t, int language, const std::string& value = {}, const Words* own = nullptr) {
     std::string s = kTexts[static_cast<std::size_t>(t)][language];
+    for (; own != nullptr && own->t != T::kCount; ++own)
+        if (own->t == t) s = own->in[language];
     if (const std::size_t at = s.find("{0}"); at != std::string::npos) s.replace(at, 3, value);
     return s;
 }

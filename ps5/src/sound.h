@@ -26,13 +26,6 @@ public:
 private:
     struct Player;  // (the music's)
     enum class Wave { kFm, kSquare, kSaw, kNoise };
-    struct Voice {
-        Wave wave;
-        float f0, f1, c0, c1, ratio, depth, volume, attack, seconds;
-        int wait, at = 0;
-        double phase = 0, other = 0;
-        float z1 = 0, z2 = 0;  // (the filter's)
-    };
     struct Filter {
         float b0, b1, b2, a1, a2;
         float run(float x, float& z1, float& z2) const {
@@ -41,6 +34,15 @@ private:
             z2 = b2 * x - a2 * y;
             return y;
         }
+    };
+    struct Voice {
+        Wave wave;
+        float f0, f1, c0, c1, ratio, depth, volume, attack, seconds;
+        int wait, at = 0;
+        double phase = 0, other = 0;
+        float z1 = 0, z2 = 0;  // (the filter's)
+        float loud = 0, louder = 0, f = 0, shake = 0;  // (worked out every kHold samples: the volume and its step, the pitch, FM's depth)
+        Filter filter{};
     };
     static Filter low(float hz, float q_db);
     static Filter band(float hz, float q);

@@ -10,6 +10,7 @@
 #include <cerrno>
 #include <cstdio>
 #include <cstring>
+#include <vector>
 
 namespace launcher {
 
@@ -27,22 +28,34 @@ std::int64_t file_size(const std::string& path) {
 }
 
 namespace {
+// Defined on a console whose disk does not rename over a file that is there (the Wii U's SD card): the old one is put aside first, and
+// a file that is missing because the program was stopped between the two is found there
+#ifdef LAUNCHER_RENAME_ASIDE
+constexpr bool kAside = true;
+#else
+constexpr bool kAside = false;
+#endif
+std::string aside(const std::string& path) { return path + ".old"; }
+
 std::string read_from(const std::string& path, std::int64_t from, std::size_t most) {
     std::string out;
     const int fd = open(path.c_str(), O_RDONLY);
     if (fd < 0) return out;
-    char buf[65536];
+    if (from > 0 && lseek(fd, static_cast<off_t>(from), SEEK_SET) < 0) return close(fd), out;
+    std::vector<char> buf(std::min<std::size_t>(most, 65536));
     while (out.size() < most) {
-        const ssize_t n = pread(fd, buf, std::min(sizeof buf, most - out.size()), static_cast<off_t>(from + static_cast<std::int64_t>(out.size())));
+        const ssize_t n = read(fd, buf.data(), std::min(buf.size(), most - out.size()));
         if (n <= 0) break;
-        out.append(buf, static_cast<std::size_t>(n));
+        out.append(buf.data(), static_cast<std::size_t>(n));
     }
     close(fd);
     return out;
 }
 }  // namespace
 
-std::string read_file(const std::string& path, std::size_t most) { return read_from(path, 0, most); }
+std::string read_file(const std::string& path, std::size_t most) {
+    return read_from(kAside && !exists(path) && exists(aside(path)) ? aside(path) : path, 0, most);
+}
 std::string read_end(const std::string& path, std::size_t most) {
     return read_from(path, std::max<std::int64_t>(0, file_size(path) - static_cast<std::int64_t>(most)), most);
 }
@@ -60,6 +73,15 @@ bool write_file(const std::string& path, const std::string& data) {
     bool ok = at == data.size() && fsync(fd) == 0;
     ok = close(fd) == 0 && ok;
     chmod(part.c_str(), 0777);  // (FTP reads and writes it)
+    if (ok && kAside && exists(path)) {
+        const std::string old = aside(path);
+        unlink(old.c_str());
+        if (rename(path.c_str(), old.c_str()) == 0) {
+            if (rename(part.c_str(), path.c_str()) == 0) return unlink(old.c_str()), true;
+            rename(old.c_str(), path.c_str());
+        }
+        ok = false;
+    }
     if (ok && rename(part.c_str(), path.c_str()) == 0) return true;
     unlink(part.c_str());
     return false;

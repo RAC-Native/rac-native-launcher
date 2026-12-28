@@ -1,7 +1,9 @@
 #pragma once
-// ps5/src/app.h: the launcher: the games, their settings, memory cards and logs, its screens. It knows no console: main_ps5.cpp gives
-// it the pad and shows its picture, tests/host.cpp drives it on a computer.
+// ps5/src/app.h: the launcher: the games, their settings, memory cards and logs, its screens. What differs from
+// a console to the other is in console.h: ps5_main.cpp and wiiu/src/wiiu_main.cpp give it the pad and show its picture, tests/host.cpp
+// drives it on a computer.
 #include "canvas.h"
+#include "console.h"
 #include "files.h"
 #include "intro.h"
 #include "json.h"
@@ -23,8 +25,12 @@ enum Button : unsigned {
 };
 
 struct Host {
-    std::string root;  // the app's folder: launcher/ (fonts, manifests), games/<id>/<id>.bin, isos/, data/
-    std::function<int(const std::string& program, const std::vector<std::string>& args)> start;  // (returns only when refused)
+    static constexpr int kStarted = 0x7fffffff;  // (start's answer when the game comes a moment later: the picture stays)
+    Console console = kPs5;
+    std::string root;     // the app's folder: launcher/ (fonts, manifests), games/<id>/<id>.bin, isos/, data/; the Wii U's: the SD card
+    std::string shipped;  // the fonts and the manifests, when they are not in root's launcher/
+    float scale = 1;      // the picture's: canvas.h
+    std::function<int(const std::string& program, const std::vector<std::string>& args)> start;  // (kStarted, or what refused it)
     std::function<void()> quit;
     std::function<void(Sfx)> sound = [](Sfx) {};
     std::function<void()> hush = [] {};  // the intro's sounds cut
@@ -41,6 +47,8 @@ public:
     App(Host host, const std::vector<std::string>& args);
     void update(unsigned pressed, float dt);  // (the buttons pressed since the last call, a held direction repeated)
     const Image& draw();
+    bool changed() const { return changed_; }  // (more than the planet's turn)
+    const Image& draw_changes(Area& area);  // (only what changed since the last picture is drawn: area, empty for nothing)
 
 private:
     enum class State { kReady, kPlanned, kAbsent, kNoDisc, kHalfDisc, kOtherDisc };
@@ -71,10 +79,15 @@ private:
         std::string group;  // (kSettings: the manifest's page)
     };
 
-    std::string t(T key, const std::string& value = {}) const { return text(key, language_, value); }
+    std::string t(T key, const std::string& value = {}) const { return text(key, language_, value, host_.console.words); }
     std::string local(const Game& g, const std::string& english) const;  // (the manifest's l10n)
     Game& game() { return games_[static_cast<std::size_t>(chosen_)]; }
-    std::string data_of(const Game& g) const { return host_.root + "/data/" + g.id; }
+    bool discs() const { return host_.console.installed == nullptr; }  // (the games read a disc image)
+    bool opens(const Game& g) const { return g.state != State::kPlanned && (discs() || g.state != State::kAbsent); }  // (it has settings and a memory card)
+    std::string own(const std::string& name) const { return host_.root + host_.console.own + name; }
+    std::string of(const Game& g, const char* path) const;  // (console.h's {id} and {project} filled in)
+    std::string data_of(const Game& g) const { return host_.root + of(g, host_.console.data); }
+    std::string backups_of(const Game& g) const { return host_.root + host_.console.backups + "/" + g.id; }
     std::string card_of(const Game& g) const { return data_of(g) + "/memcard"; }
     std::string log_of(const Game& g) const { return data_of(g) + "/game.txt"; }
     std::string settings_file(const Game& g, const std::string& name) const;
@@ -99,6 +112,7 @@ private:
     void toast(const std::string& s, Sfx sound = Sfx::kDone) { toast_ = s, toast_left_ = 3.5f, host_.sound(sound); }
     std::string when_of(const std::string& folder) const;
 
+    std::vector<T> launcher_rows() const;
     void draw_background();
     void draw_top();
     void draw_library();
@@ -141,6 +155,8 @@ private:
     Canvas c_;
     Image background_;
     float time_ = 0, enter_ = 0;
+    bool changed_ = true, going_ = false;
+    std::string minute_;
     int direction_ = 1;
 };
 

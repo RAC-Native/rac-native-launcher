@@ -19,6 +19,13 @@ namespace {
 constexpr float kPi = 3.14159265f, kStep = 1.0f / Sound::kRate;
 constexpr float kEffects = 0.55f, kMusic = 0.55f;
 constexpr float kMaster = 5;  // (what Web Audio's compressor adds to quiet sounds, and a little for a television across the room)
+// The samples between two looks at a voice's volume, pitch and filter, which move slowly: one, unless the console's processor is slow
+// (the Wii U's: every sample of every voice took it more time than the sound lasts)
+#ifdef LAUNCHER_SOUND_HOLD
+constexpr int kHold = LAUNCHER_SOUND_HOLD;
+#else
+constexpr int kHold = 1;
+#endif
 constexpr std::size_t kEcho = static_cast<std::size_t>(0.19f * Sound::kRate);
 
 // (a step without its harsh corner: the polynomial band-limited step)
@@ -156,9 +163,20 @@ void Sound::game(bool starting) {
 
 float Sound::voice(Voice& v) {
     if (v.wait > 0) return --v.wait, 0.0f;
-    const float t = static_cast<float>(v.at++) * kStep, k = t / v.seconds;
-    // (up to the volume and down again, evenly to the ear)
-    const float envelope = t < v.attack ? sweep(0.0001f, v.volume, t / v.attack) : sweep(v.volume, 0.0001f, (t - v.attack) / (v.seconds - v.attack));
+    if (v.at % kHold == 0) {
+        const float t = static_cast<float>(v.at) * kStep, k = t / v.seconds;
+        // (up to the volume and down again, evenly to the ear)
+        const auto envelope = [&v](float at) { return at < v.attack ? sweep(0.0001f, v.volume, at / v.attack) : sweep(v.volume, 0.0001f, (at - v.attack) / (v.seconds - v.attack)); };
+        v.loud = envelope(t);
+        v.louder = kHold == 1 ? 0 : (envelope(t + kHold * kStep) - v.loud) / kHold;
+        if (v.wave == Wave::kNoise) v.filter = band(sweep(v.c0, v.c1, k), 4);
+        else {
+            v.f = sweep(v.f0, v.f1, k);
+            if (v.wave != Wave::kFm) v.filter = low(sweep(v.c0, v.c1, k), 9);
+            else v.shake = v.depth <= 0 ? 0 : sweep(v.f0 * v.depth, std::max(1.0f, v.f0 * v.depth * 0.1f), k);
+        }
+    } else v.loud += v.louder;
+    ++v.at;
     const auto turn = [](double& phase, float hz) {
         phase += static_cast<double>(hz) * kStep;
         phase -= std::floor(phase);
@@ -166,18 +184,15 @@ float Sound::voice(Voice& v) {
     };
     float x = 0;
     if (v.wave == Wave::kNoise) {
-        x = band(sweep(v.c0, v.c1, k), 4).run(noise(), v.z1, v.z2);
+        x = v.filter.run(noise(), v.z1, v.z2);
+    } else if (v.wave == Wave::kFm) {
+        const float bend = v.depth <= 0 ? 0 : v.shake * std::sin(2 * kPi * static_cast<float>(turn(v.other, v.f * v.ratio)));
+        x = std::sin(2 * kPi * static_cast<float>(turn(v.phase, v.f + bend)));
     } else {
-        const float f = sweep(v.f0, v.f1, k);
-        if (v.wave == Wave::kFm) {
-            const float shake = v.depth <= 0 ? 0 : sweep(v.f0 * v.depth, std::max(1.0f, v.f0 * v.depth * 0.1f), k) * std::sin(2 * kPi * static_cast<float>(turn(v.other, f * v.ratio)));
-            x = std::sin(2 * kPi * static_cast<float>(turn(v.phase, f + shake)));
-        } else {
-            const double p = turn(v.phase, f), step = static_cast<double>(f) * kStep;
-            x = low(sweep(v.c0, v.c1, k), 9).run(v.wave == Wave::kSaw ? saw(p, step) : square(p, step), v.z1, v.z2);
-        }
+        const double p = turn(v.phase, v.f), step = static_cast<double>(v.f) * kStep;
+        x = v.filter.run(v.wave == Wave::kSaw ? saw(p, step) : square(p, step), v.z1, v.z2);
     }
-    return x * envelope;
+    return x * v.loud;
 }
 
 void Sound::render(std::int16_t* out, int frames) {
