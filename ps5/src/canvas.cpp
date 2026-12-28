@@ -258,7 +258,8 @@ void Canvas::ring(float x, float y, float r, float l, Color c, int dashes, float
     for (int j = top(y - o - 1); j < bottom(y + o + 2); ++j) {
         const float py = static_cast<float>(j) + 0.5f - y;
         const float in = r - l / 2 - 1, half = std::fabs(py) < in ? std::sqrt(in * in - py * py) : 0;
-        for (int i = left(x - o - 1); i < right(x + o + 2); ++i) {
+        const float wide = std::sqrt(std::max(0.0f, (o + 1) * (o + 1) - py * py));  // (nothing farther out)
+        for (int i = left(x - wide - 1); i < right(x + wide + 2); ++i) {
             const float px = static_cast<float>(i) + 0.5f - x;
             if (half > 1 && px > -half && px < half) {
                 i = static_cast<int>(x + half);
@@ -289,7 +290,8 @@ void Canvas::image(const Image& im, int x, int y, float alpha) {
     for (int j = std::max(0, clip_.y - y); j < std::min(im.h, clip_.y + clip_.h - y); ++j)
         for (int i = std::max(0, clip_.x - x); i < std::min(im.w, clip_.x + clip_.w - x); ++i) {
             const std::uint32_t p = im.px[static_cast<std::size_t>(j * im.w + i)];
-            if (p >> 24 != 0)
+            if (k == 255 && p >> 24 == 255) img.px[static_cast<std::size_t>((y + j) * img.w + x + i)] = p;
+            else if (p >> 24 != 0)
                 put(x + i, y + j, {static_cast<std::uint8_t>(p), static_cast<std::uint8_t>(p >> 8), static_cast<std::uint8_t>(p >> 16), static_cast<std::uint8_t>(p >> 24)}, k);
         }
 }

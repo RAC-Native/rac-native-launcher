@@ -559,9 +559,10 @@ const Image& App::draw_changes(Area& area) {
     const int size = c_.dots(kPlanet + 2 * 40);  // (with its orbit)
     area = {c_.dots(kPlanetX - kPlanet / 2 - 40), c_.dots(kPlanetY - kPlanet / 2 - 40), size, size};
     c_.clip(area);
-    const Image& im = draw();
+    if (dialog_.open || toast_left_ > 0) draw();
+    else c_.copy(background_), draw_planet(1, 0);  // (nothing else is there)
     c_.whole();
-    return im;
+    return c_.img;
 }
 
 const Image& App::draw() {
@@ -646,11 +647,10 @@ void App::draw_footer(const std::vector<std::pair<unsigned, std::string>>& hints
     }
 }
 
-void App::draw_library() {
+// The planet, its glow, its orbit and its name
+void App::draw_planet(float ease, float slide) {
     Game& g = game();
-    const float ease = 1 - (1 - enter_) * (1 - enter_) * (1 - enter_), slide = (1 - ease) * 60 * static_cast<float>(direction_);
     const bool planned = g.state == State::kPlanned;
-    // the planet, its glow and orbit
     const float px = kPlanetX, py = kPlanetY, size = kPlanet;
     const Color glow = g.planet->glow();
     c_.ring(px + slide, py, size / 2 + 34, 2, kCyan.alpha(0.35f * ease), 60, time_ * 0.03f);
@@ -660,6 +660,13 @@ void App::draw_library() {
         for (const Json& p : g.manifest["planets"].items)
             if (p["id"].str() == g.planet_id) place = p["name"].str();
     if (!planned) c_.right(*mono_, kRightEdge, 760, place, 24, glow.alpha(ease));
+}
+
+void App::draw_library() {
+    Game& g = game();
+    const float ease = 1 - (1 - enter_) * (1 - enter_) * (1 - enter_), slide = (1 - ease) * 60 * static_cast<float>(direction_);
+    const bool planned = g.state == State::kPlanned;
+    draw_planet(ease, slide);
 
     // the game
     const float x = kLeftEdge - slide * 0.6f;

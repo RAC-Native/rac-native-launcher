@@ -4,7 +4,8 @@ The launcher as one program for a Wii U with [Aroma](https://aroma.foryour.cafe)
 changes their settings and backs up their memory cards. It is the PS5's launcher (`ps5/src`, the same screens, planets and sounds) with
 this console's own parts here in `wiiu/`; what differs between the two is in `ps5/src/console.h`. No game code or data is in it.
 
-**State: it builds, and its screens are tested on a computer. It has not run on a console yet.**
+**State: it builds, and its screens are tested on a computer. On a console it ran once (2026-12-28): it started and
+worked, then hung as it closed. The likely cause is corrected, but it has not been tried again yet.**
 
 | Screen | What it does |
 | --- | --- |
@@ -34,8 +35,8 @@ npm ci            # (the fonts)
 wiiu/build.sh     # dist/wiiu/rac-native.wuhb
 ```
 
-It takes devkitPro with `wiiu-dev`, Aroma's [librpxloader](https://github.com/wiiu-env/librpxloader) in `$DEVKITPRO/wums`, and Python with
-Pillow for the icon and the starting picture (the PS5 app's original scene, `ps5/art`).
+It takes devkitPro with `wiiu-dev`, Aroma's [librpxloader](https://github.com/wiiu-env/librpxloader) in `$DEVKITPRO/wums` and
+[libmocha](https://github.com/wiiu-env/libmocha) in `$DEVKITPRO/wut/usr`, and Python with Pillow for the icon and the starting picture (the PS5 app's original scene, `ps5/art`).
 
 ## Without a console
 
@@ -46,3 +47,8 @@ both of the television's sizes; it checks what is written and that nothing else 
 
 The CPU draws the picture, 1920 x 1080 or 1280 x 720 by the television's mode, and OSScreen shows it. Only what changed is drawn again: with
 no button pressed, the planet's square, 30 times a second at most. The log (UDP port 4405) says how long a picture and the sound take.
+
+## If it hangs as it closes
+
+The console restarts by itself: after 25 seconds the system is asked to, 15 seconds later the hardware is. `rac-native/exit.txt` has the
+steps of the last end, the last line being the one that did not finish.

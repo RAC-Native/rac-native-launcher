@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The launcher for the Wii U: wiiu/build.sh. wiiu/README.md. Out: dist/wiiu/rac-native.wuhb, the only file the SD card needs
 # (wiiu/apps/rac-native/rac-native.wuhb).
-# Needs devkitPro with wiiu-dev and wut-tools (DEVKITPRO, /opt/devkitpro unless given), Aroma's librpxloader in $DEVKITPRO/wums, python3
-# with Pillow, a C++ compiler for the pictures, and the npm packages (npm ci), or FONTS=<a node_modules> with @fontsource.
+# Needs devkitPro with wiiu-dev and wut-tools (DEVKITPRO, /opt/devkitpro unless given), Aroma's librpxloader in $DEVKITPRO/wums and libmocha in
+# $DEVKITPRO/wut/usr, python3 with Pillow, a C++ compiler for the pictures, and the npm packages (npm ci), or FONTS=<a node_modules> with @fontsource.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(dirname "$here")
@@ -11,6 +11,7 @@ export DEVKITPPC=${DEVKITPPC:-$DEVKITPRO/devkitPPC}
 out=${OUT:-$root/dist/wiiu}
 build=${BUILD:-$root/dist/wiiu-build}
 [ -f "$DEVKITPRO/wums/lib/librpxloader.a" ] || { echo "no librpxloader in $DEVKITPRO/wums: https://github.com/wiiu-env/librpxloader" >&2; exit 1; }
+[ -f "$DEVKITPRO/wut/usr/lib/libmocha.a" ] || { echo "no libmocha in $DEVKITPRO/wut/usr: https://github.com/wiiu-env/libmocha" >&2; exit 1; }
 version=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' "$root/package.json")
 content=$build/content
 rm -rf "$content"

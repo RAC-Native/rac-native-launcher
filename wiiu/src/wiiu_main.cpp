@@ -3,6 +3,7 @@
 // RPX loader). It is one file on the SD card, wiiu/apps/rac-native/rac-native.wuhb, with its fonts and manifests inside; what it writes is
 // in rac-native/. A game that ends goes back to the Wii U Menu, not here. The log goes out on UDP 4405, as the games' does.
 #include "../../ps5/src/app.h"
+#include "ending.h"
 #include "shrink.h"
 
 #include <coreinit/cache.h>
@@ -71,9 +72,12 @@ public:
         tv_ = pad_ = nullptr;
     }
     bool ok() const { return tv_ != nullptr && pad_ != nullptr; }
+    // Only with the screens still ours: once the console has taken them back, as it does before a program ends, OSScreen's own end waits
+    // for them for ever and the console hangs (2026-12-28)
     void close() {
-        if (ok()) leave();
+        if (!ok()) return;
         OSScreenShutdown();
+        leave();
     }
     // The part of the picture that changed since the last call; the picture to be shown next still lacks the change before it
     void show(const Image& im, Area area) {
@@ -216,6 +220,7 @@ public:
         p.renderer = AX_INIT_RENDERER_48KHZ;
         p.pipeline = AX_INIT_PIPELINE_SINGLE;
         AXInitWithParams(&p);
+        open_ = true;
         for (int c = 0; c < 2; ++c) {
             ring_[c] = static_cast<std::int16_t*>(std::aligned_alloc(0x40, kRing * 2));
             voice_[c] = AXAcquireVoice(31, nullptr, nullptr);
@@ -252,7 +257,9 @@ public:
         }
     }
     void hush(bool on) { hush_ = on; }  // (behind the HOME menu)
-    void close() {
+    void close() {  // (while the program is still in front, when it can be: as a game starts, as the launcher is left)
+        if (!open_) return;
+        open_ = false;
         run_ = false;
         if (made_) OSJoinThread(&thread_, nullptr);
         for (AXVoice*& v : voice_)
@@ -298,7 +305,7 @@ private:
     OSThread thread_;
     alignas(16) unsigned char stack_[128 * 1024];
     std::atomic<bool> run_{false}, hush_{false};
-    bool made_ = false;
+    bool open_ = false, made_ = false;
 };
 
 // ---- the console ----
@@ -355,6 +362,7 @@ int main() {
     WHBLogCafeInit();
     WHBLogUdpInit();
     WHBLogPrintf("rac-native: the launcher %s", LAUNCHER_VERSION);
+    if (const std::string end = read_file(std::string(kCard) + "/rac-native/exit.txt", 4096); end.find("NOT FINISHED") != std::string::npos) WHBLogPrintf("rac-native: the last end hung:\n%s", end.c_str());
     g_screens.open();
     ProcUIRegisterCallback(PROCUI_CALLBACK_RELEASE, &on_leave, nullptr, 100);
     ProcUIRegisterCallback(PROCUI_CALLBACK_ACQUIRE, &on_back, nullptr, 100);
@@ -382,13 +390,18 @@ int main() {
         WHBLogPrintf("rac-native: starting %s", path);
         int r = RPXLoader_InitLibrary();
         if (r == RPX_LOADER_RESULT_SUCCESS) r = RPXLoader_LaunchHomebrew(path);
-        if (r == RPX_LOADER_RESULT_SUCCESS) return Host::kStarted;
+        if (r == RPX_LOADER_RESULT_SUCCESS) {
+            WHBLogPrintf("rac-native: on its way");
+            g_speaker.close();
+            return Host::kStarted;
+        }
         WHBLogPrintf("rac-native: the RPX loader refused it (%d)", r);
         g_sound.game(false);
         return r;
     };
     host.quit = [&leaving] {
         leaving = true;
+        g_speaker.close();
         SYSLaunchMenu();
     };
     const double t0 = now();
@@ -396,7 +409,7 @@ int main() {
     WHBLogPrintf("rac-native: ready in %.2f s, the picture %s", now() - t0, g_screens.scale() == 1 ? "1920 x 1080" : "1280 x 720");
     g_speaker.open();  // (the volumes known)
 
-    double last = now(), drawn = 0, whole = 0, turning = 0;
+    double last = now(), drawn = 0, whole = 0, turning = 0, showing = 0;
     int wholes = 0, turns = 0;
     while (WHBProcIsRunning()) {
         const double t = now();
@@ -414,21 +427,33 @@ int main() {
         const Image& im = app->draw_changes(area);
         const double made = now() - t;
         drawn = t;
+        const double t1 = now();
         if (area.w > 0) g_screens.show(im, area);
         else OSSleepTicks(OSMillisecondsToTicks(4));
+        showing += now() - t1;
         (all ? whole : turning) += made, ++(all ? wholes : turns);
         if (wholes + turns == 600) {
-            WHBLogPrintf("rac-native: a whole picture %.1f ms (%d), the planet %.1f ms (%d)", wholes > 0 ? whole * 1000 / wholes : 0, wholes, turns > 0 ? turning * 1000 / turns : 0, turns);
-            whole = turning = 0, wholes = turns = 0;
+            WHBLogPrintf("rac-native: a whole picture %.1f ms (%d), the planet %.1f ms (%d), put on the screens %.1f ms", wholes > 0 ? whole * 1000 / wholes : 0, wholes, turns > 0 ? turning * 1000 / turns : 0, turns, showing * 1000 / (wholes + turns));
+            whole = turning = showing = 0, wholes = turns = 0;
         }
     }
-    WHBLogPrintf("rac-native: the end");
+    // (WHBProcIsRunning is not asked again: after its "no" it would wait for a message that never comes)
+    ending_start();
+    const auto step = [](const char* s) {
+        WHBLogPrintf("rac-native: end: %s", s);
+        ending_step(s);
+    };
+    step("the sound");
     g_speaker.close();
+    step("the launcher");
     app.reset();
+    step(g_screens.ok() ? "the screens" : "the screens (already the console's)");
     g_screens.close();
-    RPXLoader_DeInitLibrary();
+    step("the log");
     WHBLogUdpDeinit();
     WHBLogCafeDeinit();
+    ending_step("ProcUI");
     WHBProcShutdown();
+    ending_step("the C library");
     return 0;
 }

@@ -116,6 +116,7 @@ private:
     void draw_background();
     void draw_top();
     void draw_library();
+    void draw_planet(float ease, float slide);
     void draw_game();
     void draw_launcher();
     void draw_rows(int count, int chosen, float x, float y, float w, float row, const std::function<void(int, float, bool)>& one);
