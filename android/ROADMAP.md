@@ -10,6 +10,49 @@ Il ramo Android corrente dei sei repository è `port/android-next`. Confrontarlo
 6. **Altri capitoli**. Riutilizzare launcher, supporto di piattaforma e input in RAC2, RAC3 e Deadlocked, uno alla volta. Abilitare installazione per ogni titolo dopo prove con il suo setup e i suoi dischi.
 7. **Prima della beta**. Build pulite Android e desktop, regressioni dei test del motore e del launcher, installazione da zero senza PC, aggiornamento interrotto e ripristino, verifica licenze degli strumenti, firma e distribuzione. Nessuna pubblicazione automatica.
 
+## Anteprima 15 · 28 dicembre 2026
+
+Nel controllo remoto del pomeriggio il launcher include dev 516473c, il motore e7b5bcc, RAC1 60534fa, RAC2 ac8cd6e e RAC3 4be7e45. Il motore di dev resta 0.1.34. L’integrazione del ramo correttivo 0.1.35 per RAC2 cambia solo il changelog del motore di dev. Rami Android verificati su GitHub, senza modifiche ai rami di destinazione e senza nuovi tag. Deadlocked resta sospeso. L’APK di prova privato contiene ancora il suo kit 10.
+
+### Launcher e installazione
+
+- La libreria mostra i progressi comunicati dal gioco, i pianeti visitati e il tempo di gioco. Le opzioni di gioco derivano dal catalogo PC. Sono disponibili 36 voci per RAC1, 24 per RAC2 e 29 per RAC3. Le opzioni specifiche delle finestre PC e del renderer sono escluse. Le preferenze del launcher comprendono lingua italiana o inglese, schermo intero, scala del testo, suoni, inversione A/B e numero di backup.
+- I backup locali della memory card sono separati per capitolo, manuali o automatici prima del cambio di build e del ripristino dei salvataggi. Esportazione ZIP tramite il selettore di Android. Il ripristino prepara una cartella separata e conserva una copia della situazione precedente. Verificate su dati di prova la sostituzione, la copia preventiva e la ripresa dopo interruzione. Nessun ripristino sui salvataggi personali.
+- Prima dell’avvio e del cambio di versione il launcher controlla il formato della libreria. La diagnostica distingue un caricamento fallito dagli arresti anomali segnalati da Android. La prova su emulatore con libreria troncata lascia il launcher utilizzabile. Resta da verificare un arresto nativo reale e il caso ANR. Nessun cambio automatico del renderer.
+- Su emulatore il controllo dell’APK di aggiornamento ha accettato un pacchetto di test valido. Ha respinto certificato diverso, digest errato, codice versione discordante, nome del pacchetto diverso e downgrade. Per la prova completa di download e installazione serve un vero aggiornamento successivo. Verificata anche la variante Play senza installazione di APK esterni e senza il quarto kit. Nessuna pubblicazione sullo Store.
+
+### Prove su SM-X820
+
+Il launcher è stato azionato tramite strumentazione Android sul tablet in blocco schermo, sempre usando le ISO salvate. I tempi includono la verifica e il riutilizzo degli oggetti compatibili. Una prima installazione è sensibilmente più lunga.
+
+| Gioco | Kit attivo | Ripristino | Aggiornamento | Oggetti riutilizzati |
+| --- | ---: | ---: | ---: | ---: |
+| RAC1 | 15 | 12 | 59 s | 14 |
+| RAC2 | 15 | 13 | 10 s | 393 |
+| RAC3 | 15 | 13 | 89 s | 132 |
+
+RAC1 ha confrontato tutti i 2.058.000 settori con la ISO. I nove file della memory card coincidono byte per byte con quelli della copia automatica. Le tre librerie attivate corrispondono alle rispettive build di prova e sono presenti le tre versioni di ripristino. APK di sviluppo arm64 diretto con SHA-256 `4c458994a71cb31e213a85d6ec6524947d519314701b90c824183473d2878e06`.
+
+**RAC1** · Dieci passaggi Vulkan fuori schermo da 1.200 fotogrammi a Veldin, 1280×720, audio disattivato, marcia avanti e due catture per ogni prova. Media degli ultimi due intervalli riportati dal profiler, 120 frame ciascuno, in millisecondi per frame dell’host. Le prove arrivano alla stessa posizione del protagonista.
+
+| Scala 3D | Esecuzione seriale | Simulazione e rendering in parallelo |
+| --- | --- | --- |
+| 100% | 19,36 e 19,32 | 9,48 e 10,40 |
+| 75% | 19,72 e 19,80 | 9,88 |
+| 50% | 20,73 e 19,23 | 9,61 |
+
+Il parallelismo è normalmente già attivo con la finestra. Non emerge un vantaggio costante dal ridurre la scala in questo percorso. Conservata la scelta del gioco. Non dedurre gli FPS sul display da questa misura. Ripetere su schermo con audio, input e sessioni lunghe.
+
+**Multiplayer di RAC1** · Build 0.9.2, stessa impronta della simulazione `cbe0521ce418fc13`, LAN senza relay fra Linux x86-64 e tablet ARM64. Prova con Linux host, ultimi contatori su entrambi a 3.000 tick con zero desincronizzazioni. In senso inverso, con movimento e salto dopo l’ingresso, ultimi contatori a 2.400 tick con zero desincronizzazioni. L’host termina al limite di frame previsto e il client continua offline. Due prove interrotte sono escluse. Android ha tolto la rete al processo in background avviato da shell dopo 178 tick. Le prove successive hanno usato la strumentazione Android. In un tentativo con Android host il personaggio è caduto durante l’ingresso e il livello si è ricaricato, cambiando lo stato da trasferire. Il gioco ha escluso il client per proteggere la sincronizzazione. Riprodurre anche su due PC e valutare un nuovo tentativo dopo che il livello si è stabilizzato.
+
+**RAC2** · Boot di prova sulla libreria 0.2.3 ricostruita, 2.400 vsync, codice di uscita 0, decodifica MPEG-2. Verificare Joba in partita e misurare una sequenza ripetibile.
+
+**RAC3** · Su Vulkan senza dual-source blending il mondo e il percorso GS conservano il byte alpha originale separatamente dal fattore RGB. Verificati 4.800 frame a Veldin su Mali. Il terreno non lascia più trasparire la scena precedente. Controllati anche la pausa e il ritorno al gioco. Estendere la prova ad altri pianeti e GPU.
+
+### In sospeso prima della parità
+
+Verificare fisicamente i tre giochi con controller, tocco e ripresa dopo sospensione. Misurare prestazioni a schermo acceso e temperature nel tempo. Provare partite complete con Windows e macOS nativi, relay e rientro dopo un cambio livello. Continuare con RAC2 e RAC3. Verificare installazione pulita, requisiti Play e firma prima di qualsiasi beta. Restano valide le limitazioni dei capitoli indicate sotto quando non superate dalle prove più recenti.
+
 ## Anteprima 14 · 28 dicembre 2026, pomeriggio
 
 **Ordine corrente** — completare il launcher, quindi lavorare sulle prestazioni di RAC1, RAC2 e RAC3, in quest’ordine. Deadlocked è sospeso fino alla stabilizzazione desktop. Rimane disponibile con il vecchio kit 10 solo nell’APK di prova privato già preparato per il tablet. Le nuove build standard escludono il quarto kit. Nessuna pubblicazione o modifica a dev, main e tag del motore.

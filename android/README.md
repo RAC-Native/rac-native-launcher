@@ -148,3 +148,7 @@ cc -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" test_sdlpad.c -lSDL3 -o /
 With only the target device connected, open the game and run
 `python3 android/sample_device.py --samples 12 --interval 5` from the launcher checkout.
 This read-only ADB tool stops when the preview loses focus. It reports process PSS in KiB, battery temperature in °C and Android's thermal status when available. SurfaceFlinger data is optional. Its rolling history can overlap across samples. An unchanged last presentation timestamp means no new frame was observed. Presentation frequency is distinct from simulation speed. Record the scene, renderer, graphics settings, game build and device with the results.
+
+## Device regression checks
+
+Run `bash android/test-device.sh` after building the web UI and installing the debug APK. Set `ANDROID_SERIAL` if more than one device is connected. The script runs assertions with Android's Java runtime against temporary files in the debug app's cache. It checks launcher settings for all three chapters, interrupted memory card restores, corrupted backups and the ARM64 header check. No real save is loaded or replaced by these tests.

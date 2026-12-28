@@ -7,7 +7,7 @@ public class TestCardBackups {
     public static void main(String[] args) throws Exception {
         Path tmp=Files.createTempDirectory("cards");
         try {
-            CardBackups cards=new CardBackups(tmp.toFile(),1);
+            CardBackups cards=new CardBackups(tmp.resolve("unused/..").toFile(),1);
             assert cards.save("manual",3)==null;
             assert cards.list().isEmpty();
             Path save=cards.card.resolve("slot/save.bin");
