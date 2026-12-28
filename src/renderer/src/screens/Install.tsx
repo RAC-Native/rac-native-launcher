@@ -152,20 +152,23 @@ export function Install({ ctx }: { ctx: Ctx }): React.JSX.Element {
       </header>
 
       <div className="body">
-        <ol className="steps" aria-label={t('inst.steps')}>
-          {STEPS.map((name, i) => {
-            const stt = stepState(i)
-            return (
-              <li key={name} className={'step ' + stt}>
-                <span className="badge">{stt === 'done' ? '✓' : stt === 'fail' ? '!' : i + 1}</span>
-                <span className="col" style={{ gap: 4 }}>
-                  <span className="st-title">{t(name)}</span>
-                  {detail(i) && <span className="st-detail">{detail(i)}</span>}
-                </span>
-              </li>
-            )
-          })}
-        </ol>
+        {/* (a job with more steps than an install, the Wii U card's: these are not its own) */}
+        {(task?.step?.total ?? 0) < STEPS.length && (
+          <ol className="steps" aria-label={t('inst.steps')}>
+            {STEPS.map((name, i) => {
+              const stt = stepState(i)
+              return (
+                <li key={name} className={'step ' + stt}>
+                  <span className="badge">{stt === 'done' ? '✓' : stt === 'fail' ? '!' : i + 1}</span>
+                  <span className="col" style={{ gap: 4 }}>
+                    <span className="st-title">{t(name)}</span>
+                    {detail(i) && <span className="st-detail">{detail(i)}</span>}
+                  </span>
+                </li>
+              )
+            })}
+          </ol>
+        )}
 
         <section className="col grow" style={{ gap: 16 }}>
           {!running && !task?.done && (

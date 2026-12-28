@@ -1,5 +1,5 @@
 // A setting's shown value from its stored text, the same in the main process and the interface.
-import type { SettingDef } from './types'
+import type { ActionDef, SettingDef } from './types'
 
 /** The index of the shown value for the stored text (missing or unknown: the default). */
 export function settingIndex(d: SettingDef, raw: string | undefined): number {
@@ -35,4 +35,9 @@ export function knownSettings(defs: SettingDef[], knows: string[] = []): Setting
         default: d.default + before.length,
       }
     })
+}
+
+/** The actions to show: those the installed version of the game knows. */
+export function knownActions(acts: ActionDef[], knows: string[] = []): ActionDef[] {
+  return acts.filter((a) => !a.needs || knows.includes(a.needs.text))
 }

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { settingIndex, settingText } from '../src/shared/settings.ts'
+import { knownActions, knownSettings, settingIndex, settingText } from '../src/shared/settings.ts'
 import type { GameManifest } from '../src/shared/types.ts'
 
 const dir = new URL('../games/', import.meta.url)
@@ -34,7 +34,7 @@ for (const m of manifests) {
   test(`${m.id}: the rows' and actions' names and helps are in Italian`, () => {
     const it = m.l10n?.it ?? {}
     for (const d of [...(m.settings ?? []), ...(m.actions ?? [])]) {
-      for (const t of [d.label, d.page, d.help]) assert.ok(t in it, `${d.key}: ${t}`)
+      for (const t of [d.label, d.page, d.help, ...('exits' in d ? Object.values(d.exits ?? {}) : [])]) assert.ok(t in it, `${d.key}: ${t}`)
     }
   })
 }
@@ -54,4 +54,13 @@ test("rac3: the rows' defaults are the game's (a missing line is written with th
 test('rac2: Vibration keeps the values of the files there are', () => {
   const d = row(rac2, 'vibration')
   assert.deepEqual(['0', 'low', '1', undefined].map((t) => d.values[settingIndex(d, t)]), ['Off', 'Low', 'High', 'High'])
+})
+
+test('rac1: the Wii U page shows only when the installed version can write a card, and its placeholders are known', () => {
+  const m = manifests.find((g) => g.id === 'rac1')!
+  const onPage = (knows: string[]) => [...knownSettings(m.settings!, knows), ...knownActions(m.actions!, knows)].filter((d) => d.page === 'Wii U').map((d) => d.key)
+  assert.deepEqual(onPage([]), [])
+  assert.deepEqual(onPage(['--keep-aside']), ['wiiu_movies', 'wiiu_card', 'wiiu_card_aside'])
+  const vars = new Set(['iso', 'dir', 'picked', ...m.settings!.filter((d) => d.vars).map((d) => d.key)])
+  for (const a of m.actions!) for (const arg of a.args ?? []) for (const [, k] of arg.matchAll(/\{(\w+)\}/g)) assert.ok(vars.has(k), `${a.key}: {${k}}`)
 })

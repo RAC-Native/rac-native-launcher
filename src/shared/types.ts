@@ -85,8 +85,14 @@ export interface ActionDef {
   args?: string[]
   /** settings whose setupArgs are left out for this run (the action says it itself) */
   omit?: string[]
-  /** a file to choose first, given as {picked} (iso: a disc image; zip: an archive) */
-  pick?: 'iso' | 'zip'
+  /** the setup gets `args` alone: not the manifest's setupArgs nor the settings' (an argument left empty is left out) */
+  alone?: boolean
+  /** only when the installed version of the game knows it, as SettingDef.needs */
+  needs?: Needs
+  /** what to say when the setup stops with this exit code, instead of the code */
+  exits?: Record<string, string>
+  /** what to choose first, given as {picked} (iso: a disc image; zip: an archive; folder: a folder or a drive) */
+  pick?: 'iso' | 'zip' | 'folder'
   /** instead of the setup: the zip's files whose names match `match` copied into the game folder's `into` */
   unzip?: { into: string; match: string; maxBytes?: number }
 }
