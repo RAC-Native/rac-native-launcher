@@ -50,5 +50,6 @@ no button pressed, the planet's square, 30 times a second at most. The log (UDP 
 
 ## If it hangs as it closes
 
-The console restarts by itself: after 25 seconds the system is asked to, 15 seconds later the hardware is. `rac-native/exit.txt` has the
-steps of the last end, the last line being the one that did not finish.
+The console restarts by itself: 25 seconds after "Quit" or a game's start with no answer from the console, or after the console's own word
+to end, the system is asked to, 15 seconds later the hardware is. `rac-native/exit.txt` has the
+steps of the last end, the last line being the one that did not finish. Time spent in the HOME menu is not counted (`src/watch.h`).

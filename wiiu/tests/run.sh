@@ -13,7 +13,8 @@ flags=(-std=c++20 -O2 -g -fsanitize=address,undefined -Wall -Wextra)
 mkdir -p "$out" "$card/content/games" "$card/wiiu/environments/aroma"
 "${CXX:-c++}" "${flags[@]}" -DLAUNCHER_RENAME_ASIDE -DLAUNCHER_SOUND_HOLD=16 "$ps5"/src/{app,canvas,planet,files,sound}.cpp "$here/src/no_intro.cpp" "$ps5/tests/host.cpp" -o "$work/host" &
 "${CXX:-c++}" "${flags[@]}" "$here/tests/shrink.cpp" "$here/src/shrink.cpp" -o "$work/shrink" &
-wait -n && wait -n
+"${CXX:-c++}" "${flags[@]}" "$here/tests/watch.cpp" -o "$work/watch" &
+wait -n && wait -n && wait -n
 python3 "$ps5/tools/fonts.py" "${1:-$here/../node_modules}" "$card/content/fonts"
 cp "$here"/../games/*.json "$card/content/games/"
 export LAUNCHER_CONSOLE=wiiu LAUNCHER_SCALE=0.6666667
@@ -22,6 +23,7 @@ fail() { echo "FAIL: $1" >&2; exit 1; }
 game=$card/rac1-native
 echo aroma >"$card/wiiu/environments/aroma/root.rpx"
 "$work/shrink"
+"$work/watch"
 
 # no game on the card: said, not started
 run wait shot:empty right wait shot:other triangle square left cross shot:refused | grep -q start && fail "a game that is not there started"

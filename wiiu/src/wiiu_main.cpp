@@ -353,8 +353,9 @@ Pads g_pads;
 Sound g_sound;
 Speaker g_speaker(g_sound);
 
-std::uint32_t on_leave(void*) { return g_speaker.hush(true), g_screens.leave(), 0u; }
-std::uint32_t on_back(void*) { return g_screens.take(), g_pads.forget(), g_speaker.hush(false), 0u; }
+std::uint32_t on_leave(void*) { return g_speaker.hush(true), g_screens.leave(), ending_away(), 0u; }
+std::uint32_t on_back(void*) { return ending_back(), g_screens.take(), g_pads.forget(), g_speaker.hush(false), 0u; }
+std::uint32_t on_end(void*) { return ending_start(), 0u; }  // (before ProcUI's own end, which WHBProcIsRunning does)
 }  // namespace
 
 int main() {
@@ -366,6 +367,7 @@ int main() {
     g_screens.open();
     ProcUIRegisterCallback(PROCUI_CALLBACK_RELEASE, &on_leave, nullptr, 100);
     ProcUIRegisterCallback(PROCUI_CALLBACK_ACQUIRE, &on_back, nullptr, 100);
+    ProcUIRegisterCallback(PROCUI_CALLBACK_EXIT, &on_end, nullptr, 100);
     g_pads.open();
     g_sound.music(read_file("/vol/content/music.mp3"));
 
@@ -388,21 +390,29 @@ int main() {
     host.start = [](const std::string& program, const std::vector<std::string>&) {
         const char* const path = program.c_str() + 1;  // (from the card's root)
         WHBLogPrintf("rac-native: starting %s", path);
+        ending_asked("a game asked for");
         int r = RPXLoader_InitLibrary();
         if (r == RPX_LOADER_RESULT_SUCCESS) r = RPXLoader_LaunchHomebrew(path);
         if (r == RPX_LOADER_RESULT_SUCCESS) {
             WHBLogPrintf("rac-native: on its way");
+            ending_step("the game accepted; the sound");
             g_speaker.close();
+            ending_step("the console's word awaited");
             return Host::kStarted;
         }
+        ending_refused();
         WHBLogPrintf("rac-native: the RPX loader refused it (%d)", r);
         g_sound.game(false);
         return r;
     };
     host.quit = [&leaving] {
         leaving = true;
+        WHBLogPrintf("rac-native: leaving");
+        ending_asked("the Wii U Menu asked for; the sound");
         g_speaker.close();
+        ending_step("the menu's start");
         SYSLaunchMenu();
+        ending_step("the console's word awaited");
     };
     const double t0 = now();
     auto app = std::make_unique<App>(std::move(host), std::vector<std::string>{});

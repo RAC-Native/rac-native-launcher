@@ -3,6 +3,8 @@
 // waits for the program to end, then the hardware's.
 #include "ending.h"
 
+#include "watch.h"
+
 #include <coreinit/debug.h>
 #include <coreinit/filesystem_fsa.h>
 #include <coreinit/launch.h>
@@ -25,9 +27,17 @@ int RemoveDevice(const char* name);
 
 namespace launcher {
 namespace {
+constexpr int kBeat = 250;  // ms
 constexpr const char *kCard = "/vol/external01", *kFile = "/vol/external01/rac-native/exit.txt";
 FSAClientHandle g_files = -1;
 OSTime g_from = 0;
+struct Lock {  // (no destructor: used after the C++ ones have run)
+    Lock() { OSInitMutex(&m); }
+    void lock() { OSLockMutex(&m); }
+    void unlock() { OSUnlockMutex(&m); }
+    OSMutex m;
+};
+Watch<Lock> g_watch(kEndSeconds * 1000 / kBeat);
 OSMutex g_lock;
 OSThread g_guard __attribute__((aligned(16)));
 alignas(16) unsigned char g_stack[16 * 1024];
@@ -50,7 +60,9 @@ void flush() {
 }
 
 int guard(int, void*) {
-    OSSleepTicks(OSSecondsToTicks(kEndSeconds));
+    // (beats, not the clock: time the console did not let us run does not count)
+    do OSSleepTicks(OSMillisecondsToTicks(kBeat));
+    while (!g_watch.beat());
     put("NOT FINISHED: the step above did not end. The system asked for a restart");
     flush();
     OSLaunchTitlel(OS_TITLE_ID_REBOOT, 0);
@@ -70,19 +82,46 @@ int guard(int, void*) {
 }
 }  // namespace
 
-void ending_start() {
-    if (g_from != 0) return;
+namespace {
+void begin(const char* s) {  // a new end, a new file
+    const bool made = g_from != 0;
     g_from = OSGetSystemTime();
+    if (made) return put(s, true);
     OSInitMutex(&g_lock);
     FSAInit();
     g_files = FSAAddClient(nullptr);
-    put("the launcher's work is over", true);
+    put(s, true);
     if (!OSCreateThread(&g_guard, &guard, 0, nullptr, g_stack + sizeof g_stack, sizeof g_stack, 1, OS_THREAD_ATTRIB_AFFINITY_ANY)) return put("no guard");
     OSSetThreadName(&g_guard, "launcher end");
     OSResumeThread(&g_guard);
 }
+bool g_told = false;  // (this end has its file)
+}  // namespace
+
+void ending_asked(const char* s) {
+    if (!g_watch.asked()) return;
+    g_told = true;
+    begin(s);
+}
+void ending_refused() {
+    if (!g_watch.refused()) return;
+    put("refused: the launcher stays");
+    g_told = false;
+}
+void ending_away() {
+    if (g_watch.away()) put("the screens given back, the console's word to end awaited");
+}
+void ending_back() {
+    if (g_watch.back()) put("in front again");
+}
+void ending_start() {
+    if (!g_watch.over()) return;
+    if (!g_told) begin("closed by the console");
+    else put("the console's word to end");
+    g_told = true;
+}
 void ending_step(const char* s) {
-    if (g_from != 0) put(s);
+    if (g_told) put(s);
 }
 
 }  // namespace launcher
