@@ -10,6 +10,32 @@ Il ramo Android corrente dei sei repository è `port/android-next`. Confrontarlo
 6. **Altri capitoli**. Riutilizzare launcher, supporto di piattaforma e input in RAC2, RAC3 e Deadlocked, uno alla volta. Abilitare installazione per ogni titolo dopo prove con il suo setup e i suoi dischi.
 7. **Prima della beta**. Build pulite Android e desktop, regressioni dei test del motore e del launcher, installazione da zero senza PC, aggiornamento interrotto e ripristino, verifica licenze degli strumenti, firma e distribuzione. Nessuna pubblicazione automatica.
 
+## Anteprima 14 · 28 dicembre 2026, pomeriggio
+
+**Ordine corrente** — completare il launcher, quindi lavorare sulle prestazioni di RAC1, RAC2 e RAC3, in quest’ordine. Deadlocked è sospeso fino alla stabilizzazione desktop. Rimane disponibile con il vecchio kit 10 solo nell’APK di prova privato già preparato per il tablet. Le nuove build standard escludono il quarto kit. Nessuna pubblicazione o modifica a dev, main e tag del motore.
+
+Il controllo remoto di questo pomeriggio conferma che i cinque rami attivi includono i rispettivi dev. Il motore 0.1.34 è integrato in da6107b (dev 6c42bf7), il launcher in 090b80a (dev 516473c), RAC1 in b064fe8d (dev 60534fa8), RAC2 in bf87e1b (dev a565cba) e RAC3 in 2019a6d (dev 4be7e45). La domanda di recupero GLFW dei giochi desktop resta fuori dal percorso Android di RAC1 e RAC3, che usano Vulkan. Resta da progettare il recupero su Android con l’interfaccia nativa.
+
+### Prove dal launcher sul Samsung SM-X820
+
+| Gioco | APK durante il setup | Kit attivo | Ripristino | Aggiornamento dalla ISO salvata |
+| --- | ---: | ---: | ---: | ---: |
+| RAC1 | 12 | 12 | 9 | 2 min 13 s |
+| RAC2 | 14 | 13 | 9 | 9 s |
+| RAC3 | 14 | 13 | 9 | 1 min 18 s |
+
+I tempi vanno dall’avvio del setup all’attivazione, con ISO già copiata. L’APK 14 installato ha SHA-256 `0199d8950759e489b1fa80f43445f316d987052c425586b3d96e8b2bc136da30`. ISO e salvataggi restano privati. RAC1 ha compilato 14 unità e confrontato tutti i 2.058.000 settori. RAC2 e RAC3 hanno riutilizzato rispettivamente 393 e 132 oggetti verificati dopo il controllo delle versioni compatibili dell’installer. La prima compilazione da zero richiede ancora molto più tempo. L’oscuramento ha nascosto anche la barra di navigazione del tablet.
+
+RAC1 ha eseguito la stessa sequenza iniziale senza input con tre scale 3D. Medie dei primi cinque intervalli da 10 secondi riportati dal gioco, inclusi filmati e menu. A 100% si osservano 54,86 presentazioni/s, a 75% 54,24 e a 50% 54,08. Una sola esecuzione per scala. Nessun vantaggio dimostrato nella sequenza. Ripristinata la scelta del gioco. Prossima misura su un percorso in partita a parità di salvataggio, con tempi CPU, attese e GPU separati ove disponibili.
+
+RAC2 ha riprodotto i filmati, recepito Start e aperto le opzioni con il tocco. Su RAC3 sono verificati l’avvio con interfaccia e il primo filmato. La prova Vulkan separata di 4.800 frame termina con codice 0. Su Veldin ai frame 4.200 e 4.750 è ancora visibile la sovrapposizione osservata nel kit 9.
+
+### Aggiornamenti e prossime verifiche
+
+- Nel pacchetto diretto il controllo è manuale di default. Si possono attivare il controllo quotidiano all’avvio e lo scaricamento automatico su rete non a consumo. Android conferma l’installazione. La ricerca reale su GitHub ha funzionato. Provare download, firma valida, firma errata e installazione completa quando sarà disponibile un APK successivo con la stessa firma.
+- Il prototipo Play delega gli aggiornamenti allo Store ed esclude il permesso di installazione, il quarto kit e i relativi strumenti. Verificare requisiti SDK, produzione e firma del bundle, licenze e compatibilità della generazione locale di librerie native con le regole dello Store.
+- Superati 30 test Python, test Java sui metadati degli aggiornamenti, 39 test desktop del launcher (uno specifico per Windows saltato), 47 test di rete e un test di avvio sicuro su Linux. Sul tablet sono passate 43 prove di rete, incluse 10 di condivisione dello schermo su rete simulata. Le verifiche di rete isolate non sostituiscono le partite complete con client aggiornati. Ripetere le sessioni reali, i test di lunga durata e quelli con controller fisico.
+
 ## Anteprima 10 · 28 dicembre 2026
 
 APK di debug ARM64 installato sul Samsung SM-X820, impronta verificata dopo l’installazione. I kit hanno ora una revisione distinta dall’APK. Le build in prova sono state prodotte sul tablet dalle ISO private, avviando gli installer del launcher via ADB in cartelle separate. Lo schermo era bloccato. L’attivazione è stata eseguita via ADB conservando lo slot attivo come ripristino. Resta da ripetere l’intero percorso dall’interfaccia della 10.
