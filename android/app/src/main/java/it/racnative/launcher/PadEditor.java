@@ -8,10 +8,9 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
-import java.util.Locale;
 
 public final class PadEditor extends Activity {
-    private final boolean it="it".equals(Locale.getDefault().getLanguage());
+    private final boolean it=LauncherPrefs.italian();
     private PadLayout layout;
     private TouchPad preview;
     private LinearLayout panel;

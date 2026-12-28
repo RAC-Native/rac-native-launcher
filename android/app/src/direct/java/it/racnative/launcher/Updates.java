@@ -23,8 +23,7 @@ final class Updates {
     private static Release offer;
     private static int percent;
     private static boolean downloaded;
-    private static final boolean it="it".equals(java.util.Locale.getDefault().getLanguage());
-    private static String t(String a,String b) { return it?a:b; }
+    private static String t(String a,String b) { return LauncherPrefs.italian()?a:b; }
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("updates",0); }
 
     static void state(Context c,JSONObject data) throws JSONException {

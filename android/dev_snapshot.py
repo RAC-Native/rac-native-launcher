@@ -14,7 +14,7 @@ def inspect(repo, fetch):
         return subprocess.check_output(['git', *args], cwd=repo, text=True).strip()
 
     if fetch:
-        git('fetch', '--quiet', 'origin', 'refs/heads/dev:refs/remotes/origin/dev')
+        git('fetch', '--quiet', '--no-recurse-submodules', '--no-tags', 'origin', 'refs/heads/dev:refs/remotes/origin/dev')
     base = git('rev-parse', '--verify', 'refs/remotes/origin/dev^{commit}')
     head = git('rev-parse', '--verify', 'HEAD^{commit}')
     behind, ahead = map(int, git('rev-list', '--left-right', '--count', base+'...'+head).split())

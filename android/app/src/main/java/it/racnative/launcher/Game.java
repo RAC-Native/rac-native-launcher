@@ -81,6 +81,7 @@ public final class Game extends NativeActivity implements InputManager.InputDevi
     }
     @Override public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);
+        if (focused && getIntent().getBooleanExtra("fullscreen",false)) LauncherPrefs.immersive(getWindow(),true);
         if (!focused && pad!=null) pad.release();
     }
     public void copyLobby(String code) {

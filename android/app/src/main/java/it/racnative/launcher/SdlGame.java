@@ -66,7 +66,7 @@ public final class SdlGame extends SDLActivity {
     }
     @Override public void onBackPressed() {
         if (isFinishing() || exitPrompt!=null) return;
-        boolean it="it".equals(java.util.Locale.getDefault().getLanguage());
+        boolean it=getIntent().getBooleanExtra("italian","it".equals(java.util.Locale.getDefault().getLanguage()));
         exitPrompt=new AlertDialog.Builder(this)
             .setTitle(it?"Tornare al launcher?":"Return to the launcher?")
             .setMessage(it?"Perderai i progressi non salvati.":"Unsaved progress will be lost.")
@@ -80,6 +80,7 @@ public final class SdlGame extends SDLActivity {
     }
     @Override public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);
+        if (focused && getIntent().getBooleanExtra("fullscreen",false)) LauncherPrefs.immersive(getWindow(),true);
         if (!focused && pad!=null) pad.release();
     }
     @Override protected void onDestroy() {

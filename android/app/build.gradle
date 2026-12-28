@@ -10,10 +10,10 @@ android {
         applicationId "it.racnative.launcher.preview"
         minSdk 29
         targetSdk 34
-        versionCode 14
-        versionName "0.2.0-android-dev.14"
+        versionCode 15
+        versionName "0.2.0-android-dev.15"
         // Last APK changing each game's runtime. Index 0 is unused.
-        buildConfigField 'int[]', 'KIT_REVISIONS', 'new int[] {0, 12, 13, 13, 10}'
+        buildConfigField 'int[]', 'KIT_REVISIONS', 'new int[] {0, 15, 15, 15, 10}'
         ndk { abiFilters "arm64-v8a" }
     }
     compileOptions {

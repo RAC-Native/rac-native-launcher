@@ -34,3 +34,20 @@ button:disabled{opacity:.52}
 footer button{border:0;background:transparent;color:#c0d8f6;padding:0 .6em}
 footer{padding-top:.6vh}section{padding-bottom:1vh}
 @media(max-height:500px){header{margin-bottom:1.5vh}section{padding-top:2vh}.actions{gap:.65em}.details{padding:1vh 0}h1{font-size:4vw}nav button{font-size:12px;padding:.3em}}
+.details,footer button{font-size:calc(1em * var(--scale))}
+.details{min-width:0;padding-right:.6em}
+.settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6em;padding:.35em}
+.settings button{text-align:left;display:flex;align-items:center;justify-content:space-between;gap:.45em;padding:.7em}
+.settings b{flex:none;text-align:right;margin:0}
+.snapshot{border-top:1px solid #ffffff24;padding:.75em .35em;display:flex;gap:.6em;align-items:center;flex-wrap:wrap}
+.snapshot span{margin-right:auto}.snapshot small{display:block;margin-top:.4em}
+@media(max-width:900px){.orbit{width:28%}.settings{grid-template-columns:1fr}footer small:first-child{max-width:29%}article{gap:2vw}}
+.game-settings{grid-template-columns:1fr}
+.game-settings b{max-width:52%;white-space:normal;overflow-wrap:anywhere}
+.tabs{gap:.5em}.tabs button{padding:.5em .7em}
+.route{margin-top:1em}.route progress{width:65%;vertical-align:middle}
+.route>div{display:flex;gap:.45em;overflow:auto;padding:.45em;margin-top:.4em}
+.route button{font-size:.87em;white-space:nowrap;min-height:44px}
+.played{color:#d6e5f7}
+article{scroll-padding:1em}
+@media(max-height:500px){.orbit svg{height:28vh}.details p{margin:.5em 0}.tabs{gap:.35em}.actions button{padding:.5em .7em}}

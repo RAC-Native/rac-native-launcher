@@ -19,7 +19,17 @@ void ANativeActivity_onCreate(ANativeActivity *activity, void *saved, size_t siz
     void *lib = dlopen(path, RTLD_NOW | RTLD_LOCAL);
     ANativeActivity_createFunc *start = lib ? dlsym(lib, "ANativeActivity_onCreate") : NULL;
     if (!start) {
-        __android_log_print(ANDROID_LOG_ERROR, "RacBoot", "%s", dlerror());
+        const char *why = dlerror();
+        if (!why) why = "Missing NativeActivity entry point";
+        __android_log_print(ANDROID_LOG_ERROR, "RacBoot", "%s", why);
+        // NativeActivity finishes normally on a load error, which is not
+        // reported as a crash by ActivityManager.
+        snprintf(path, sizeof(path), "%s/boot.err", root);
+        FILE *log = fopen(path, "w");
+        if (log) {
+            fprintf(log, "%s\n", why);
+            fclose(log);
+        }
         ANativeActivity_finish(activity);
         return;
     }

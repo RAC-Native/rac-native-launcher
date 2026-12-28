@@ -2,6 +2,18 @@
 
 The preview runs in its own package, `it.racnative.launcher.preview`. It keeps its own saves. Uninstalling the preview removes the private copies, including those saves. The older RAC1 APK can stay installed.
 
+## Preview 15
+
+**Library** shows the last planet and play time reported by each game. Choose a visited planet to preview its artwork. The percentage is the game's progress indicator. Changing the preview never changes a save.
+
+**Settings** controls the launcher language (system, Italian, English), text scale, immersive mode, confirm and back buttons, effects and ambience volume, and how many backup copies to keep per game. L1 and R1 change chapter, X opens Setup and Y opens Game options for an installed game. In a setting row the horizontal directions step through values. A tap advances one step.
+
+**Game options** reads the game's private settings files. The Android UI and the native validator use the same definitions from the desktop catalog. Changes apply on the next launch. Unknown keys and comments stay in the file. Setting Render Resolution clears RAC1's separate quick override. Android uses Vulkan and a native surface. Desktop window, renderer and launcher-only options are excluded.
+
+**Memory card** lists local backups. Create a manual backup or export a verified ZIP using the system file picker. An install or update automatically backs up any existing saves after validating the disc. Restore checks the backup, backs up current saves and swaps directories. If interrupted during the swap, the launcher recovers before the next game start. Choose 3, 5, 10 or 20 copies in Settings. Retention applies when a new backup is created. Export important copies before uninstalling. A ZIP contains only the memory card. It excludes game data, credentials, the disc and settings.
+
+**Recovery** checks the shared library header before switching builds or launching. The game log is available from Setup. On Android 11 or later a recent crash or app-not-responding report can show recovery actions on return. A loader failure has its own diagnostic. No automatic change to the renderer or user settings is involved.
+
 ## On the device
 
 1. Install the debug APK on an ARM64 Android 10+ device with Vulkan 1.3. Allow at least 12 GiB free in addition to the source ISO. Keep the launcher open during setup.

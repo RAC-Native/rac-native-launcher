@@ -70,7 +70,14 @@ __attribute__((visibility("default"))) int SDL_main(int argc, char **argv) {
     void *lib = dlopen(path, RTLD_NOW | RTLD_LOCAL);
     int (*start)(int,char**) = lib ? dlsym(lib,"SDL_main") : NULL;
     if (!start) {
-        fprintf(stderr,"Cannot start SDL game: %s\n",dlerror());
+        const char *why = dlerror();
+        if (!why) why = "Missing SDL entry point";
+        fprintf(stderr,"Cannot start SDL game: %s\n",why);
+        FILE *log = fopen("boot.err","w");
+        if (log) {
+            fprintf(log,"%s\n",why);
+            fclose(log);
+        }
         return 1;
     }
     set_touch_dpad = dlsym(lib, "rac_android_set_touch_dpad");

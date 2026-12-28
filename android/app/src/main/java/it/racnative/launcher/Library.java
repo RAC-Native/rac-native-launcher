@@ -16,7 +16,11 @@ import java.util.zip.*;
 public final class Library extends Activity {
     private static final String ORIGIN = "https://rac.invalid/";
     private static final long GIB = 1L << 30;
-    private static final int PICK = 42, EDIT_PAD = 43;
+    private static final int PICK = 42, EDIT_PAD = 43, EXPORT = 44;
+    private static volatile boolean cardBusy;
+    private static String cardStatus="";
+    private String exportId;
+    private LauncherPrefs options;
     private static final ExecutorService worker = Executors.newSingleThreadExecutor();
     private WebView web;
     // A single installer runs at a time. Never switch its chapter mid-import.
@@ -53,18 +57,30 @@ public final class Library extends Activity {
             catch (ActivityNotFoundException | SecurityException e) { a.update("Installer unavailable",0); }
         });
     }
-    @Override protected void onResume() { super.onResume(); resumed=true; if(web!=null) state(); }
+    @Override protected void onResume() { super.onResume(); resumed=true; if(web!=null) { readProgress(); state(); } }
+    @Override protected void onPostResume() {
+        super.onPostResume();
+        // Process exit reports can arrive just after the game window closes.
+        ui.postDelayed(()->{
+            if (resumed && !busy && current.get()==this && !isDestroyed() && failure.isEmpty()) {
+                String reason=LastGameExit.failure(this,selected);
+                if (!reason.isEmpty()) { failure=reason; state(); }
+            }
+        },1500);
+    }
     @Override protected void onPause() { resumed=false; super.onPause(); }
     private int required(boolean importing) { return (selected==1?7:14)+(importing?5:0); }
-    private static boolean italian() { return "it".equals(java.util.Locale.getDefault().getLanguage()); }
+    private static boolean italian() { return LauncherPrefs.italian(); }
 
     private long version;
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        options=new LauncherPrefs(this);
         current = new java.lang.ref.WeakReference<>(this);
         if (!busy && saved!=null) {
             chapter=saved.getInt("chapter",chapter);
+            exportId=saved.getString("exportId");
             picking=saved.getBoolean("picking",false);
         }
         try {
@@ -103,6 +119,7 @@ public final class Library extends Activity {
     @Override protected void onSaveInstanceState(Bundle out) {
         out.putInt("chapter",selected);
         out.putBoolean("picking",picking);
+        out.putString("exportId",exportId);
         super.onSaveInstanceState(out);
     }
     private static String pack(int id) { return id==1 ? "port.zip" : "port"+id+".zip"; }
@@ -119,31 +136,36 @@ public final class Library extends Activity {
         return ready() && prefs.contains("previousBuild")
             && new File(root,slotB()?"a/game.so":"b/game.so").isFile();
     }
-    private int priorBars;
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (focused && options!=null) LauncherPrefs.immersive(getWindow(),
+            options.fullscreen() || getWindow().getAttributes().screenBrightness>=0);
+    }
     private void dimScreen(boolean dim) {
         if (dim == (getWindow().getAttributes().screenBrightness >= 0)) return;
-        // The tablet taskbar would otherwise stay lit over the black progress view.
-        if (android.os.Build.VERSION.SDK_INT >= 30) {
-            WindowInsetsController bars = getWindow().getInsetsController();
-            if (bars != null) {
-                if (dim) {
-                    priorBars = bars.getSystemBarsBehavior();
-                    bars.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-                    bars.hide(WindowInsets.Type.navigationBars());
-                } else {
-                    bars.setSystemBarsBehavior(priorBars);
-                    bars.show(WindowInsets.Type.navigationBars());
-                }
-            }
-        } else {
-            View decor = getWindow().getDecorView();
-            if (dim) priorBars = decor.getSystemUiVisibility();
-            decor.setSystemUiVisibility(dim ? priorBars | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY |
-                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION : priorBars);
-        }
+        LauncherPrefs.immersive(getWindow(),dim || options.fullscreen());
         WindowManager.LayoutParams params=getWindow().getAttributes();
         params.screenBrightness=dim?.02f:WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
         getWindow().setAttributes(params);
+    }
+    private File bootError() { return new File(root,slotB()?"b/boot.err":"a/boot.err"); }
+    private File gameLog() {
+        return bootError().isFile()?bootError():new File(root,slotB()?"b/game.log":"a/game.log");
+    }
+    private JSONObject lastGame;
+    private String failure="";
+    private void readProgress() {
+        failure=selected<=3 && bootError().isFile()?"load":LastGameExit.failure(this,selected);
+        lastGame=null;
+        if(selected>3 || !ready()) return;
+        File file=new File(root,"userdata/rac"+selected+"-native/progress.json");
+        if (!file.isFile() || file.length()>65536) return;
+        try {
+            JSONObject record=new JSONObject(new String(Files.readAllBytes(file.toPath()),java.nio.charset.StandardCharsets.UTF_8));
+            lastGame=new JSONObject().put("planet",record.optString("planet")).put("name",record.optString("planet_name"))
+                .put("visited",record.optJSONArray("visited")).put("percent",record.optInt("percent"))
+                .put("playtime",record.optLong("playtime_s")).put("slot",record.optInt("slot"));
+        } catch(Exception e) { Log.w("RacLibrary","Progress unavailable",e); }
     }
     private void state() {
         Library active = current.get();
@@ -166,8 +188,11 @@ public final class Library extends Activity {
                 .put("lastDuration",prefs.getLong("lastDuration",0))
                 .put("interrupted",!busy && prefs.getBoolean("running",false))
                 .put("hasLog",new File(root,"setup.log").isFile())
+                .put("failure",failure).put("hasGameLog",gameLog().isFile())
                 .put("outdated",ready() && prefs.getLong("built",0)<BuildConfig.KIT_REVISIONS[selected])
                 .put("space",getFilesDir().getUsableSpace()/GIB);
+            data.put("lastGame",lastGame).put("options",options.state()).put("cardBusy",cardBusy).put("cardStatus",cardStatus);
+            if (!busy && selected<=3) data.put("cards",new org.json.JSONArray(cards().list()));
             Updates.state(this,data);
             org.json.JSONArray games=new org.json.JSONArray();
             for(int i=1;i<=4;i++) {
@@ -182,12 +207,118 @@ public final class Library extends Activity {
     private void update(String text, int value) {
         runOnUiThread(() -> { status=text; progress=value; state(); });
     }
+    private CardBackups cards() { return new CardBackups(root,selected); }
+    private boolean cardAllowed() { return resumed && !busy && !picking && selected<=3; }
+    private void cardOperation(String id,Uri destination) {
+        if (busy || picking || selected>3) return;
+        boolean it=italian();
+        busy=cardBusy=true;
+        started=android.os.SystemClock.elapsedRealtime();
+        cardStatus="";
+        state();
+        worker.execute(()->{
+            String result;
+            try {
+                CardBackups store=cards();
+                if (destination!=null) {
+                    var path=store.verified(id);
+                    try(OutputStream out=getContentResolver().openOutputStream(destination,"wt")) {
+                        if (out==null) throw new IOException("Cannot open destination");
+                        Files.copy(path,out);
+                    }
+                    result=it?"Copia esportata":"Backup exported";
+                } else if (id!=null) {
+                    store.restore(id,options.keep());
+                    result=it?"Memory card ripristinata":"Memory card restored";
+                } else {
+                    result=store.save("manual",options.keep())==null?
+                        (it?"Nessun salvataggio presente":"No saved games yet"):(it?"Backup creato":"Backup created");
+                }
+            } catch(Exception e) {
+                Log.e("RacCards","Card operation failed",e);
+                result=it?"Operazione non riuscita. Controlla la copia e lo spazio libero.":
+                    "Operation failed. Check the backup and free space.";
+            }
+            String text=result;
+            runOnUiThread(()->{
+                cardStatus=text;
+                busy=cardBusy=false;
+                state();
+            });
+        });
+    }
     public final class Bridge {
+        @JavascriptInterface public void gameOptions(int game,String key,int index) {
+            runOnUiThread(()->{
+                if (key==null || game!=selected || game>3 || !ready() || busy || picking || !resumed) return;
+                File base=root;
+                worker.execute(()->{
+                    JSONObject settings=null;
+                    try(InputStream catalog=getAssets().open("web/options"+game+".json")) {
+                        GameSettings store=new GameSettings(base,game,catalog);
+                        if (!key.isEmpty()) store.write(key,index);
+                        settings=store.read();
+                    } catch(Exception e) { Log.e("RacLibrary","Settings unavailable",e); }
+                    JSONObject result=settings;
+                    runOnUiThread(()->{
+                        if (isDestroyed() || game!=selected) return;
+                        if (result!=null && game==1 && "render_scale".equals(key)) {
+                            prefs.edit().remove("autoScaleMax").apply();
+                            state();
+                        }
+                        web.evaluateJavascript("window.renderOptions?.("+game+","+result+")",null);
+                    });
+                });
+            });
+        }
+        @JavascriptInterface public void preference(String key) {
+            runOnUiThread(()->{
+                if (busy || picking || key==null) return;
+                options.cycle(key);
+                if (key.equals("fullscreen")) LauncherPrefs.immersive(getWindow(),options.fullscreen());
+                state();
+            });
+        }
+        @JavascriptInterface public void saveCard() {
+            runOnUiThread(()->{ if (cardAllowed()) cardOperation(null,null); });
+        }
+        @JavascriptInterface public void restoreCard(String id) {
+            runOnUiThread(()->{
+                if (!cardAllowed() || !cards().list().contains(id)) return;
+                int game=selected;
+                new android.app.AlertDialog.Builder(Library.this)
+                    .setTitle(italian()?"Ripristinare la memory card?":"Restore memory card?")
+                    .setMessage(italian()?"I salvataggi attuali verranno copiati prima di sostituirli con il backup scelto.":
+                        "Current saves will be backed up before being replaced with the selected backup.")
+                    .setNegativeButton(android.R.string.cancel,null)
+                    .setPositiveButton(android.R.string.ok,(d,w)->{
+                        if (cardAllowed() && game==selected) cardOperation(id,null);
+                    }).show();
+            });
+        }
+        @JavascriptInterface public void exportCard(String id) {
+            runOnUiThread(()->{
+                if (!cardAllowed() || !cards().list().contains(id)) return;
+                picking=true;
+                exportId=id;
+                try {
+                    startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                        .addCategory(Intent.CATEGORY_OPENABLE).setType("application/zip")
+                        .putExtra(Intent.EXTRA_TITLE,"rac"+selected+"-"+id.substring(0,13)+".zip"),EXPORT);
+                } catch(ActivityNotFoundException | SecurityException e) {
+                    picking=false;
+                    exportId=null;
+                    cardStatus=italian()?"Esportazione non disponibile":"Export unavailable";
+                    state();
+                }
+            });
+        }
         @JavascriptInterface public void choose(int id) {
             runOnUiThread(() -> {
                 if (!busy && !picking && id>=1 && id<=4 && id!=selected) {
-                    status=""; progress=0;
+                    status=""; cardStatus=""; progress=0;
                     select(id);
+                    readProgress();
                 }
                 state();
             });
@@ -216,7 +347,7 @@ public final class Library extends Activity {
             runOnUiThread(() -> {
                 if (busy || picking || !canRestore()) return;
                 int id=selected;
-                boolean it="it".equals(java.util.Locale.getDefault().getLanguage());
+                boolean it=italian();
                 new android.app.AlertDialog.Builder(Library.this)
                     .setTitle(it?"Cambiare versione del gioco?":"Switch game build?")
                     .setMessage(it?"Verrà attivata l’altra versione installata. I salvataggi sono condivisi fra le due versioni.":
@@ -224,9 +355,14 @@ public final class Library extends Activity {
                     .setNegativeButton(android.R.string.cancel,null)
                     .setPositiveButton(android.R.string.ok,(dialog,which)->{
                         if (busy || picking || id!=selected || !canRestore()) return;
+                        if (!GameBinary.arm64(new File(root,slotB()?"a/game.so":"b/game.so"))) {
+                            update(it?"Versione di ripristino danneggiata":"The previous build is damaged",0);
+                            return;
+                        }
                         long previous=prefs.getLong("previousBuild",0);
                         boolean ok=prefs.edit().putBoolean("slotB",!slotB()).putLong("built",previous)
                             .putLong("previousBuild",prefs.getLong("built",0)).commit();
+                        if (ok) { LastGameExit.dismiss(Library.this,selected); readProgress(); }
                         update(ok?"":it?"Impossibile cambiare versione":"Cannot switch builds",0);
                     }).show();
             });
@@ -241,8 +377,13 @@ public final class Library extends Activity {
             runOnUiThread(() -> {
                 if (busy || picking || !packaged[selected] || !supported(selected)) return;
                 picking=true;
-                startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
-                    .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), PICK);
+                try {
+                    startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                        .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), PICK);
+                } catch(ActivityNotFoundException | SecurityException e) {
+                    picking=false;
+                    update(italian()?"Selettore file non disponibile":"File picker unavailable",0);
+                }
             });
         }
         @JavascriptInterface public void updates(String key) {
@@ -253,16 +394,24 @@ public final class Library extends Activity {
                 state();
             });
         }
-        @JavascriptInterface public void viewLog() {
+        @JavascriptInterface public void dismissFailure() {
+            runOnUiThread(()->{
+                LastGameExit.dismiss(Library.this,selected);
+                bootError().delete();
+                failure="";
+                state();
+            });
+        }
+        @JavascriptInterface public void viewLog(boolean game) {
             runOnUiThread(()->{
                 if (busy || picking) return;
-                try(RandomAccessFile file=new RandomAccessFile(new File(root,"setup.log"),"r")) {
+                try(RandomAccessFile file=new RandomAccessFile(game?gameLog():new File(root,"setup.log"),"r")) {
                     int size=(int)Math.min(8192,file.length());
                     file.seek(file.length()-size);
                     byte[] data=new byte[size];
                     file.readFully(data);
                     new android.app.AlertDialog.Builder(Library.this)
-                        .setTitle(italian()?"Registro installazione":"Installation log")
+                        .setTitle(game?(italian()?"Registro partita":"Game log"):(italian()?"Registro installazione":"Installation log"))
                         .setMessage(new String(data,java.nio.charset.StandardCharsets.UTF_8))
                         .setPositiveButton(android.R.string.ok,null).show();
                 } catch(IOException e) { update(italian()?"Registro non disponibile":"Log unavailable",0); }
@@ -271,7 +420,26 @@ public final class Library extends Activity {
         @JavascriptInterface public void rebuild() { runOnUiThread(() -> build(null)); }
         @JavascriptInterface public void play() {
             runOnUiThread(() -> {
-                if (!busy && !picking && packaged[selected] && supported(selected) && ready()) startActivity(new Intent(Library.this, selected==1 ? Game.class : SdlGame.class)
+                if (busy || picking || !resumed || !packaged[selected] || !supported(selected) || !ready()) return;
+                if (selected<=3) {
+                    if (!GameBinary.arm64(new File(root,slotB()?"b/game.so":"a/game.so"))) {
+                        failure="load";
+                        state();
+                        return;
+                    }
+                    try { cards().recover(); }
+                    catch (IOException e) {
+                        update(italian()?"Ripristino memory card incompleto":"Memory card recovery incomplete",0);
+                        return;
+                    }
+                }
+                LastGameExit.starting(Library.this,selected);
+                bootError().delete();
+                failure="";
+                status="";
+                startActivity(new Intent(Library.this, selected==1 ? Game.class : SdlGame.class)
+                    .putExtra("fullscreen",selected<=3 && options.fullscreen())
+                    .putExtra("italian",italian())
                     .putExtra("chapter",selected)
                     .putExtra("padLayout",prefs.getString("padLayout",null))
                     .putExtra("autoScaleMax",prefs.getInt("autoScaleMax",0))
@@ -285,6 +453,13 @@ public final class Library extends Activity {
             prefs.edit().putString("padLayout",PadLayout.read(data.getStringExtra("padLayout")).encode())
                 .putBoolean("touch",true).apply();
             state();
+        }
+        if (request==EXPORT) {
+            picking=false;
+            String id=exportId;
+            exportId=null;
+            if (id!=null && result==RESULT_OK && data!=null && data.getData()!=null
+                    && "content".equals(data.getData().getScheme())) cardOperation(id,data.getData());
         }
         if (request==PICK) picking=false;
         if (request==PICK && result==RESULT_OK && data!=null && data.getData()!=null
@@ -304,7 +479,7 @@ public final class Library extends Activity {
         started=android.os.SystemClock.elapsedRealtime();
         prefs.edit().putBoolean("running",true).apply();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        update("Preparazione…",0);
+        update((italian()?"Preparazione…":"Preparing…"),0);
         worker.execute(() -> {
             File tmp = new File(root,"incoming.iso");
             try {
@@ -312,32 +487,37 @@ public final class Library extends Activity {
                 boolean next = !slotB();
                 File target = new File(root, next?"b":"a");
                 File disc = activeDisc();
-                if (root.getUsableSpace() < required(uri!=null)*GIB) throw new IOException("Spazio insufficiente");
+                if (root.getUsableSpace() < required(uri!=null)*GIB) throw new IOException((italian()?"Spazio insufficiente":"Insufficient space"));
                 if (uri!=null) {
                     try (InputStream in=getContentResolver().openInputStream(uri);
                          OutputStream out=new FileOutputStream(tmp)) {
-                        if (in==null) throw new IOException("ISO non leggibile");
+                        if (in==null) throw new IOException((italian()?"ISO non leggibile":"Cannot read the ISO"));
                         byte[] block = new byte[1024*1024];
                         long size=0;
                         int n, last=-1;
                         while ((n=in.read(block))!=-1) {
                             size+=n;
-                            if (size>5*GIB) throw new IOException("Immagine troppo grande");
+                            if (size>5*GIB) throw new IOException((italian()?"Immagine troppo grande":"Disc image too large"));
                             out.write(block,0,n);
                             int pct=(int)(size*15/(5*GIB));
-                            if (pct!=last) { update("Importazione ISO…",pct); last=pct; }
+                            if (pct!=last) { update((italian()?"Importazione ISO…":"Importing ISO…"),pct); last=pct; }
                         }
                     }
                 }
-                update("Verifica del disco e degli strumenti…",16);
+                update((italian()?"Verifica del disco e degli strumenti…":"Verifying disc and tools…"),16);
                 unpack("tools.zip",new File(getFilesDir(),"tools"));
                 // Check the ISO and kit before retiring a working rollback slot.
                 File staging = new File(root,"staging");
                 clearDirectory(staging);
                 unpack(pack(selected),staging);
                 run(staging,uri==null?disc:tmp,"check");
+                if (selected<=3) {
+                    update(italian()?"Backup dei salvataggi…":"Backing up saves…",17);
+                    cards().save("update",options.keep());
+                    cardStatus="";
+                }
                 if (prefs.contains("previousBuild") && !prefs.edit().remove("previousBuild").commit())
-                    throw new IOException("Salvataggio non riuscito");
+                    throw new IOException((italian()?"Salvataggio non riuscito":"Cannot save installation state"));
                 clearDirectory(target);
                 Files.move(staging.toPath(),target.toPath());
                 File candidate = disc;
@@ -346,24 +526,26 @@ public final class Library extends Activity {
                     android.system.Os.rename(tmp.getPath(),candidate.getPath());
                 }
                 run(target,candidate,uri==null && ready() ? "update" : "build");
-                if (!new File(target,"game.so").isFile()) throw new IOException("Build incompleta");
+                if (!GameBinary.arm64(new File(target,"game.so"))) throw new IOException((italian()?"Build incompleta":"Incomplete build"));
                 SharedPreferences.Editor activate=prefs.edit().putBoolean("slotB",next)
                     .putString("disc",candidate.getName()).putLong("built",BuildConfig.KIT_REVISIONS[selected]);
                 // Only same-disc updates leave a playable previous version.
                 if (uri==null && ready()) activate.putLong("previousBuild",prefs.getLong("built",0));
                 activate.putLong("lastDuration",(android.os.SystemClock.elapsedRealtime()-started)/1000)
                     .remove("running");
-                if (!activate.commit()) throw new IOException("Salvataggio non riuscito");
+                if (!activate.commit()) throw new IOException((italian()?"Salvataggio non riuscito":"Cannot save installation state"));
                 if (uri!=null) disc.delete();
-                update("Installazione completata",100);
+                update((italian()?"Installazione completata":"Installation complete"),100);
             } catch (Exception e) {
                 Log.e("RacInstall","Setup failed",e);
-                update("Installazione interrotta · "+e.getMessage(),0);
+                update((italian()?"Installazione interrotta · ":"Setup stopped · ")+e.getMessage(),0);
             } finally {
                 prefs.edit().remove("running").apply();
                 tmp.delete();
                 runOnUiThread(() -> {
                     busy=false;
+                    if (progress==100) LastGameExit.dismiss(Library.this,selected);
+                    readProgress();
                     getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                     state();
                 });
@@ -376,7 +558,7 @@ public final class Library extends Activity {
             while ((entry=zip.getNextEntry())!=null) {
                 if (entry.isDirectory()) continue;
                 File file=new File(dest,entry.getName());
-                if (!file.getCanonicalPath().startsWith(dest.getCanonicalPath()+"/")) throw new IOException("Percorso non valido");
+                if (!file.getCanonicalPath().startsWith(dest.getCanonicalPath()+"/")) throw new IOException((italian()?"Percorso non valido":"Invalid path"));
                 Files.createDirectories(file.getParentFile().toPath());
                 try (OutputStream out=new BufferedOutputStream(new FileOutputStream(file))) {
                     byte[] buf = new byte[65536];
@@ -405,24 +587,31 @@ public final class Library extends Activity {
                 log.println(line);
                 if (line.startsWith("@@ ")) {
                     String[] parts=line.split(" ",3);
-                    update(parts[2],Integer.parseInt(parts[1]));
+                    update(italian()?parts[2]:SetupMessages.english(parts[2]),Integer.parseInt(parts[1]));
                 }
                 if (!line.trim().isEmpty()) last=line;
                 Log.i("RacInstall",line);
             }
         }
         int exit=child.waitFor();
+        if (exit!=0 && !italian()) last=SetupMessages.english(last);
         if (exit!=0) throw new IOException("("+exit+") "+last.substring(0,Math.min(190,last.length())));
     }
     private void pad(String key) { web.evaluateJavascript("window.pad?.('"+key+"')",null); }
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         String key=switch(e.getKeyCode()) {
-            case KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_BUTTON_L1 -> "left";
-            case KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_BUTTON_R1 -> "right";
+            case KeyEvent.KEYCODE_BUTTON_L1 -> "prev";
+            case KeyEvent.KEYCODE_BUTTON_R1 -> "next";
+            case KeyEvent.KEYCODE_BUTTON_X -> "setup";
+            case KeyEvent.KEYCODE_BUTTON_Y -> "options";
+            case KeyEvent.KEYCODE_DPAD_LEFT -> "left";
+            case KeyEvent.KEYCODE_DPAD_RIGHT -> "right";
             case KeyEvent.KEYCODE_DPAD_UP -> "up";
             case KeyEvent.KEYCODE_DPAD_DOWN -> "down";
-            case KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_BUTTON_A -> "ok";
-            case KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_BUTTON_B -> "back";
+            case KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> "ok";
+            case KeyEvent.KEYCODE_BUTTON_A -> options.swap()?"back":"ok";
+            case KeyEvent.KEYCODE_BUTTON_B -> options.swap()?"ok":"back";
+            case KeyEvent.KEYCODE_BACK -> "back";
             default -> null;
         };
         if (key==null) return super.dispatchKeyEvent(e);
