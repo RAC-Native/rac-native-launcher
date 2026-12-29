@@ -142,3 +142,9 @@ export async function followsReleases(m: GameManifest): Promise<boolean> {
   if (!d?.releases) return false
   return d.releases[settingIndex(d, (await readSettings(m))[d.key])] ?? false
 }
+
+/** Whether a clone's branch is neither the port's nor one of its channels' or lines': a developer's own, left where it is. */
+export function isOwnBranch(m: GameManifest, branch: string): boolean {
+  const known = [m.branch ?? 'main', 'main', 'dev', ...(m.settings ?? []).flatMap((d) => [...(d.branch ?? []), ...(d.line ?? [])])]
+  return !isLine(m, branch) && !known.includes(branch)
+}

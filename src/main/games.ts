@@ -14,7 +14,7 @@ import { crashOf } from './crash'
 import { RunLog } from './diag'
 import { tr } from './lang'
 import { fetchBranch, hasSubmodules, isClone, moveBack, moveTo, place, SUBMODULES, type Place } from './repo'
-import { branchOf, followsReleases, isLine, lineOf, migrateRetired, settingArgs, settingVars, writeSettings } from './settings'
+import { branchOf, followsReleases, isLine, isOwnBranch, lineOf, migrateRetired, settingArgs, settingVars, writeSettings } from './settings'
 import { badFolderChar } from '@shared/folder'
 import { asksPreview, asPlayersSee } from '@shared/preview'
 import { isAddress, knownAction, settingText } from '@shared/settings'
@@ -394,7 +394,10 @@ export async function install(id: string, iso: string, dirArg?: string): Promise
       if (!(await moveClone(id, dir, await branchOf(m)))) return
     }
     // (the Stable channel: the newest release, as the port's own update would take it; the branch while there is none)
-    if (await followsReleases(m)) {
+    // (a folder already there on a branch of its owner's is built as it is)
+    const at = there && isClone(dir) ? (await place(run, dir)).branch : undefined
+    if (at && isOwnBranch(m, at)) emit({ gameId: id, type: 'log', line: `Branch ${at}` })
+    else if (await followsReleases(m)) {
       const tag = await latestTag(dir)
       if (tag && (await run('git', ['checkout', '-q', tag], dir)).code === 0) emit({ gameId: id, type: 'log', line: `Release ${tag}` })
     }
