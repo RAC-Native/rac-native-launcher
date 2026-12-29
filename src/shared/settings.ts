@@ -42,7 +42,22 @@ export function knownActions(acts: ActionDef[], knows: string[] = []): ActionDef
   return acts.filter((a) => !a.needs || knows.includes(a.needs.text))
 }
 
+const ADDRESS = /^([A-Za-z0-9][A-Za-z0-9.-]*)(?::(\d{1,5}))?(\/[^\0\r\n]*)?$/
+
 /** A console's address as an action takes it: host[:port][/folder] (never something the setup could read as an option). */
 export function isAddress(s: string): boolean {
-  return /^[A-Za-z0-9][A-Za-z0-9.-]*(:\d{1,5})?(\/[^\0\r\n]*)?$/.test(s)
+  const m = ADDRESS.exec(s)
+  return !!m && (m[2] === undefined || (+m[2] >= 1 && +m[2] <= 65535))
+}
+
+/** An address as the player's two fields: what is before and after the port (a folder stays with the host), and the port. */
+export function splitAddress(s: string): { host: string; port: string } {
+  const m = ADDRESS.exec(s)
+  return m ? { host: m[1] + (m[3] ?? ''), port: m[2] ?? '' } : { host: s, port: '' }
+}
+
+/** The two fields as one address; a port written with the host is that one. */
+export function joinAddress(host: string, port: string): string {
+  const m = ADDRESS.exec(host.trim())
+  return m && !m[2] && port.trim() ? `${m[1]}:${port.trim()}${m[3] ?? ''}` : host.trim()
 }

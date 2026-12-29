@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { isAddress, knownActions, knownSettings, settingIndex, settingText } from '../src/shared/settings.ts'
+import { isAddress, joinAddress, knownActions, knownSettings, settingIndex, settingText, splitAddress } from '../src/shared/settings.ts'
 import type { GameManifest } from '../src/shared/types.ts'
 
 const dir = new URL('../games/', import.meta.url)
@@ -75,5 +75,14 @@ test('rac1: the PS5 page shows only when the installed version can build for it,
 
 test("a console's address: never an option for the setup", () => {
   for (const s of ['192.168.1.20', 'ps5.local', '192.168.1.20:1337', '192.168.1.20/data/homebrew/PPSA99402', '10.0.0.2:2121/mnt/usb0/a b']) assert.ok(isAddress(s), s)
-  for (const s of ['', '-x', '--out', '192.168.1.20:', '192.168.1.20 --force', 'ftp://192.168.1.20', '192.168.1.20/a\nb']) assert.ok(!isAddress(s), s)
+  for (const s of ['', '-x', '--out', '192.168.1.20:', '192.168.1.20:0', '192.168.1.20:70000', '192.168.1.20 --force', 'ftp://192.168.1.20', '192.168.1.20/a\nb']) assert.ok(!isAddress(s), s)
+})
+
+test("a console's address and port: two fields and one address", () => {
+  assert.equal(joinAddress(' 192.168.1.20 ', '1337'), '192.168.1.20:1337')
+  assert.equal(joinAddress('192.168.1.20/data/x', '1337'), '192.168.1.20:1337/data/x')
+  assert.equal(joinAddress('192.168.1.20:2122', '2121'), '192.168.1.20:2122')
+  assert.equal(joinAddress('192.168.1.20', ''), '192.168.1.20')
+  assert.deepEqual(splitAddress('192.168.1.20:1337/data/x'), { host: '192.168.1.20/data/x', port: '1337' })
+  assert.deepEqual(splitAddress(''), { host: '', port: '' })
 })
