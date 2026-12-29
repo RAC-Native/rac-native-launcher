@@ -9,9 +9,9 @@
 
 namespace launcher {
 namespace {
-const Color kText = hex("#EAF0FF"), kText2 = hex("#BFD0F5"), kMuted = hex("#93A3C4"), kFaint = hex("#6F82AB");
-const Color kAccent = hex("#FF8A1F"), kCyan = hex("#29D3C9"), kOkay = hex("#5BD18A"), kWarn = hex("#FFB060"), kBad = hex("#FF6A5A");
-const Color kLine = hex("#1C2A4A"), kLine2 = hex("#2A3B63"), kDark = hex("#050814"), kPanel = {10, 17, 38, 205};
+const Color kText = hex(theme::kText), kText2 = hex(theme::kText2), kMuted = hex(theme::kMuted), kFaint = hex(theme::kFaint);
+const Color kAccent = hex(theme::kAccent), kCyan = hex(theme::kCyan), kOkay = hex(theme::kOk), kWarn = hex(theme::kWarn), kBad = hex(theme::kBad);
+const Color kLine = hex(theme::kLine), kLine2 = hex(theme::kLine2), kDark = hex(theme::kBg), kPanel = {10, 17, 38, 205};
 constexpr float kLeftEdge = 96, kRightEdge = 1920 - 96;  // (a television may cut the edges)
 
 std::vector<unsigned char> bytes(const std::string& path) {

@@ -8,7 +8,8 @@ trap 'rm -rf "$work"' EXIT
 out=${OUT:-$work/out}
 app=$work/app
 mkdir -p "$out" "$app/launcher/games" "$app/games/rac2" "$app/assets/mrp" "$app/data/memcard/BASCUS"
-"${CXX:-c++}" -std=c++20 -O1 -g -fsanitize=address,undefined -Wall -Wextra "$here"/src/{app,canvas,intro,planet,files,sound}.cpp "$here/tests/host.cpp" -pthread -o "$work/host"
+python3 "$here/tools/shared.py" "$here/.." "$work/include/shared.h" --strict
+"${CXX:-c++}" "-I$work/include" -std=c++20 -O1 -g -fsanitize=address,undefined -Wall -Wextra "$here"/src/{app,canvas,intro,planet,files,sound}.cpp "$here/tests/host.cpp" -pthread -o "$work/host"
 python3 "$here/tools/fonts.py" "${1:-$here/../node_modules}" "$app/launcher/fonts"
 cp "$here"/../games/*.json "$app/launcher/games/"
 python3 - "$app/rac2.iso" <<'P'

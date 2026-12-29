@@ -1,0 +1,394 @@
+{
+  "kPlay": {
+    "it": "Gioca",
+    "en": "Play",
+    "fr": "Jouer",
+    "es": "Jugar",
+    "de": "Spielen"
+  },
+  "kSettings": "lib.settings",
+  "kCard": "set.memoryCard",
+  "kPrefs": {
+    "it": "Launcher",
+    "en": "Launcher",
+    "fr": "Launcher",
+    "es": "Launcher",
+    "de": "Launcher"
+  },
+  "kQuit": "prefs.quitLauncher",
+  "kBack": "hint.back",
+  "kChange": "hint.change",
+  "kGame": {
+    "it": "Cambia gioco",
+    "en": "Change game",
+    "fr": "Changer de jeu",
+    "es": "Cambiar de juego",
+    "de": "Spiel wechseln"
+  },
+  "kPage": "hint.page",
+  "kReset": {
+    "it": "Predefiniti",
+    "en": "Defaults",
+    "fr": "Par défaut",
+    "es": "Predeterminados",
+    "de": "Standard"
+  },
+  "kOk": {
+    "it": "Conferma",
+    "en": "Confirm",
+    "fr": "Confirmer",
+    "es": "Confirmar",
+    "de": "Bestätigen"
+  },
+  "kCancel": "common.cancel",
+  "kReady": "st.ready",
+  "kPlanned": {
+    "it": "In arrivo",
+    "en": "Coming later",
+    "fr": "À venir",
+    "es": "Próximamente",
+    "de": "Kommt später"
+  },
+  "kAbsent": {
+    "it": "Non ancora su PS5",
+    "en": "Not on the PS5 yet",
+    "fr": "Pas encore sur PS5",
+    "es": "Aún no está en PS5",
+    "de": "Noch nicht auf der PS5"
+  },
+  "kNoDisc": {
+    "it": "Manca l'immagine del disco",
+    "en": "No disc image",
+    "fr": "Image du disque absente",
+    "es": "Falta la imagen del disco",
+    "de": "Kein Disc-Image"
+  },
+  "kHalfDisc": {
+    "it": "Immagine del disco incompleta",
+    "en": "The disc image is not whole",
+    "fr": "Image du disque incomplète",
+    "es": "Imagen del disco incompleta",
+    "de": "Disc-Image unvollständig"
+  },
+  "kOtherDisc": {
+    "it": "Versione del disco non supportata",
+    "en": "This version of the disc is not supported",
+    "fr": "Version du disque non prise en charge",
+    "es": "Versión del disco no compatible",
+    "de": "Disc-Version nicht unterstützt"
+  },
+  "kPlannedText": {
+    "it": "Questo port è ancora in lavorazione. Comparirà qui quando sarà pronto.",
+    "en": "This port is still being made. It will be here when it is ready.",
+    "fr": "Ce portage est encore en cours. Il apparaîtra ici une fois prêt.",
+    "es": "Este port aún está en desarrollo. Aparecerá aquí cuando esté listo.",
+    "de": "Dieser Port ist noch in Arbeit. Er erscheint hier, sobald er fertig ist."
+  },
+  "kAbsentText": {
+    "it": "Il gioco non è ancora in questa app. Quando la sua versione PS5 sarà pronta, copiala nella cartella games.",
+    "en": "The game is not in this app yet. When its PS5 version is ready, copy it into the games folder.",
+    "fr": "Le jeu n'est pas encore dans cette app. Quand sa version PS5 sera prête, copiez-la dans le dossier games.",
+    "es": "El juego aún no está en esta app. Cuando su versión de PS5 esté lista, cópiala en la carpeta games.",
+    "de": "Das Spiel ist noch nicht in dieser App. Sobald seine PS5-Version fertig ist, kopiere sie in den Ordner games."
+  },
+  "kNoDiscText": {
+    "it": "Copia via FTP la tua immagine ({0}) nella cartella isos di questa app, con qualsiasi nome. Il launcher la riconosce da solo.",
+    "en": "Copy your own image ({0}) by FTP into this app's isos folder, under any name. The launcher recognises it by itself.",
+    "fr": "Copiez par FTP votre image ({0}) dans le dossier isos de cette app, sous n'importe quel nom. Le launcher la reconnaît tout seul.",
+    "es": "Copia por FTP tu imagen ({0}) en la carpeta isos de esta app, con cualquier nombre. El launcher la reconoce solo.",
+    "de": "Kopiere dein eigenes Image ({0}) per FTP in den Ordner isos dieser App, unter beliebigem Namen. Der Launcher erkennt es selbst."
+  },
+  "kHalfDiscText": {
+    "it": "{0} è più corta del disco: la copia è ancora in corso o si è interrotta.",
+    "en": "{0} is shorter than the disc: its copy is still going on, or it stopped.",
+    "fr": "{0} est plus courte que le disque : la copie est en cours ou s'est interrompue.",
+    "es": "{0} es más corta que el disco: la copia sigue en curso o se interrumpió.",
+    "de": "{0} ist kürzer als die Disc: Die Kopie läuft noch oder wurde abgebrochen."
+  },
+  "kOtherDiscText": {
+    "it": "Hai la versione {0}: questo port ne richiede un'altra.",
+    "en": "You have version {0}: this port needs another one.",
+    "fr": "Vous avez la version {0} : ce portage en demande une autre.",
+    "es": "Tienes la versión {0}: este port necesita otra.",
+    "de": "Du hast Version {0}: Dieser Port braucht eine andere."
+  },
+  "kLast": {
+    "it": "Ultimo pianeta",
+    "en": "Last planet",
+    "fr": "Dernière planète",
+    "es": "Último planeta",
+    "de": "Letzter Planet"
+  },
+  "kPlayed": {
+    "it": "Tempo di gioco",
+    "en": "Time played",
+    "fr": "Temps de jeu",
+    "es": "Tiempo de juego",
+    "de": "Spielzeit"
+  },
+  "kHoursMinutes": {
+    "it": "h",
+    "en": "h",
+    "fr": "h",
+    "es": "h",
+    "de": "Std."
+  },
+  "kMinutes": {
+    "it": "min",
+    "en": "min",
+    "fr": "min",
+    "es": "min",
+    "de": "Min."
+  },
+  "kStory": {
+    "it": "Storia",
+    "en": "Story",
+    "fr": "Histoire",
+    "es": "Historia",
+    "de": "Geschichte"
+  },
+  "kLog": "inst.log",
+  "kNoLog": {
+    "it": "Nessun log: avvia il gioco almeno una volta.",
+    "en": "No log yet: start the game once.",
+    "fr": "Pas encore de journal : lancez le jeu une fois.",
+    "es": "Aún no hay registro: inicia el juego una vez.",
+    "de": "Noch kein Protokoll: Starte das Spiel einmal."
+  },
+  "kNoSettings": {
+    "it": "Nessuna impostazione",
+    "en": "No settings",
+    "fr": "Aucun réglage",
+    "es": "Sin ajustes",
+    "de": "Keine Einstellungen"
+  },
+  "kNoSettingsText": {
+    "it": "Questo gioco si imposta dal proprio menu.",
+    "en": "This game is set from its own menu.",
+    "fr": "Ce jeu se règle depuis son propre menu.",
+    "es": "Este juego se ajusta desde su propio menú.",
+    "de": "Dieses Spiel wird in seinem eigenen Menü eingestellt."
+  },
+  "kBackupNow": "bk.now",
+  "kBackupNowText": {
+    "it": "Copia la memory card di questo gioco. Puoi ripristinarla in qualsiasi momento.",
+    "en": "Copies this game's memory card. You can restore it at any time.",
+    "fr": "Copie la carte mémoire de ce jeu. Vous pouvez la restaurer à tout moment.",
+    "es": "Copia la tarjeta de memoria de este juego. Puedes restaurarla cuando quieras.",
+    "de": "Kopiert die Memory Card dieses Spiels. Du kannst sie jederzeit wiederherstellen."
+  },
+  "kBackups": "set.backups",
+  "kNoCard": {
+    "it": "Non c'è ancora una memory card: salva prima una partita.",
+    "en": "There is no memory card yet: save a game first.",
+    "fr": "Pas encore de carte mémoire : enregistrez d'abord une partie.",
+    "es": "Aún no hay tarjeta de memoria: guarda antes una partida.",
+    "de": "Noch keine Memory Card: Speichere zuerst ein Spiel."
+  },
+  "kNoBackups": {
+    "it": "Nessun backup.",
+    "en": "No backups.",
+    "fr": "Aucune sauvegarde.",
+    "es": "Sin copias.",
+    "de": "Keine Sicherungen."
+  },
+  "kRestore": "bk.restore",
+  "kDelete": {
+    "it": "Elimina",
+    "en": "Delete",
+    "fr": "Supprimer",
+    "es": "Eliminar",
+    "de": "Löschen"
+  },
+  "kRestoreAsk": {
+    "it": "Ripristinare il backup del {0}? La memory card attuale viene prima salvata in un altro backup.",
+    "en": "Restore the backup of {0}? The memory card of now is backed up first.",
+    "fr": "Restaurer la sauvegarde du {0} ? La carte mémoire actuelle est d'abord sauvegardée.",
+    "es": "¿Restaurar la copia del {0}? Antes se guarda una copia de la tarjeta actual.",
+    "de": "Sicherung vom {0} wiederherstellen? Die aktuelle Memory Card wird vorher gesichert."
+  },
+  "kDeleteAsk": {
+    "it": "Eliminare per sempre il backup del {0}?",
+    "en": "Delete the backup of {0} for good?",
+    "fr": "Supprimer définitivement la sauvegarde du {0} ?",
+    "es": "¿Eliminar para siempre la copia del {0}?",
+    "de": "Sicherung vom {0} endgültig löschen?"
+  },
+  "kBackedUp": {
+    "it": "Backup fatto",
+    "en": "Backup made",
+    "fr": "Sauvegarde faite",
+    "es": "Copia hecha",
+    "de": "Sicherung erstellt"
+  },
+  "kRestored": {
+    "it": "Memory card ripristinata",
+    "en": "Memory card restored",
+    "fr": "Carte mémoire restaurée",
+    "es": "Tarjeta restaurada",
+    "de": "Memory Card wiederhergestellt"
+  },
+  "kDeleted": {
+    "it": "Backup eliminato",
+    "en": "Backup deleted",
+    "fr": "Sauvegarde supprimée",
+    "es": "Copia eliminada",
+    "de": "Sicherung gelöscht"
+  },
+  "kFailed": {
+    "it": "Operazione non riuscita: {0}",
+    "en": "That did not work: {0}",
+    "fr": "Échec de l'opération : {0}",
+    "es": "No se pudo hacer: {0}",
+    "de": "Das hat nicht geklappt: {0}"
+  },
+  "kManual": {
+    "it": "Manuale",
+    "en": "By hand",
+    "fr": "Manuelle",
+    "es": "Manual",
+    "de": "Von Hand"
+  },
+  "kBeforeRestore": {
+    "it": "Prima di un ripristino",
+    "en": "Before a restore",
+    "fr": "Avant une restauration",
+    "es": "Antes de restaurar",
+    "de": "Vor einer Wiederherstellung"
+  },
+  "kFiles": {
+    "it": "file",
+    "en": "files",
+    "fr": "fichiers",
+    "es": "archivos",
+    "de": "Dateien"
+  },
+  "kLanguage": "prefs.lang",
+  "kLanguageText": {
+    "it": "La lingua del launcher. Quella dei giochi si sceglie nei loro menu.",
+    "en": "The launcher's language. The games' own is in their menus.",
+    "fr": "La langue du launcher. Celle des jeux se choisit dans leurs menus.",
+    "es": "El idioma del launcher. El de los juegos se elige en sus menús.",
+    "de": "Die Sprache des Launchers. Die der Spiele wählst du in ihren Menüs."
+  },
+  "kScan": {
+    "it": "Cerca di nuovo i dischi",
+    "en": "Look for discs again",
+    "fr": "Rechercher les disques",
+    "es": "Buscar los discos otra vez",
+    "de": "Discs erneut suchen"
+  },
+  "kScanText": {
+    "it": "Controlla le immagini copiate da poco nella cartella isos.",
+    "en": "Checks the images copied into the isos folder lately.",
+    "fr": "Vérifie les images copiées récemment dans le dossier isos.",
+    "es": "Comprueba las imágenes copiadas hace poco en la carpeta isos.",
+    "de": "Prüft die kürzlich in den Ordner isos kopierten Images."
+  },
+  "kScanned": {
+    "it": "Immagini trovate: {0}",
+    "en": "Images found: {0}",
+    "fr": "Images trouvées : {0}",
+    "es": "Imágenes encontradas: {0}",
+    "de": "Gefundene Images: {0}"
+  },
+  "kFolder": {
+    "it": "Cartella dei dati",
+    "en": "Data folder",
+    "fr": "Dossier des données",
+    "es": "Carpeta de datos",
+    "de": "Datenordner"
+  },
+  "kFolderText": {
+    "it": "Salvataggi, impostazioni, log e backup. Via FTP è in /data/homebrew, nella cartella di questa app.",
+    "en": "Saves, settings, logs and backups. By FTP it is in /data/homebrew, in this app's folder.",
+    "fr": "Sauvegardes, réglages, journaux. Par FTP, dans /data/homebrew, dans le dossier de cette app.",
+    "es": "Partidas, ajustes, registros y copias. Por FTP está en /data/homebrew, en la carpeta de esta app.",
+    "de": "Spielstände, Einstellungen, Protokolle und Sicherungen. Per FTP in /data/homebrew, im Ordner dieser App."
+  },
+  "kVersion": {
+    "it": "Versione",
+    "en": "Version",
+    "fr": "Version",
+    "es": "Versión",
+    "de": "Version"
+  },
+  "kQuitAsk": {
+    "it": "Chiudere il launcher?",
+    "en": "Quit the launcher?",
+    "fr": "Quitter le launcher ?",
+    "es": "¿Salir del launcher?",
+    "de": "Launcher beenden?"
+  },
+  "kStarting": {
+    "it": "Avvio di {0}",
+    "en": "Starting {0}",
+    "fr": "Lancement de {0}",
+    "es": "Iniciando {0}",
+    "de": "{0} wird gestartet"
+  },
+  "kStartFailed": {
+    "it": "La console non ha avviato il gioco ({0}).",
+    "en": "The console did not start the game ({0}).",
+    "fr": "La console n'a pas lancé le jeu ({0}).",
+    "es": "La consola no inició el juego ({0}).",
+    "de": "Die Konsole hat das Spiel nicht gestartet ({0})."
+  },
+  "kCrashed": {
+    "it": "{0} si è chiuso per un errore",
+    "en": "{0} stopped with an error",
+    "fr": "{0} s'est arrêté sur une erreur",
+    "es": "{0} se cerró por un error",
+    "de": "{0} wurde durch einen Fehler beendet"
+  },
+  "kCrashedText": {
+    "it": "Le ultime righe del log:",
+    "en": "The log's last lines:",
+    "fr": "Les dernières lignes du journal :",
+    "es": "Las últimas líneas del registro:",
+    "de": "Die letzten Zeilen des Protokolls:"
+  },
+  "kSeeLog": "crash.openLog",
+  "kClose": "common.close",
+  "kResetDone": {
+    "it": "Valori predefiniti ripristinati",
+    "en": "Defaults restored",
+    "fr": "Valeurs par défaut rétablies",
+    "es": "Valores predeterminados restaurados",
+    "de": "Standardwerte wiederhergestellt"
+  },
+  "kScroll": {
+    "it": "Scorri",
+    "en": "Scroll",
+    "fr": "Défiler",
+    "es": "Desplazar",
+    "de": "Scrollen"
+  },
+  "kReturn": {
+    "it": "Per tornare qui dal gioco: tieni premuti touchpad e OPTIONS",
+    "en": "To come back here from the game: hold the touchpad and OPTIONS",
+    "fr": "Pour revenir ici depuis le jeu : maintenez le pavé tactile et OPTIONS",
+    "es": "Para volver aquí desde el juego: mantén pulsados el panel táctil y OPTIONS",
+    "de": "Zurück hierher aus dem Spiel: Touchpad und OPTIONS gedrückt halten"
+  },
+  "kEffects": "prefs.sfxVolume",
+  "kEffectsText": "prefs.sfxVolumeHelp",
+  "kAmbience": "prefs.ambVolume",
+  "kAmbienceText": "prefs.ambVolumeHelp",
+  "kIntro": {
+    "it": "Introduzione",
+    "en": "Intro",
+    "fr": "Introduction",
+    "es": "Introducción",
+    "de": "Intro"
+  },
+  "kIntroText": {
+    "it": "L'animazione all'avvio. Un tasto qualsiasi la salta.",
+    "en": "The animation at the start. Any button skips it.",
+    "fr": "L'animation du démarrage. N'importe quelle touche la passe.",
+    "es": "La animación al iniciar. Cualquier botón la omite.",
+    "de": "Die Animation beim Start. Jede Taste überspringt sie."
+  },
+  "kOn": "common.on",
+  "kOff": "common.off"
+}

@@ -39,6 +39,20 @@ The tools are PS5_Vulkan's and its payload SDK's (GPL-3.0-or-later), which rac2-
 revisions; the app links their start code, so an app handed out is under that licence. A game's program is made from your disc:
 do not share it.
 
+## What it shares with the desktop launcher
+
+Nothing of it is written twice: `tools/shared.py` runs at every build and makes `shared.h` from the desktop launcher's files as they are.
+
+| What | From |
+| --- | --- |
+| the languages, the texts the two have in common | `src/shared/i18n.ts` |
+| the colours | `:root` of `src/renderer/src/styles.css` |
+| the games, their settings, planets and translations | `games/*.json`, read by the console itself |
+
+`texts.json` has a row for each text of the consoles: a key of `i18n.ts`, or the text itself in every language when the desktop has none.
+A text removed from `i18n.ts`, or a language without its texts, stops the build; a field of a setting that this launcher does not know is
+told, and fails `tests/run.sh`. Another console that builds `src/` runs the same line, and adds the folder of `shared.h` to its includes.
+
 ## Updating
 
 `ps5/update` brings the app to the newest stable releases on a computer with Docker (written for a Mac with Apple silicon). Its three

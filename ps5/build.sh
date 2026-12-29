@@ -17,9 +17,10 @@ export PS5_PAYLOAD_SDK=$vulkan/.deps/native/ps5-payload-sdk
 export PS5_CLANG=${PS5_CLANG:-$("$LLVM_CONFIG" --bindir)/clang}
 version=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' "$root/package.json")
 mkdir -p "$build"
+python3 "$here/tools/shared.py" "$root" "$build/include/shared.h"
 objects=()
 for f in app canvas intro planet files sound ps5_main; do
-    sh "$vulkan/tooling/prospero-clang18" -std=c++20 -O3 -march=znver2 -ffunction-sections -Wall -Wextra "-DLAUNCHER_VERSION=\"$version\"" \
+    sh "$vulkan/tooling/prospero-clang18" -std=c++20 -O3 -march=znver2 -ffunction-sections -Wall -Wextra "-I$build/include" "-DLAUNCHER_VERSION=\"$version\"" \
         -c "$here/src/$f.cpp" -o "$build/$f.o"
     objects+=("$build/$f.o")
 done
