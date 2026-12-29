@@ -143,9 +143,9 @@ async function progressOf(m: GameManifest): Promise<GameProgress | undefined> {
   }
 }
 
-/** The texts of the settings' `needs` that the sources in `dir` have. */
+/** The texts of the settings' and actions' `needs` that the sources in `dir` have. */
 async function knownBy(m: GameManifest, dir: string): Promise<string[]> {
-  const needs = (m.settings ?? []).flatMap((d) => [d.needs, ...(d.more ?? []).map((v) => v.needs)]).filter((n) => n !== undefined)
+  const needs = [...(m.settings ?? []).flatMap((d) => [d.needs, ...(d.more ?? []).map((v) => v.needs)]), ...(m.actions ?? []).map((a) => a.needs)].filter((n) => n !== undefined)
   const files = new Map<string, string>()
   for (const f of new Set(needs.map((n) => n.file))) files.set(f, await readFile(join(dir, f), 'utf8').catch(() => ''))
   return needs.filter((n) => files.get(n.file)?.includes(n.text)).map((n) => n.text)
@@ -640,12 +640,15 @@ export async function action(id: string, key: string, picked?: string): Promise<
   if (a.unzip) return unzipInto(a, s.dir, picked ?? '')
   if (!m.setup) throw new Error(tr('err.notInstalled', { game: m.title }))
   const vars = { ...(await settingVars(m)), iso: s.iso ?? '', dir: s.dir, picked: picked ?? '' }
-  const argv = [...cmdFor(m.setup), ...setupArgsFor(m, s.iso, vars), ...(await settingArgs(m, 'setup', a.omit)), ...fill(a.args ?? [], vars)]
+  const own = fill(a.args ?? [], vars)
+  const argv = [...cmdFor(m.setup), ...(a.alone ? own.filter(Boolean) : [...setupArgsFor(m, s.iso, vars), ...(await settingArgs(m, 'setup', a.omit)), ...own])]
   const dir = s.dir
   startJob(id, 'install', async () => {
     const code = await runJob(id, argv, dir)
-    const label = m.l10n?.[store.prefs().lang]?.[a.label] ?? a.label
-    emit({ gameId: id, type: 'done', ok: code === 0, message: code === 0 ? tr('job.actionDone', { action: label }) : tr('job.actionStopped', { action: label, code }) })
+    const text = (s: string): string => m.l10n?.[store.prefs().lang]?.[s] ?? s
+    const label = text(a.label)
+    const why = a.exits?.[code]
+    emit({ gameId: id, type: 'done', ok: code === 0, message: code === 0 ? tr('job.actionDone', { action: label }) : why ? text(why) : tr('job.actionStopped', { action: label, code }) })
   })
   return undefined
 }
