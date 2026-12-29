@@ -73,7 +73,7 @@ export function timeLeft(task: TaskState, now: number): number | null {
 
 /** The game's state in a few words, and the colour of its dot. */
 export function stateOf(t: T, g: GameManifest, s?: GameStatus, u?: UpdateInfo, tk?: TaskState): { text: string; tone: string } {
-  if (g.status === 'planned') return { text: t('st.planned'), tone: 'var(--faint)' }
+  if (g.status === 'planned') return { text: t(g.unsupported ? 'st.unsupported' : 'st.planned'), tone: 'var(--faint)' }
   if (tk && !tk.done) return { text: tk.kind === 'install' ? t('st.installing') : t('st.updating'), tone: 'var(--accent)' }
   if (s?.running) return { text: t('st.running'), tone: 'var(--cyan)' }
   if (!s?.built) return { text: s?.hasSources ? t('st.notBuilt') : t('st.notInstalled'), tone: 'var(--muted)' }

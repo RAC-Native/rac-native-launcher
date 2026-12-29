@@ -23,6 +23,9 @@
   "diskGB": 8,
   "l10n": {
     "it": {
+      "Repair the game's files": "Ripara i file del gioco",
+      "Repair": "Ripara",
+      "Runs the setup again without starting over: what is missing or out of date is made again and, on Windows, the DLLs the game needs are put back beside it. For a game that closes at its start. Your saves and settings are kept.": "Rifà il setup senza ricominciare da zero: rifà ciò che manca o non è aggiornato e, su Windows, rimette accanto al gioco le DLL che gli servono. Per un gioco che si chiude appena parte. Salvataggi e impostazioni restano.",
       "Sector 2 · rac2-native": "Settore 2 · rac2-native",
       "With V-Sync on, only 30 applies. The game itself runs at 60.": "Con V-Sync attivo vale solo 30. Il gioco in sé gira a 60.",
       "Vibration": "Vibrazione",
@@ -89,6 +92,9 @@
       "Darkens the corners and creases. MXAO 1/2 runs at half resolution.": "Scurisce angoli e pieghe. MXAO 1/2 gira a metà risoluzione."
     },
     "fr": {
+      "Repair the game's files": "Réparer les fichiers du jeu",
+      "Repair": "Réparer",
+      "Runs the setup again without starting over: what is missing or out of date is made again and, on Windows, the DLLs the game needs are put back beside it. For a game that closes at its start. Your saves and settings are kept.": "Relance l'installation sans tout refaire : ce qui manque ou n'est pas à jour est refait et, sous Windows, les DLL dont le jeu a besoin sont remises à côté de lui. Pour un jeu qui se ferme dès son démarrage. Vos sauvegardes et réglages sont conservés.",
       "Sector 2 · rac2-native": "Secteur 2 · rac2-native",
       "HUD": "ATH",
       "With V-Sync on, only 30 applies. The game itself runs at 60.": "Avec V-Sync, seul 30 s'applique. Le jeu lui-même tourne à 60.",
@@ -139,6 +145,9 @@
       "Launcher": "Lanceur"
     },
     "es": {
+      "Repair the game's files": "Reparar los archivos del juego",
+      "Repair": "Reparar",
+      "Runs the setup again without starting over: what is missing or out of date is made again and, on Windows, the DLLs the game needs are put back beside it. For a game that closes at its start. Your saves and settings are kept.": "Vuelve a ejecutar la instalación sin empezar de cero: rehace lo que falta o no está al día y, en Windows, vuelve a poner junto al juego las DLL que necesita. Para un juego que se cierra al arrancar. Tus partidas y ajustes se conservan.",
       "With V-Sync on, only 30 applies. The game itself runs at 60.": "Con V-Sync activado solo se aplica 30. El juego en sí va a 60.",
       "Vibration": "Vibración",
       "On": "Sí",
@@ -188,6 +197,9 @@
       "Launcher": "Launcher"
     },
     "de": {
+      "Repair the game's files": "Spieldateien reparieren",
+      "Repair": "Reparieren",
+      "Runs the setup again without starting over: what is missing or out of date is made again and, on Windows, the DLLs the game needs are put back beside it. For a game that closes at its start. Your saves and settings are kept.": "Führt das Setup erneut aus, ohne von vorn zu beginnen: Fehlendes oder Veraltetes wird neu erstellt, und unter Windows werden die DLLs, die das Spiel braucht, wieder daneben gelegt. Für ein Spiel, das sich gleich beim Start schließt. Spielstände und Einstellungen bleiben erhalten.",
       "Sector 2 · rac2-native": "Sektor 2 · rac2-native",
       "With V-Sync on, only 30 applies. The game itself runs at 60.": "Mit V-Sync gilt nur 30. Das Spiel selbst läuft mit 60.",
       "On": "An",
@@ -261,6 +273,7 @@
     {"key": "jobs", "label": "Parallel Jobs", "page": "Launcher", "values": ["Automatic", "1", "2", "4", "8", "16"], "stored": ["0", "1", "2", "4", "8", "16"], "default": 0, "file": "launcher", "setupArgs": [[], ["-j", "1"], ["-j", "2"], ["-j", "4"], ["-j", "8"], ["-j", "16"]], "updateArgs": [[], ["-j", "1"], ["-j", "2"], ["-j", "4"], ["-j", "8"], ["-j", "16"]], "help": "How many jobs the setup runs at once. Automatic is fine; 1 is the slowest and uses the least memory."}
   ],
   "actions": [
+    {"key": "repair", "label": "Repair the game's files", "page": "Launcher", "button": "Repair", "args": [], "help": "Runs the setup again without starting over: what is missing or out of date is made again and, on Windows, the DLLs the game needs are put back beside it. For a game that closes at its start. Your saves and settings are kept."},
     {"key": "force", "label": "Translate the game's code again", "page": "Launcher", "button": "Set up", "confirm": true, "args": ["--force"], "help": "Runs the setup again, translating the game's code and writing the renderer's assets from your disc even if they are up to date, then rebuilds. Your saves and settings are kept."}
   ],
   "coverPlanet": "yeedil",
