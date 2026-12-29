@@ -41,3 +41,8 @@ export function knownSettings(defs: SettingDef[], knows: string[] = []): Setting
 export function knownActions(acts: ActionDef[], knows: string[] = []): ActionDef[] {
   return acts.filter((a) => !a.needs || knows.includes(a.needs.text))
 }
+
+/** A console's address as an action takes it: host[:port][/folder] (never something the setup could read as an option). */
+export function isAddress(s: string): boolean {
+  return /^[A-Za-z0-9][A-Za-z0-9.-]*(:\d{1,5})?(\/[^\0\r\n]*)?$/.test(s)
+}

@@ -126,7 +126,10 @@ Notes:
   (`branch`) or the branch the launcher itself keeps the clone on (`line`, below; none of the ports uses one now).
   A setting that only newer versions of the port know says so with `needs` (a text in one of its source files): the row, or a
   value of its own (`more`), shows only when the installed version has it. An action can say it too; one with `alone` gives the
-  setup its own arguments only, and `exits` has its own words for some of the setup's exit codes.
+  setup its own arguments only, and `exits` has its own words for some of the setup's exit codes. What an action needs first is its `pick`:
+  a file, a folder, or a console's network address (kept for the next time).
+  *A console's page* is made of these alone: rac1's *PS5* page is two actions that run the port's `setup.py --ps5` (its files in a folder,
+  or sent by FTP), its *Wii U* page `setup.py --wiiu`. Another console adds its own page and its port's own command.
   `retired` lists what an older launcher left behind: lines a clone may still be on (the next update moves it to the
   update channel's branch) and settings that are gone (their value turned once into the settings that replace them:
   the old Game Version's *Shared engine* became the Development channel). `oldSaves` names where older versions of a port kept

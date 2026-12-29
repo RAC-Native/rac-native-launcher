@@ -32,6 +32,7 @@ const en = {
   'err.noBackup': 'That backup is not there any more.',
   'err.noSettings': '{game} has no settings file yet: launch it once.',
   'err.noFolder': 'That folder does not exist yet.',
+  'err.badAddress': "{address} is not an address. For example: 192.168.1.20",
 
   'disc.unreadable': 'The file could not be read ({error}).',
   'disc.notIso': 'This is not a plain PS2 disc image. Use an .iso dump (not .chd, .cso or .bin/.cue).',
@@ -181,6 +182,7 @@ const en = {
   'crash.reportNote': 'The report opens in your browser with the system info and the log filled in: nothing is sent until you submit it.',
 
   'common.close': 'Close',
+  'common.confirm': 'Confirm',
   'common.cancel': 'Cancel',
   'common.off': 'Off',
   'common.on': 'On',
@@ -255,6 +257,8 @@ const en = {
   'act.continue': "Continue",
   'act.unzipped': "{n} files installed, {skipped} left out.",
   'act.unzipNone': "{file} has none of the files this needs.",
+  'act.address': "The console's address",
+  'act.addressHelp': "Start the FTP server on the console and write the address it shows, for example 192.168.1.20. With another port or folder: 192.168.1.20:1337/data/homebrew/PPSA99402.",
   'set.logs': "Logs",
   'set.launcherKept': "Kept by the launcher: it adds them when it starts the game or runs its setup.",
   'set.mixedKept': "Some are kept by the launcher (it adds them when it starts the game or runs its setup), the others in the game's own settings files.",
@@ -370,6 +374,7 @@ const it: Dict = {
   'err.noBackup': 'Quel backup non esiste più.',
   'err.noSettings': '{game} non ha ancora un file di impostazioni: avvialo una volta.',
   'err.noFolder': 'Quella cartella non esiste ancora.',
+  'err.badAddress': "{address} non è un indirizzo. Per esempio: 192.168.1.20",
 
   'disc.unreadable': 'Impossibile leggere il file ({error}).',
   'disc.notIso': "Questa non è un'immagine semplice di un disco PS2. Usa un dump .iso (non .chd, .cso o .bin/.cue).",
@@ -518,6 +523,7 @@ const it: Dict = {
   'crash.reportNote': "La segnalazione si apre nel browser con info di sistema e log già compilati: non viene inviato nulla finché non la invii tu.",
 
   'common.close': 'Chiudi',
+  'common.confirm': 'Conferma',
   'common.cancel': 'Annulla',
   'common.off': 'No',
   'common.on': 'Sì',
@@ -592,6 +598,8 @@ const it: Dict = {
   'act.continue': "Continua",
   'act.unzipped': "{n} file installati, {skipped} lasciati fuori.",
   'act.unzipNone': "{file} non contiene nessuno dei file che servono.",
+  'act.address': "L'indirizzo della console",
+  'act.addressHelp': "Avvia il server FTP sulla console e scrivi l'indirizzo che mostra, per esempio 192.168.1.20. Con un'altra porta o cartella: 192.168.1.20:1337/data/homebrew/PPSA99402.",
   'set.logs': "Log",
   'set.launcherKept': "Li tiene il launcher: li aggiunge quando avvia il gioco o il suo setup.",
   'set.mixedKept': "Alcune le tiene il launcher (le aggiunge quando avvia il gioco o il suo setup), le altre sono nei file di impostazioni del gioco.",
@@ -704,6 +712,7 @@ const fr: Dict = {
   'err.noBackup': "Cette sauvegarde n'existe plus.",
   'err.noSettings': "{game} n'a pas encore de fichier de réglages : lancez-le une fois.",
   'err.noFolder': "Ce dossier n'existe pas encore.",
+  'err.badAddress': "{address} n'est pas une adresse. Par exemple : 192.168.1.20",
 
   'disc.unreadable': 'Impossible de lire le fichier ({error}).',
   'disc.notIso': "Ce n'est pas une simple image disque PS2. Utilisez un dump .iso (pas .chd, .cso ni .bin/.cue).",
@@ -852,6 +861,7 @@ const fr: Dict = {
   'crash.reportNote': "Le signalement s'ouvre dans votre navigateur avec les infos système et le journal déjà remplis : rien n'est envoyé avant que vous le validiez.",
 
   'common.close': 'Fermer',
+  'common.confirm': 'Confirmer',
   'common.cancel': 'Annuler',
   'common.off': 'Non',
   'common.on': 'Oui',
@@ -926,6 +936,8 @@ const fr: Dict = {
   'act.continue': "Continuer",
   'act.unzipped': "{n} fichiers installés, {skipped} laissés de côté.",
   'act.unzipNone': "{file} ne contient aucun des fichiers nécessaires.",
+  'act.address': "L'adresse de la console",
+  'act.addressHelp': "Démarrez le serveur FTP sur la console et écrivez l'adresse qu'il affiche, par exemple 192.168.1.20. Avec un autre port ou dossier : 192.168.1.20:1337/data/homebrew/PPSA99402.",
   'set.logs': "Journaux",
   'set.launcherKept': "Gardés par le lanceur : il les ajoute quand il lance le jeu ou son installation.",
   'set.mixedKept': "Certains sont gardés par le lanceur (il les ajoute quand il lance le jeu ou son installation), les autres dans les fichiers de réglages du jeu.",
@@ -1038,6 +1050,7 @@ const es: Dict = {
   'err.noBackup': 'Esa copia de seguridad ya no existe.',
   'err.noSettings': '{game} todavía no tiene archivo de ajustes: ábrelo una vez.',
   'err.noFolder': 'Esa carpeta todavía no existe.',
+  'err.badAddress': "{address} no es una dirección. Por ejemplo: 192.168.1.20",
 
   'disc.unreadable': 'No se pudo leer el archivo ({error}).',
   'disc.notIso': 'No es una imagen simple de un disco de PS2. Usa un volcado .iso (no .chd, .cso ni .bin/.cue).',
@@ -1186,6 +1199,7 @@ const es: Dict = {
   'crash.reportNote': 'El informe se abre en el navegador con la información del sistema y el registro ya rellenados: no se envía nada hasta que lo envíes tú.',
 
   'common.close': 'Cerrar',
+  'common.confirm': 'Confirmar',
   'common.cancel': 'Cancelar',
   'common.off': 'No',
   'common.on': 'Sí',
@@ -1260,6 +1274,8 @@ const es: Dict = {
   'act.continue': "Continuar",
   'act.unzipped': "{n} archivos instalados, {skipped} descartados.",
   'act.unzipNone': "{file} no tiene ninguno de los archivos necesarios.",
+  'act.address': "La dirección de la consola",
+  'act.addressHelp': "Inicia el servidor FTP en la consola y escribe la dirección que muestra, por ejemplo 192.168.1.20. Con otro puerto o carpeta: 192.168.1.20:1337/data/homebrew/PPSA99402.",
   'set.logs': "Registros",
   'set.launcherKept': "Los guarda el launcher: los añade al iniciar el juego o su instalación.",
   'set.mixedKept': "Algunos los guarda el launcher (los añade al iniciar el juego o su instalación), los demás están en los archivos de ajustes del juego.",
@@ -1372,6 +1388,7 @@ const de: Dict = {
   'err.noBackup': 'Diese Sicherung gibt es nicht mehr.',
   'err.noSettings': '{game} hat noch keine Einstellungsdatei: starte es einmal.',
   'err.noFolder': 'Dieser Ordner existiert noch nicht.',
+  'err.badAddress': "{address} ist keine Adresse. Zum Beispiel: 192.168.1.20",
 
   'disc.unreadable': 'Die Datei konnte nicht gelesen werden ({error}).',
   'disc.notIso': 'Das ist kein einfaches PS2-Disc-Image. Verwende einen .iso-Dump (kein .chd, .cso oder .bin/.cue).',
@@ -1520,6 +1537,7 @@ const de: Dict = {
   'crash.reportNote': 'Die Meldung öffnet sich im Browser mit Systeminfo und Protokoll bereits ausgefüllt: nichts wird gesendet, bevor du sie abschickst.',
 
   'common.close': 'Schließen',
+  'common.confirm': 'Bestätigen',
   'common.cancel': 'Abbrechen',
   'common.off': 'Aus',
   'common.on': 'An',
@@ -1594,6 +1612,8 @@ const de: Dict = {
   'act.continue': "Weiter",
   'act.unzipped': "{n} Dateien installiert, {skipped} ausgelassen.",
   'act.unzipNone': "{file} enthält keine der nötigen Dateien.",
+  'act.address': "Die Adresse der Konsole",
+  'act.addressHelp': "Starte den FTP-Server auf der Konsole und gib die Adresse ein, die er anzeigt, zum Beispiel 192.168.1.20. Mit anderem Port oder Ordner: 192.168.1.20:1337/data/homebrew/PPSA99402.",
   'set.logs': "Protokolle",
   'set.launcherKept': "Vom Launcher gespeichert: er fügt sie hinzu, wenn er das Spiel oder sein Setup startet.",
   'set.mixedKept': "Einige speichert der Launcher (er fügt sie hinzu, wenn er das Spiel oder sein Setup startet), die anderen stehen in den Einstellungsdateien des Spiels.",

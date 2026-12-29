@@ -4,7 +4,8 @@ import { useT } from '../prefs'
 
 const ROWS = ['1234567890', 'qwertyuiop', 'asdfghjkl:', 'zxcvbnm-_.', '/\\~ ']
 
-export function Keyboard({ initial, onDone }: { initial: string; onDone: (value: string) => void }): React.JSX.Element {
+/** `label`: what the field holds (a path unless said). */
+export function Keyboard({ initial, onDone, label }: { initial: string; onDone: (value: string) => void; label?: string }): React.JSX.Element {
   const t = useT()
   const [value, setValue] = useState(initial)
   const [upper, setUpper] = useState(false)
@@ -23,7 +24,7 @@ export function Keyboard({ initial, onDone }: { initial: string; onDone: (value:
           if (e.key === 'Enter') onDone(value)
         }}
         spellCheck={false}
-        aria-label={t('fb.path')}
+        aria-label={label ?? t('fb.path')}
       />
       {ROWS.map((r, i) => (
         <div className="osk-row" key={r}>

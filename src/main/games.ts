@@ -17,7 +17,7 @@ import { fetchBranch, hasSubmodules, isClone, moveBack, moveTo, place, SUBMODULE
 import { branchOf, followsReleases, isLine, lineOf, migrateRetired, settingArgs, settingVars, writeSettings } from './settings'
 import { badFolderChar } from '@shared/folder'
 import { asksPreview, asPlayersSee } from '@shared/preview'
-import { settingText } from '@shared/settings'
+import { isAddress, settingText } from '@shared/settings'
 import * as store from './store'
 import { zipEntries } from './zip'
 
@@ -639,6 +639,7 @@ export async function action(id: string, key: string, picked?: string): Promise<
   if (!s.dir || !s.hasSources) throw new Error(tr('err.notInstalled', { game: m.title }))
   if (a.unzip) return unzipInto(a, s.dir, picked ?? '')
   if (!m.setup) throw new Error(tr('err.notInstalled', { game: m.title }))
+  if (a.pick === 'address' && !isAddress(picked ?? '')) throw new Error(tr('err.badAddress', { address: picked ?? '' }))
   const vars = { ...(await settingVars(m)), iso: s.iso ?? '', dir: s.dir, picked: picked ?? '' }
   const own = fill(a.args ?? [], vars)
   const argv = [...cmdFor(m.setup), ...(a.alone ? own.filter(Boolean) : [...setupArgsFor(m, s.iso, vars), ...(await settingArgs(m, 'setup', a.omit)), ...own])]

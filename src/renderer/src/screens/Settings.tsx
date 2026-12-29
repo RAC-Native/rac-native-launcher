@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ActionDef, Backup, SettingDef } from '@shared/types'
-import { knownActions, knownSettings, settingIndex, settingText } from '@shared/settings'
+import { isAddress, knownActions, knownSettings, settingIndex, settingText } from '@shared/settings'
 import { FileBrowser } from '../components/FileBrowser'
 import { Footer } from '../components/Footer'
 import { Glyph } from '../components/Glyph'
 import { ActionRow, OptionRow } from '../components/Option'
+import { AddressDialog } from '../components/AddressDialog'
 import { ask } from '../components/Modal'
 import { focusFirst, usePad } from '../nav'
 import { api, type Ctx } from '../state'
@@ -102,7 +103,7 @@ export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
   const startAction = async (a: ActionDef): Promise<void> => {
     if (a.confirm && (await ask(gt(g, a.label), gt(g, a.help), [t('act.continue'), t('common.cancel')])) !== 0) return
     if (!a.pick) return runAction(a)
-    if (ownBrowser()) return setPicking(a)
+    if (ownBrowser() || a.pick === 'address') return setPicking(a)
     const p = a.pick === 'folder' ? await api.pickFolder() : await api.pickFile(a.pick)
     if (p) await runAction(a, p)
   }
@@ -294,7 +295,19 @@ export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
           ...(page === BACKUPS ? [{ act: 'x' as const, text: t('bk.now') }] : [])
         ]}
       />
-      {picking?.pick && (
+      {picking?.pick === 'address' && (
+        <AddressDialog
+          keys={ownBrowser()}
+          onClose={() => setPicking(null)}
+          onDone={(address) => {
+            const a = picking
+            if (!isAddress(address)) return ctx.toast(t('err.badAddress', { address }))
+            setPicking(null)
+            void runAction(a, address)
+          }}
+        />
+      )}
+      {picking?.pick && picking.pick !== 'address' && (
         <FileBrowser
           kind={picking.pick}
           onClose={() => setPicking(null)}

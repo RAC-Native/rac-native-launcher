@@ -91,8 +91,9 @@ export interface ActionDef {
   needs?: Needs
   /** what to say when the setup stops with this exit code, instead of the code */
   exits?: Record<string, string>
-  /** what to choose first, given as {picked} (iso: a disc image; zip: an archive; folder: a folder or a drive) */
-  pick?: 'iso' | 'zip' | 'folder'
+  /** what to choose first, given as {picked} (iso: a disc image; zip: an archive; folder: a folder or a drive; address: a
+   * console's on the network, `host[:port][/folder]`, written and kept for the next time) */
+  pick?: 'iso' | 'zip' | 'folder' | 'address'
   /** instead of the setup: the zip's files whose names match `match` copied into the game folder's `into` */
   unzip?: { into: string; match: string; maxBytes?: number }
 }
