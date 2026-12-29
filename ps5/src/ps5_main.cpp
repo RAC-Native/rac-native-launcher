@@ -301,7 +301,6 @@ int main(int argc, char** argv) {
         if (s == Sfx::kLaunch) sound.game(true);
         sound.play(s);
     };
-    host.hush = [] { sound.stop(); };
     host.volumes = [](int effects, int ambience) { sound.volumes(effects, ambience); };
     host.clock = [] { return at_time("%H:%M"); };
     host.stamp = [] { return at_time("%Y%m%d-%H%M%S"); };

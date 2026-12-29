@@ -362,9 +362,9 @@ void App::ask(const std::string& question, std::function<void()> yes, const std:
 
 void App::update(unsigned b, float dt) {
     if (intro_) {
-        if (intro_at_ < 0) intro_at_ = 0, host_.sound(Sfx::kIntro);
+        if (intro_at_ < 0) intro_at_ = 0;  // (the music alone: it comes in with the scene)
         else intro_at_ += dt;
-        if (b != 0 && intro_at_ < Intro::kLeave) intro_at_ = Intro::kLeave + 0.2f, host_.hush();
+        if (b != 0 && intro_at_ < Intro::kLeave) intro_at_ = Intro::kLeave + 0.2f;
         if (intro_at_ >= Intro::kSeconds) intro_.reset();
         if (intro_at_ < Intro::kLeave || b != 0) return;
     }

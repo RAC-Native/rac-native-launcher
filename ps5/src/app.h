@@ -27,7 +27,6 @@ struct Host {
     std::function<int(const std::string& program, const std::vector<std::string>& args)> start;  // (returns only when refused)
     std::function<void()> quit;
     std::function<void(Sfx)> sound = [](Sfx) {};
-    std::function<void()> hush = [] {};  // the intro's sounds cut
     std::function<void(int, int)> volumes = [](int, int) {};  // the effects', the ambience's: 0 to 100
     std::function<std::string()> clock;  // "HH:MM"
     std::function<std::string()> stamp;  // "YYYYMMDD-HHMMSS"

@@ -9,7 +9,7 @@
 
 namespace launcher {
 
-enum class Sfx { kMove, kSelect, kBack, kTick, kCourse, kLaunch, kDone, kError, kIntro };
+enum class Sfx { kMove, kSelect, kBack, kTick, kCourse, kLaunch, kDone, kError };
 
 class Sound {
 public:
@@ -18,7 +18,6 @@ public:
     ~Sound();
     void music(std::string mp3);            // the file, 48 kHz, played over and over (before the first render)
     void play(Sfx s);                       // (from any thread)
-    void stop();                            // the long sounds cut (the intro skipped)
     void volumes(int effects, int music);   // 0 to 100
     void game(bool starting);               // the music fades out as a game starts, and in again
     void render(std::int16_t* stereo, int frames);
@@ -59,7 +58,6 @@ private:
     float dark1_ = 0, dark2_ = 0;
     float effects_ = 0.8f, music_ = 0.6f, level_ = 0;
     std::unique_ptr<Player> player_;
-    int hold_ = 0;  // (the samples the music still waits: the intro has its own sound)
     bool game_ = false;
     unsigned seed_ = 1;
 };

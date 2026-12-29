@@ -68,9 +68,9 @@ static bool sounds(const std::string& path) {
     s.music(read_file(path.substr(0, path.rfind('/')) + "/music.mp3"));
     s.volumes(80, 0);
     bool good = listen(0.2f) == 0;
-    for (const Sfx x : {Sfx::kMove, Sfx::kTick, Sfx::kSelect, Sfx::kBack, Sfx::kCourse, Sfx::kLaunch, Sfx::kDone, Sfx::kError, Sfx::kIntro}) {
+    for (const Sfx x : {Sfx::kMove, Sfx::kTick, Sfx::kSelect, Sfx::kBack, Sfx::kCourse, Sfx::kLaunch, Sfx::kDone, Sfx::kError}) {
         s.play(x);
-        const int most = listen(x == Sfx::kIntro ? 6 : 1.8f);
+        const int most = listen(1.8f);
         std::printf("sound %d: %d\n", static_cast<int>(x), most);
         good = good && most > 600 && most < 30000;
     }
