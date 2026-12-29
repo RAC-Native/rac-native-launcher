@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ActionDef, Backup, SettingDef } from '@shared/types'
-import { knownActions, knownSettings, settingIndex, settingText } from '@shared/settings'
+import { grouped, isAddress, knownAction, knownActions, knownSettings, settingIndex, settingText } from '@shared/settings'
 import { FileBrowser } from '../components/FileBrowser'
 import { Footer } from '../components/Footer'
 import { Glyph } from '../components/Glyph'
 import { ActionRow, OptionRow } from '../components/Option'
+import { AddressDialog } from '../components/AddressDialog'
 import { ask } from '../components/Modal'
 import { focusFirst, usePad } from '../nav'
 import { api, type Ctx } from '../state'
@@ -25,6 +26,9 @@ export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
   const s = ctx.statuses[g.id]
   const knows = s?.knows?.join('\n') ?? ''
   const defs = useMemo(() => knownSettings(g.settings ?? [], knows.split('\n')), [g, knows])
+  // (an action the installed version does not know: why, and the folder it is about)
+  const off = (a: ActionDef): boolean => !knownAction(a, knows.split('\n'))
+  const about = (a: ActionDef): string => (off(a) ? `${gt(g, a.missing ?? a.help)}\n\n${t('lib.gameFolder')}: ${s?.dir ?? t('set.notInstalled')}` : gt(g, a.help))
   const acts = useMemo(() => knownActions(g.actions ?? [], knows.split('\n')), [g, knows])
   const pages = useMemo(() => [...new Set([...defs.map((d) => d.page), ...acts.map((a) => a.page)]), FOLDERS, BACKUPS], [defs, acts])
   const [page, setPage] = useState(pages[0])
@@ -45,19 +49,20 @@ export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
   useEffect(() => focusFirst(), [page, backups === null])
   // the help shows the first row's until the focus moves
   useEffect(() => {
-    const d = defs.find((x) => x.page === page)
-    const a = acts.find((x) => x.page === page)
+    const first = grouped(defs.filter((x) => x.page === page), acts.filter((x) => x.page === page))[0]
+    const d = first?.defs[0]
+    const a = first?.acts[0]
     if (page === FOLDERS) setFocused({ title: t('set.folders'), help: t('set.foldersHelp') })
     else if (page === BACKUPS) setFocused({ title: t('set.backups'), help: t('bk.help') })
     else if (d) {
       setFocused({ title: gt(g, d.label), help: gt(g, d.help) })
       setFocusedKey(d.key)
     } else if (a) {
-      setFocused({ title: gt(g, a.label), help: gt(g, a.help) })
+      setFocused({ title: gt(g, a.label), help: about(a) })
       setFocusedKey(null)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, lang])
+  }, [page, lang, knows, s?.dir])
 
   const pageName = (p: string): string => (p === FOLDERS ? t('set.folders') : p === BACKUPS ? t('set.backups') : gt(g, p))
 
@@ -102,7 +107,7 @@ export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
   const startAction = async (a: ActionDef): Promise<void> => {
     if (a.confirm && (await ask(gt(g, a.label), gt(g, a.help), [t('act.continue'), t('common.cancel')])) !== 0) return
     if (!a.pick) return runAction(a)
-    if (ownBrowser()) return setPicking(a)
+    if (ownBrowser() || a.pick === 'address') return setPicking(a)
     const p = a.pick === 'folder' ? await api.pickFolder() : await api.pickFile(a.pick)
     if (p) await runAction(a, p)
   }
@@ -155,7 +160,7 @@ export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
   const size = (bytes: number): string => (bytes < 1 << 20 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 2 ** 20).toFixed(1)} MB`)
 
   const shown = defs.filter((d) => d.page === page)
-  const shownActs = acts.filter((a) => a.page === page)
+  const groups = grouped(shown, acts.filter((a) => a.page === page))
   const pos = focusedKey ? shown.findIndex((d) => d.key === focusedKey) + 1 : 0
   // (a long page fades out where it goes on, so the cut row reads as "more below")
   const listRef = useRef<HTMLDivElement>(null)
@@ -198,31 +203,39 @@ export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
       <div className="body">
         <div ref={listRef} onScroll={measure} className={'col grow scroll' + (more.up ? ' more-up' : '') + (more.down ? ' more-down' : '')} role="list">
           {isOptions &&
-            shown.map((d, i) => (
-              <OptionRow
-                key={d.key}
-                label={gt(g, d.label)}
-                values={d.values.map((v) => gt(g, v))}
-                index={index(d)}
-                onChange={(n) => change(d, n)}
-                onFocus={() => {
-                  setFocused({ title: gt(g, d.label), help: gt(g, d.help) })
-                  setFocusedKey(d.key)
-                }}
-                autofocus={i === 0}
-              />
-            ))}
-          {isOptions &&
-            shownActs.map((a, i) => (
-              <ActionRow
-                key={a.key}
-                label={gt(g, a.label)}
-                value={gt(g, a.button ?? t('act.run'))}
-                onPress={() => void startAction(a)}
-                disabled={!s?.hasSources || busy || !!s?.running}
-                autofocus={i === 0 && !shown.length}
-                onFocus={info(gt(g, a.label), gt(g, a.help))}
-              />
+            groups.map((h, n) => (
+              <Fragment key={h.group}>
+                {h.group && (
+                  <span className="label" role="heading" aria-level={2} style={{ color: 'var(--cyan)', padding: n ? '18px 4px 2px' : '0 4px 2px' }}>
+                    {gt(g, h.group)}
+                  </span>
+                )}
+                {h.defs.map((d, i) => (
+                  <OptionRow
+                    key={d.key}
+                    label={gt(g, d.label)}
+                    values={d.values.map((v) => gt(g, v))}
+                    index={index(d)}
+                    onChange={(v) => change(d, v)}
+                    onFocus={() => {
+                      setFocused({ title: gt(g, d.label), help: gt(g, d.help) })
+                      setFocusedKey(d.key)
+                    }}
+                    autofocus={n === 0 && i === 0}
+                  />
+                ))}
+                {h.acts.map((a, i) => (
+                  <ActionRow
+                    key={a.key}
+                    label={gt(g, a.label)}
+                    value={gt(g, a.button ?? t('act.run'))}
+                    onPress={() => void startAction(a)}
+                    disabled={!s?.hasSources || busy || !!s?.running || off(a)}
+                    autofocus={n === 0 && i === 0 && !h.defs.length}
+                    onFocus={info(gt(g, a.label), about(a))}
+                  />
+                ))}
+              </Fragment>
             ))}
           {page === FOLDERS && (
             <>
@@ -263,7 +276,7 @@ export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
               )}
             </span>
             <span style={{ fontFamily: 'var(--display)', fontSize: 22, fontWeight: 500 }}>{focused?.title ?? ''}</span>
-            <span className="muted" style={{ lineHeight: 1.5 }}>
+            <span className="muted" style={{ lineHeight: 1.5, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>
               {focused?.help ?? ''}
             </span>
           </div>
@@ -294,7 +307,19 @@ export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
           ...(page === BACKUPS ? [{ act: 'x' as const, text: t('bk.now') }] : [])
         ]}
       />
-      {picking?.pick && (
+      {picking?.pick === 'address' && (
+        <AddressDialog
+          keys={ownBrowser()}
+          onClose={() => setPicking(null)}
+          onDone={(address) => {
+            const a = picking
+            if (!isAddress(address)) return ctx.toast(t('err.badAddress', { address }))
+            setPicking(null)
+            void runAction(a, address)
+          }}
+        />
+      )}
+      {picking?.pick && picking.pick !== 'address' && (
         <FileBrowser
           kind={picking.pick}
           onClose={() => setPicking(null)}

@@ -5,8 +5,9 @@ import { focusFirst, usePad, type PadAction } from '../nav'
 import { Glyph } from './Glyph'
 import { useT } from '../prefs'
 
-/** A dialog's frame: takes every button while open; B / Esc calls onBack. */
-export function Modal({ title, onBack, children, wide, onAction }: { title: string; onBack: () => void; children: React.ReactNode; wide?: boolean; onAction?: (a: PadAction) => void }): React.JSX.Element {
+/** A dialog's frame: takes every button while open; B / Esc calls onBack. `onConfirm`: Enter's, for a field that is typed in (the
+ * field itself calls it at that key); shown beside Close, both of them for the mouse too. */
+export function Modal({ title, onBack, children, wide, onAction, onConfirm }: { title: string; onBack: () => void; children: React.ReactNode; wide?: boolean; onAction?: (a: PadAction) => void; onConfirm?: () => void }): React.JSX.Element {
   const t = useT()
   usePad((a) => {
     if (a === 'back') onBack()
@@ -24,10 +25,16 @@ export function Modal({ title, onBack, children, wide, onAction }: { title: stri
         <div className="modal-title">{title}</div>
         {children}
         <div className="modal-foot">
-          <span className="hint">
+          {onConfirm && (
+            <button className="hint" onClick={onConfirm}>
+              <Glyph act="confirm" />
+              {t('common.confirm')}
+            </button>
+          )}
+          <button className="hint" onClick={onBack}>
             <Glyph act="back" />
             {t('common.close')}
-          </span>
+          </button>
         </div>
       </div>
     </div>

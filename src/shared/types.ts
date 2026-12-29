@@ -16,6 +16,8 @@ export interface SettingDef {
   key: string
   label: string
   page: string
+  /** the heading it is under on its page (a console's name on the Consoles page); the rows without one come first */
+  group?: string
   help: string
   /** the shown values; the stored value is `first + index`, or `stored[index]` */
   values: string[]
@@ -76,6 +78,8 @@ export interface ActionDef {
   key: string
   label: string
   page: string
+  /** the heading it is under on its page (a console's name on the Consoles page); the rows without one come first */
+  group?: string
   help: string
   /** what the button says (default "Run") */
   button?: string
@@ -89,10 +93,13 @@ export interface ActionDef {
   alone?: boolean
   /** only when the installed version of the game knows it, as SettingDef.needs */
   needs?: Needs
+  /** with `needs`: shown all the same when the installed version does not know it, off, with these words */
+  missing?: string
   /** what to say when the setup stops with this exit code, instead of the code */
   exits?: Record<string, string>
-  /** what to choose first, given as {picked} (iso: a disc image; zip: an archive; folder: a folder or a drive) */
-  pick?: 'iso' | 'zip' | 'folder'
+  /** what to choose first, given as {picked} (iso: a disc image; zip: an archive; folder: a folder or a drive; address: a
+   * console's on the network, `host[:port][/folder]`, written and kept for the next time) */
+  pick?: 'iso' | 'zip' | 'folder' | 'address'
   /** instead of the setup: the zip's files whose names match `match` copied into the game folder's `into` */
   unzip?: { into: string; match: string; maxBytes?: number }
 }

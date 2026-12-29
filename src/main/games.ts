@@ -14,10 +14,10 @@ import { crashOf } from './crash'
 import { RunLog } from './diag'
 import { tr } from './lang'
 import { fetchBranch, hasSubmodules, isClone, moveBack, moveTo, place, SUBMODULES, type Place } from './repo'
-import { branchOf, followsReleases, isLine, lineOf, migrateRetired, settingArgs, settingVars, writeSettings } from './settings'
+import { branchOf, followsReleases, isLine, isOwnBranch, lineOf, migrateRetired, settingArgs, settingVars, writeSettings } from './settings'
 import { badFolderChar } from '@shared/folder'
 import { asksPreview, asPlayersSee } from '@shared/preview'
-import { settingText } from '@shared/settings'
+import { isAddress, knownAction, settingText } from '@shared/settings'
 import * as store from './store'
 import { zipEntries } from './zip'
 
@@ -394,7 +394,10 @@ export async function install(id: string, iso: string, dirArg?: string): Promise
       if (!(await moveClone(id, dir, await branchOf(m)))) return
     }
     // (the Stable channel: the newest release, as the port's own update would take it; the branch while there is none)
-    if (await followsReleases(m)) {
+    // (a folder already there on a branch of its owner's is built as it is)
+    const at = there && isClone(dir) ? (await place(run, dir)).branch : undefined
+    if (at && isOwnBranch(m, at)) emit({ gameId: id, type: 'log', line: `Branch ${at}` })
+    else if (await followsReleases(m)) {
       const tag = await latestTag(dir)
       if (tag && (await run('git', ['checkout', '-q', tag], dir)).code === 0) emit({ gameId: id, type: 'log', line: `Release ${tag}` })
     }
@@ -637,8 +640,10 @@ export async function action(id: string, key: string, picked?: string): Promise<
   if (running.has(id)) throw new Error(tr('err.closeFirst'))
   const s = await status(id)
   if (!s.dir || !s.hasSources) throw new Error(tr('err.notInstalled', { game: m.title }))
+  if (!knownAction(a, s.knows)) throw new Error(m.l10n?.[store.prefs().lang]?.[a.missing ?? ''] ?? a.missing ?? a.label)
   if (a.unzip) return unzipInto(a, s.dir, picked ?? '')
   if (!m.setup) throw new Error(tr('err.notInstalled', { game: m.title }))
+  if (a.pick === 'address' && !isAddress(picked ?? '')) throw new Error(tr('err.badAddress', { address: picked ?? '' }))
   const vars = { ...(await settingVars(m)), iso: s.iso ?? '', dir: s.dir, picked: picked ?? '' }
   const own = fill(a.args ?? [], vars)
   const argv = [...cmdFor(m.setup), ...(a.alone ? own.filter(Boolean) : [...setupArgsFor(m, s.iso, vars), ...(await settingArgs(m, 'setup', a.omit)), ...own])]
