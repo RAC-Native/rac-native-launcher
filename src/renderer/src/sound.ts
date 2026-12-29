@@ -1,8 +1,9 @@
-// The launcher's sounds, made on the fly with Web Audio (no sound files): a spaceship's console. Short electronic
-// bleeps (FM tones, filtered square and saw waves) through a small echo, over a quiet ambience of space: a low engine
-// hum, a slow breathing noise, now and then a far sonar ping. On / off and the two volumes are the launcher's
-// preferences (the speaker button in the top bar, the launcher's settings); the ambience fades out while the window is
-// hidden (a game running).
+// The launcher's sounds. The interface's are made on the fly with Web Audio, a spaceship's console: short electronic bleeps
+// (FM tones, filtered square and saw waves) through a small echo. Under them the music (assets/music.mp3: CREDITS.md), over
+// and over. On / off and the two volumes are the launcher's preferences (the speaker button in the top bar, the launcher's
+// settings); the music fades out and waits while the window is hidden or a game runs, and goes on from there after.
+
+import musicFile from './assets/music.mp3'
 
 export type Sfx = 'move' | 'select' | 'back' | 'tick' | 'course' | 'launch' | 'done' | 'error'
 
@@ -14,7 +15,6 @@ let ambVol = 0.6
 interface Bus {
   c: AudioContext
   fx: GainNode // the effects (dry, and into the echo)
-  amb: GainNode // the ambience
 }
 let bus: Bus | null = null
 
@@ -53,10 +53,7 @@ function audio(): Bus | null {
       fx.gain.value = FX_LEVEL * fxVol
       fx.connect(out)
       fx.connect(delay)
-      const amb = c.createGain()
-      amb.gain.value = 0
-      amb.connect(out)
-      bus = { c, fx, amb }
+      bus = { c, fx }
     } catch {
       return null
     }
@@ -191,90 +188,52 @@ export function sfx(s: Sfx): void {
   }
 }
 
-// --- the ambience ---------------------------------------------------------------------------------------------------
+// --- the music ------------------------------------------------------------------------------------------------------
 
-let ambNodes: AudioScheduledSourceNode[] = []
-const AMB_LEVEL = 0.22
 const FX_LEVEL = 0.55
+const MUSIC_LEVEL = 0.55
+const FADE_IN = 2.5 // seconds, from silence to full
+const FADE_OUT = 0.6
 
-function startAmbience(a: Bus): void {
-  const { c, amb } = a
-  // the engine: two detuned saws, low, under a slowly opening and closing low-pass
-  const lp = c.createBiquadFilter()
-  lp.type = 'lowpass'
-  lp.frequency.value = 220
-  lp.Q.value = 2
-  const lfo = c.createOscillator()
-  lfo.frequency.value = 0.05
-  const lfoGain = c.createGain()
-  lfoGain.gain.value = 90
-  lfo.connect(lfoGain).connect(lp.frequency)
-  const hum = c.createGain()
-  hum.gain.value = 0.09
-  lp.connect(hum).connect(amb)
-  for (const f of [55, 55.4, 82.6]) {
-    const o = c.createOscillator()
-    o.type = 'sawtooth'
-    o.frequency.value = f
-    o.connect(lp)
-    ambNodes.push(o)
+// (an element with its own volume, not a node of Web Audio's: from a file: page that would be another origin's, and silent)
+let music: HTMLAudioElement | null = null
+let musicTo = 0 // the volume it goes to
+let fading = 0 // the timer, 0 none
+
+function fade(): void {
+  const m = music
+  if (!m) return
+  const step = (MUSIC_LEVEL * 0.04) / (musicTo > m.volume ? FADE_IN : FADE_OUT)
+  if (Math.abs(musicTo - m.volume) > step) {
+    m.volume = Math.max(0, Math.min(1, m.volume + (musicTo > m.volume ? step : -step)))
+    return
   }
-  // the hull's air: looping noise through a narrow band that drifts
-  const src = c.createBufferSource()
-  src.buffer = noise(c, 4)
-  src.loop = true
-  const bp = c.createBiquadFilter()
-  bp.type = 'bandpass'
-  bp.frequency.value = 500
-  bp.Q.value = 1.2
-  const drift = c.createOscillator()
-  drift.frequency.value = 0.07
-  const driftGain = c.createGain()
-  driftGain.gain.value = 260
-  drift.connect(driftGain).connect(bp.frequency)
-  const air = c.createGain()
-  air.gain.value = 0.035
-  src.connect(bp).connect(air).connect(amb)
-  ambNodes.push(lfo, src, drift)
-  for (const n of ambNodes) n.start()
-  // a far sonar ping every 7 to 15 s, through the echo
-  const ping = (): void => {
-    if (bus && on && !playing && !document.hidden) {
-      const t = c.currentTime
-      const o = c.createOscillator()
-      o.frequency.setValueAtTime(1760, t)
-      o.frequency.exponentialRampToValueAtTime(1700, t + 1.4)
-      const g = c.createGain()
-      env(g, t, 0.025, 1.4, 0.01)
-      o.connect(g).connect(bus.fx)
-      o.start(t)
-      o.stop(t + 1.5)
-    }
-    window.setTimeout(ping, 7000 + Math.random() * 8000)
-  }
-  window.setTimeout(ping, 4000)
+  m.volume = musicTo
+  if (musicTo === 0) m.pause()
+  window.clearInterval(fading)
+  fading = 0
 }
 
 let playing = false
 
-/** A game is running (or none is): the ambience fades out while one runs, and back in after. */
+/** A game is running (or none is): the music fades out while one runs, and back in after. */
 export function gameRunning(yes: boolean): void {
   if (playing === yes) return
   playing = yes
   ambience(on && !document.hidden)
 }
 
-/** Fades the ambience in or out (started the first time it is wanted; never while a game runs). */
+/** Fades the music in or out (loaded the first time it is wanted; never while a game runs). */
 export function ambience(want: boolean): void {
-  if (want && (ambVol === 0 || playing)) want = false
-  if (!want && !bus) return
-  const a = audio()
-  if (!a) return
-  if (want && ambNodes.length === 0) startAmbience(a)
-  const t = a.c.currentTime
-  a.amb.gain.cancelScheduledValues(t)
-  a.amb.gain.setValueAtTime(a.amb.gain.value, t)
-  a.amb.gain.linearRampToValueAtTime(want ? AMB_LEVEL * ambVol : 0, t + (want ? 2.5 : 0.6))
+  musicTo = want && !playing ? MUSIC_LEVEL * ambVol : 0
+  if (!music) {
+    if (musicTo === 0) return
+    music = new Audio(musicFile)
+    music.loop = true
+    music.volume = 0
+  }
+  if (musicTo > 0 && music.paused) void music.play().catch(() => undefined)
+  if (!fading) fading = window.setInterval(fade, 40)
 }
 
 document.addEventListener('visibilitychange', () => ambience(on && !document.hidden))
