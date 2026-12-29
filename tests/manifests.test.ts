@@ -65,13 +65,15 @@ test('rac1: the Wii U page shows only when the installed version can write a car
   for (const a of m.actions!) for (const arg of a.args ?? []) for (const [, k] of arg.matchAll(/\{(\w+)\}/g)) assert.ok(vars.has(k), `${a.key}: {${k}}`)
 })
 
-test('rac1: the PS5 page shows only when the installed version can build for it, in every language', () => {
-  const m = manifests.find((g) => g.id === 'rac1')!
-  const onPage = (knows: string[]) => knownActions(m.actions!, knows).filter((d) => d.page === 'PS5')
-  assert.deepEqual(onPage([]), [])
-  assert.deepEqual(onPage(['--ps5']).map((a) => a.key), ['ps5_send', 'ps5_files'])
-  for (const a of onPage(['--ps5'])) for (const t of [a.label, a.page, a.help, a.button!, ...Object.values(a.exits!)]) for (const l of ['it', 'fr', 'es', 'de']) assert.ok(m.l10n?.[l]?.[t], `${l}: ${t}`)
-})
+for (const id of ['rac1', 'rac2', 'rac3']) {
+  test(`${id}: the PS5 page shows only when the installed version can build for it, in every language`, () => {
+    const m = manifests.find((g) => g.id === id)!
+    const onPage = (knows: string[]) => knownActions(m.actions!, knows).filter((d) => d.page === 'PS5')
+    assert.deepEqual(onPage([]), [])
+    assert.deepEqual(onPage(['--ps5']).map((a) => a.key), ['ps5_send', 'ps5_files'])
+    for (const a of onPage(['--ps5'])) for (const t of [a.label, a.page, a.help, a.button!, ...Object.values(a.exits!)]) for (const l of ['it', 'fr', 'es', 'de']) assert.ok(m.l10n?.[l]?.[t], `${l}: ${t}`)
+  })
+}
 
 test("a console's address: never an option for the setup", () => {
   for (const s of ['192.168.1.20', 'ps5.local', '192.168.1.20:1337', '192.168.1.20/data/homebrew/PPSA99402', '10.0.0.2:2121/mnt/usb0/a b']) assert.ok(isAddress(s), s)

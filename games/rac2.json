@@ -23,6 +23,18 @@
   "diskGB": 8,
   "l10n": {
     "it": {
+      "PS5": "PS5",
+      "Send to the console": "Invia alla console",
+      "Send": "Invia",
+      "Builds the game for the PS5 and sends it to the launcher's app on the console, by FTP. Only what changed is sent; saves and settings are not touched. Start the console's FTP server and close the app first. It is built in Docker, which must be open; the first time takes up to half an hour more.": "Compila il gioco per PS5 e lo invia via FTP all'app del launcher sulla console. Invia solo ciò che è cambiato; salvataggi e impostazioni non vengono toccati. Prima avvia il server FTP della console e chiudi l'app. La compilazione avviene in Docker, che deve essere aperto; la prima volta serve fino a mezz'ora in più.",
+      "Docker is not installed: the PS5 version is built in it. Install Docker Desktop, open it, then try again.": "Docker non è installato: serve per compilare la versione PS5. Installa Docker Desktop, aprilo e riprova.",
+      "Docker is not running. Open Docker Desktop, wait until it is ready, then try again.": "Docker non è in funzione. Apri Docker Desktop, aspetta che sia pronto e riprova.",
+      "The console did not answer, or the connection was lost. Check its FTP server and the address, then try again: it goes on from where it was.": "La console non ha risposto o la connessione si è interrotta. Controlla il suo server FTP e l'indirizzo, poi riprova: riprende da dove era arrivato.",
+      "The launcher's app is not on the console, or is in another folder. Copy it there first, or write its folder after the address.": "L'app del launcher non è sulla console, o è in un'altra cartella. Copiala prima lì, oppure scrivi la sua cartella dopo l'indirizzo.",
+      "The game on this computer is not complete, or is of another version. Update or repair it, then try again.": "Il gioco su questo computer non è completo o è di un'altra versione. Aggiornalo o riparalo, poi riprova.",
+      "Prepare the files": "Prepara i file",
+      "Choose the folder": "Scegli la cartella",
+      "Builds the game for the PS5 and puts its files in a folder, to copy over the launcher's app on a console that runs homebrew. It is built in Docker, which must be open; the first time takes up to half an hour more. The files hold parts of your disc: do not share them.": "Compila il gioco per PS5 e ne mette i file in una cartella, da copiare sopra l'app del launcher su una console che esegue homebrew. La compilazione avviene in Docker, che deve essere aperto; la prima volta serve fino a mezz'ora in più. I file contengono parti del tuo disco: non condividerli.",
       "HD Menus": "Menu in HD",
       "The menus laid out for the whole screen, or the original's.": "Menu disposti su tutto lo schermo, oppure quelli originali.",
       "HD Fonts": "Caratteri in HD",
@@ -126,6 +138,18 @@
       "Darkens the corners and creases. MXAO 1/2 runs at half resolution.": "Scurisce angoli e pieghe. MXAO 1/2 gira a metà risoluzione."
     },
     "fr": {
+      "PS5": "PS5",
+      "Send to the console": "Envoyer à la console",
+      "Send": "Envoyer",
+      "Builds the game for the PS5 and sends it to the launcher's app on the console, by FTP. Only what changed is sent; saves and settings are not touched. Start the console's FTP server and close the app first. It is built in Docker, which must be open; the first time takes up to half an hour more.": "Compile le jeu pour PS5 et l'envoie par FTP à l'app du launcher sur la console. Seul ce qui a changé est envoyé ; les sauvegardes et les réglages ne sont pas touchés. Démarrez d'abord le serveur FTP de la console et fermez l'app. La compilation se fait dans Docker, qui doit être ouvert ; la première fois prend jusqu'à une demi-heure de plus.",
+      "Docker is not installed: the PS5 version is built in it. Install Docker Desktop, open it, then try again.": "Docker n'est pas installé : la version PS5 y est compilée. Installez Docker Desktop, ouvrez-le, puis réessayez.",
+      "Docker is not running. Open Docker Desktop, wait until it is ready, then try again.": "Docker n'est pas démarré. Ouvrez Docker Desktop, attendez qu'il soit prêt, puis réessayez.",
+      "The console did not answer, or the connection was lost. Check its FTP server and the address, then try again: it goes on from where it was.": "La console n'a pas répondu ou la connexion a été perdue. Vérifiez son serveur FTP et l'adresse, puis réessayez : l'envoi reprend où il en était.",
+      "The launcher's app is not on the console, or is in another folder. Copy it there first, or write its folder after the address.": "L'app du launcher n'est pas sur la console, ou est dans un autre dossier. Copiez-la d'abord, ou écrivez son dossier après l'adresse.",
+      "The game on this computer is not complete, or is of another version. Update or repair it, then try again.": "Le jeu sur cet ordinateur n'est pas complet ou est d'une autre version. Mettez-le à jour ou réparez-le, puis réessayez.",
+      "Prepare the files": "Préparer les fichiers",
+      "Choose the folder": "Choisir le dossier",
+      "Builds the game for the PS5 and puts its files in a folder, to copy over the launcher's app on a console that runs homebrew. It is built in Docker, which must be open; the first time takes up to half an hour more. The files hold parts of your disc: do not share them.": "Compile le jeu pour PS5 et met ses fichiers dans un dossier, à copier sur l'app du launcher d'une console qui exécute des homebrews. La compilation se fait dans Docker, qui doit être ouvert ; la première fois prend jusqu'à une demi-heure de plus. Les fichiers contiennent des parties de votre disque : ne les partagez pas.",
       "HD Menus": "Menus HD",
       "HD Fonts": "Polices HD",
       "HD Icons": "Icônes HD",
@@ -202,6 +226,18 @@
       "Launcher": "Lanceur"
     },
     "es": {
+      "PS5": "PS5",
+      "Send to the console": "Enviar a la consola",
+      "Send": "Enviar",
+      "Builds the game for the PS5 and sends it to the launcher's app on the console, by FTP. Only what changed is sent; saves and settings are not touched. Start the console's FTP server and close the app first. It is built in Docker, which must be open; the first time takes up to half an hour more.": "Compila el juego para PS5 y lo envía por FTP a la app del launcher en la consola. Solo se envía lo que ha cambiado; las partidas y los ajustes no se tocan. Antes, inicia el servidor FTP de la consola y cierra la app. Se compila en Docker, que debe estar abierto; la primera vez tarda hasta media hora más.",
+      "Docker is not installed: the PS5 version is built in it. Install Docker Desktop, open it, then try again.": "Docker no está instalado: se necesita para compilar la versión de PS5. Instala Docker Desktop, ábrelo y vuelve a intentarlo.",
+      "Docker is not running. Open Docker Desktop, wait until it is ready, then try again.": "Docker no está en marcha. Abre Docker Desktop, espera a que esté listo y vuelve a intentarlo.",
+      "The console did not answer, or the connection was lost. Check its FTP server and the address, then try again: it goes on from where it was.": "La consola no respondió o se perdió la conexión. Comprueba su servidor FTP y la dirección, y vuelve a intentarlo: continúa donde se quedó.",
+      "The launcher's app is not on the console, or is in another folder. Copy it there first, or write its folder after the address.": "La app del launcher no está en la consola, o está en otra carpeta. Cópiala antes, o escribe su carpeta después de la dirección.",
+      "The game on this computer is not complete, or is of another version. Update or repair it, then try again.": "El juego en este equipo no está completo o es de otra versión. Actualízalo o repáralo y vuelve a intentarlo.",
+      "Prepare the files": "Preparar los archivos",
+      "Choose the folder": "Elegir la carpeta",
+      "Builds the game for the PS5 and puts its files in a folder, to copy over the launcher's app on a console that runs homebrew. It is built in Docker, which must be open; the first time takes up to half an hour more. The files hold parts of your disc: do not share them.": "Compila el juego para PS5 y pone sus archivos en una carpeta, para copiarlos sobre la app del launcher en una consola que ejecuta homebrew. Se compila en Docker, que debe estar abierto; la primera vez tarda hasta media hora más. Los archivos contienen partes de tu disco: no los compartas.",
       "HD Menus": "Menús HD",
       "HD Fonts": "Fuentes HD",
       "HD Icons": "Iconos HD",
@@ -277,6 +313,18 @@
       "Launcher": "Launcher"
     },
     "de": {
+      "PS5": "PS5",
+      "Send to the console": "An die Konsole senden",
+      "Send": "Senden",
+      "Builds the game for the PS5 and sends it to the launcher's app on the console, by FTP. Only what changed is sent; saves and settings are not touched. Start the console's FTP server and close the app first. It is built in Docker, which must be open; the first time takes up to half an hour more.": "Kompiliert das Spiel für die PS5 und sendet es per FTP an die App des Launchers auf der Konsole. Nur Geändertes wird gesendet; Spielstände und Einstellungen bleiben unberührt. Starte vorher den FTP-Server der Konsole und schließe die App. Kompiliert wird in Docker, das geöffnet sein muss; beim ersten Mal dauert es bis zu einer halben Stunde länger.",
+      "Docker is not installed: the PS5 version is built in it. Install Docker Desktop, open it, then try again.": "Docker ist nicht installiert: Darin wird die PS5-Version kompiliert. Installiere Docker Desktop, öffne es und versuche es erneut.",
+      "Docker is not running. Open Docker Desktop, wait until it is ready, then try again.": "Docker läuft nicht. Öffne Docker Desktop, warte, bis es bereit ist, und versuche es erneut.",
+      "The console did not answer, or the connection was lost. Check its FTP server and the address, then try again: it goes on from where it was.": "Die Konsole hat nicht geantwortet oder die Verbindung ging verloren. Prüfe ihren FTP-Server und die Adresse und versuche es erneut: Es geht dort weiter, wo es war.",
+      "The launcher's app is not on the console, or is in another folder. Copy it there first, or write its folder after the address.": "Die App des Launchers ist nicht auf der Konsole oder in einem anderen Ordner. Kopiere sie zuerst dorthin oder gib ihren Ordner nach der Adresse an.",
+      "The game on this computer is not complete, or is of another version. Update or repair it, then try again.": "Das Spiel auf diesem Computer ist unvollständig oder von einer anderen Version. Aktualisiere oder repariere es und versuche es erneut.",
+      "Prepare the files": "Dateien vorbereiten",
+      "Choose the folder": "Ordner wählen",
+      "Builds the game for the PS5 and puts its files in a folder, to copy over the launcher's app on a console that runs homebrew. It is built in Docker, which must be open; the first time takes up to half an hour more. The files hold parts of your disc: do not share them.": "Kompiliert das Spiel für die PS5 und legt seine Dateien in einen Ordner, zum Kopieren über die App des Launchers auf einer Konsole, die Homebrew ausführt. Kompiliert wird in Docker, das geöffnet sein muss; beim ersten Mal dauert es bis zu einer halben Stunde länger. Die Dateien enthalten Teile deiner Disc: Gib sie nicht weiter.",
       "HD Menus": "HD-Menüs",
       "HD Fonts": "HD-Schrift",
       "HD Icons": "HD-Symbole",
@@ -388,7 +436,9 @@
   "actions": [
     {"key": "repair", "label": "Repair the game's files", "page": "Launcher", "button": "Repair", "args": [], "help": "Runs the setup again without starting over: what is missing or out of date is made again and, on Windows, the DLLs the game needs are put back beside it. For a game that closes at its start. Your saves and settings are kept."},
     {"key": "data_disc", "label": "Add a data disc", "page": "Launcher", "button": "Choose .iso", "pick": "iso", "args": ["--data-disc", "{picked}"], "help": "Another release's disc, used for its data only: the European disc adds the French, German, Spanish and Italian voices, the Japanese disc the Japanese ones. Runs the setup, which keeps it for the next ones."},
-    {"key": "force", "label": "Translate the game's code again", "page": "Launcher", "button": "Set up", "confirm": true, "args": ["--force"], "help": "Runs the setup again, translating the game's code and writing the renderer's assets from your disc even if they are up to date, then rebuilds. Your saves and settings are kept."}
+    {"key": "force", "label": "Translate the game's code again", "page": "Launcher", "button": "Set up", "confirm": true, "args": ["--force"], "help": "Runs the setup again, translating the game's code and writing the renderer's assets from your disc even if they are up to date, then rebuilds. Your saves and settings are kept."},
+    {"key": "ps5_send", "label": "Send to the console", "page": "PS5", "button": "Send", "pick": "address", "alone": true, "args": ["--ps5", "--send", "{picked}"], "exits": {"3": "Docker is not installed: the PS5 version is built in it. Install Docker Desktop, open it, then try again.", "4": "Docker is not running. Open Docker Desktop, wait until it is ready, then try again.", "5": "The console did not answer, or the connection was lost. Check its FTP server and the address, then try again: it goes on from where it was.", "6": "The launcher's app is not on the console, or is in another folder. Copy it there first, or write its folder after the address.", "7": "The game on this computer is not complete, or is of another version. Update or repair it, then try again."}, "needs": {"file": "tools/setup.py", "text": "--ps5"}, "help": "Builds the game for the PS5 and sends it to the launcher's app on the console, by FTP. Only what changed is sent; saves and settings are not touched. Start the console's FTP server and close the app first. It is built in Docker, which must be open; the first time takes up to half an hour more."},
+    {"key": "ps5_files", "label": "Prepare the files", "page": "PS5", "button": "Choose the folder", "pick": "folder", "alone": true, "args": ["--ps5", "--out", "{picked}"], "exits": {"3": "Docker is not installed: the PS5 version is built in it. Install Docker Desktop, open it, then try again.", "4": "Docker is not running. Open Docker Desktop, wait until it is ready, then try again.", "7": "The game on this computer is not complete, or is of another version. Update or repair it, then try again."}, "needs": {"file": "tools/setup.py", "text": "--ps5"}, "help": "Builds the game for the PS5 and puts its files in a folder, to copy over the launcher's app on a console that runs homebrew. It is built in Docker, which must be open; the first time takes up to half an hour more. The files hold parts of your disc: do not share them."}
   ],
   "coverPlanet": "yeedil",
   "planets": [
