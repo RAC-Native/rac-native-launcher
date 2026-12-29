@@ -13,6 +13,11 @@ build=${BUILD:-$root/dist/wiiu-build}
 [ -f "$DEVKITPRO/wums/lib/librpxloader.a" ] || { echo "no librpxloader in $DEVKITPRO/wums: https://github.com/wiiu-env/librpxloader" >&2; exit 1; }
 [ -f "$DEVKITPRO/wut/usr/lib/libmocha.a" ] || { echo "no libmocha in $DEVKITPRO/wut/usr: https://github.com/wiiu-env/libmocha" >&2; exit 1; }
 version=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' "$root/package.json")
+# (which build this is, on the launcher's own page and in its logs: the commit, "+" with changes not in it)
+if commit=$(git -C "$root" rev-parse --short=7 HEAD 2>/dev/null); then
+    git -C "$root" diff --quiet HEAD -- wiiu ps5 games src/renderer/src/assets 2>/dev/null || commit+=+
+    version+=" ($commit)"
+fi
 content=$build/content
 rm -rf "$content"
 mkdir -p "$content/games" "$out"

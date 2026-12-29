@@ -4,8 +4,8 @@ The launcher as one program for a Wii U with [Aroma](https://aroma.foryour.cafe)
 changes their settings and backs up their memory cards. It is the PS5's launcher (`ps5/src`, the same screens, planets and sounds) with
 this console's own parts here in `wiiu/`; what differs between the two is in `ps5/src/console.h`. No game code or data is in it.
 
-**State: it builds, and its screens are tested on a computer. On a console it ran once (2026-12-28): it started and
-worked, then hung as it closed. The likely cause is corrected, but it has not been tried again yet.**
+**State: it builds, and its screens are tested on a computer. On a console (2026-12-29) it opens from its icon
+and starts R&C 1. Leaving it for the Wii U Menu and closing it from the HOME menu have not been tried there yet.**
 
 | Screen | What it does |
 | --- | --- |
