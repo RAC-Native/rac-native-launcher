@@ -20,4 +20,4 @@ if ! docker image inspect "$image" >/dev/null 2>&1; then
 fi
 awake=
 command -v caffeinate >/dev/null 2>&1 && awake="caffeinate -i"
-exec $awake docker run --rm --init --ulimit nofile=65536 -v "$root:/rac-native" -v rac-ps5-work:/rac-native/ps5-update/work -e "JOBS=${JOBS:-}" "$image" python3 /rac-native/ps5-update/update.py --root /rac-native "$@"
+exec $awake docker run --rm --init -v "$root:/rac-native" -v rac-ps5-work:/rac-native/ps5-update/work -e "JOBS=${JOBS:-}" "$image" python3 /rac-native/ps5-update/update.py --root /rac-native "$@"
