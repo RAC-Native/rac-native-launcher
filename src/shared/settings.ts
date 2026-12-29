@@ -66,3 +66,10 @@ export function joinAddress(host: string, port: string): string {
   const m = ADDRESS.exec(host.trim())
   return m && !m[2] && port.trim() ? `${m[1]}:${port.trim()}${m[3] ?? ''}` : host.trim()
 }
+
+/** A page's rows in the order they show: by heading (the rows without one first, then the headings by name), a heading's settings
+ * before its actions. */
+export function grouped(defs: SettingDef[], acts: ActionDef[]): { group: string; defs: SettingDef[]; acts: ActionDef[] }[] {
+  const names = [...new Set([...defs, ...acts].map((r) => r.group ?? ''))].sort()
+  return names.map((group) => ({ group, defs: defs.filter((d) => (d.group ?? '') === group), acts: acts.filter((a) => (a.group ?? '') === group) }))
+}

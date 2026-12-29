@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ActionDef, Backup, SettingDef } from '@shared/types'
-import { isAddress, knownAction, knownActions, knownSettings, settingIndex, settingText } from '@shared/settings'
+import { grouped, isAddress, knownAction, knownActions, knownSettings, settingIndex, settingText } from '@shared/settings'
 import { FileBrowser } from '../components/FileBrowser'
 import { Footer } from '../components/Footer'
 import { Glyph } from '../components/Glyph'
@@ -49,8 +49,9 @@ export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
   useEffect(() => focusFirst(), [page, backups === null])
   // the help shows the first row's until the focus moves
   useEffect(() => {
-    const d = defs.find((x) => x.page === page)
-    const a = acts.find((x) => x.page === page)
+    const first = grouped(defs.filter((x) => x.page === page), acts.filter((x) => x.page === page))[0]
+    const d = first?.defs[0]
+    const a = first?.acts[0]
     if (page === FOLDERS) setFocused({ title: t('set.folders'), help: t('set.foldersHelp') })
     else if (page === BACKUPS) setFocused({ title: t('set.backups'), help: t('bk.help') })
     else if (d) {
@@ -159,7 +160,7 @@ export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
   const size = (bytes: number): string => (bytes < 1 << 20 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 2 ** 20).toFixed(1)} MB`)
 
   const shown = defs.filter((d) => d.page === page)
-  const shownActs = acts.filter((a) => a.page === page)
+  const groups = grouped(shown, acts.filter((a) => a.page === page))
   const pos = focusedKey ? shown.findIndex((d) => d.key === focusedKey) + 1 : 0
   // (a long page fades out where it goes on, so the cut row reads as "more below")
   const listRef = useRef<HTMLDivElement>(null)
@@ -202,31 +203,39 @@ export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
       <div className="body">
         <div ref={listRef} onScroll={measure} className={'col grow scroll' + (more.up ? ' more-up' : '') + (more.down ? ' more-down' : '')} role="list">
           {isOptions &&
-            shown.map((d, i) => (
-              <OptionRow
-                key={d.key}
-                label={gt(g, d.label)}
-                values={d.values.map((v) => gt(g, v))}
-                index={index(d)}
-                onChange={(n) => change(d, n)}
-                onFocus={() => {
-                  setFocused({ title: gt(g, d.label), help: gt(g, d.help) })
-                  setFocusedKey(d.key)
-                }}
-                autofocus={i === 0}
-              />
-            ))}
-          {isOptions &&
-            shownActs.map((a, i) => (
-              <ActionRow
-                key={a.key}
-                label={gt(g, a.label)}
-                value={gt(g, a.button ?? t('act.run'))}
-                onPress={() => void startAction(a)}
-                disabled={!s?.hasSources || busy || !!s?.running || off(a)}
-                autofocus={i === 0 && !shown.length}
-                onFocus={info(gt(g, a.label), about(a))}
-              />
+            groups.map((h, n) => (
+              <Fragment key={h.group}>
+                {h.group && (
+                  <span className="label" role="heading" aria-level={2} style={{ color: 'var(--cyan)', padding: n ? '18px 4px 2px' : '0 4px 2px' }}>
+                    {gt(g, h.group)}
+                  </span>
+                )}
+                {h.defs.map((d, i) => (
+                  <OptionRow
+                    key={d.key}
+                    label={gt(g, d.label)}
+                    values={d.values.map((v) => gt(g, v))}
+                    index={index(d)}
+                    onChange={(v) => change(d, v)}
+                    onFocus={() => {
+                      setFocused({ title: gt(g, d.label), help: gt(g, d.help) })
+                      setFocusedKey(d.key)
+                    }}
+                    autofocus={n === 0 && i === 0}
+                  />
+                ))}
+                {h.acts.map((a, i) => (
+                  <ActionRow
+                    key={a.key}
+                    label={gt(g, a.label)}
+                    value={gt(g, a.button ?? t('act.run'))}
+                    onPress={() => void startAction(a)}
+                    disabled={!s?.hasSources || busy || !!s?.running || off(a)}
+                    autofocus={n === 0 && i === 0 && !h.defs.length}
+                    onFocus={info(gt(g, a.label), about(a))}
+                  />
+                ))}
+              </Fragment>
             ))}
           {page === FOLDERS && (
             <>

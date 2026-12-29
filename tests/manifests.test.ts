@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { isAddress, joinAddress, knownAction, knownActions, knownSettings, settingIndex, settingText, splitAddress } from '../src/shared/settings.ts'
+import { grouped, isAddress, joinAddress, knownAction, knownActions, knownSettings, settingIndex, settingText, splitAddress } from '../src/shared/settings.ts'
 import type { GameManifest } from '../src/shared/types.ts'
 
 const dir = new URL('../games/', import.meta.url)
@@ -34,7 +34,7 @@ for (const m of manifests) {
   test(`${m.id}: the rows' and actions' names and helps are in Italian`, () => {
     const it = m.l10n?.it ?? {}
     for (const d of [...(m.settings ?? []), ...(m.actions ?? [])]) {
-      for (const t of [d.label, d.page, d.help, ...('exits' in d ? Object.values(d.exits ?? {}) : [])]) assert.ok(t in it, `${d.key}: ${t}`)
+      for (const t of [d.label, d.page, d.help, ...(d.group ? [d.group] : []), ...('exits' in d ? Object.values(d.exits ?? {}) : [])]) assert.ok(t in it, `${d.key}: ${t}`)
     }
   })
 }
@@ -58,7 +58,7 @@ test('rac2: Vibration keeps the values of the files there are', () => {
 
 test('rac1: the Wii U page shows only when the installed version can write a card, and its placeholders are known', () => {
   const m = manifests.find((g) => g.id === 'rac1')!
-  const onPage = (knows: string[]) => [...knownSettings(m.settings!, knows), ...knownActions(m.actions!, knows)].filter((d) => d.page === 'Wii U').map((d) => d.key)
+  const onPage = (knows: string[]) => [...knownSettings(m.settings!, knows), ...knownActions(m.actions!, knows)].filter((d) => d.group === 'Wii U').map((d) => d.key)
   assert.deepEqual(onPage([]), [])
   assert.deepEqual(onPage(['--keep-aside']), ['wiiu_movies', 'wiiu_card', 'wiiu_card_aside'])
   const vars = new Set(['iso', 'dir', 'picked', ...m.settings!.filter((d) => d.vars).map((d) => d.key)])
@@ -68,7 +68,7 @@ test('rac1: the Wii U page shows only when the installed version can write a car
 for (const id of ['rac1', 'rac2', 'rac3']) {
   test(`${id}: the PS5 page is there, off when the installed version cannot build for it, in every language`, () => {
     const m = manifests.find((g) => g.id === id)!
-    const onPage = (knows: string[]) => knownActions(m.actions!, knows).filter((d) => d.page === 'PS5')
+    const onPage = (knows: string[]) => knownActions(m.actions!, knows).filter((d) => d.group === 'PS5')
     assert.deepEqual(onPage([]).map((a) => a.key), ['ps5_send', 'ps5_files'])
     for (const a of onPage([])) assert.deepEqual([knownAction(a, []), knownAction(a, ['--ps5'])], [false, true])
     for (const a of onPage(['--ps5'])) for (const t of [a.label, a.page, a.help, a.button!, a.missing!, ...Object.values(a.exits!)]) for (const l of ['it', 'fr', 'es', 'de']) assert.ok(m.l10n?.[l]?.[t], `${l}: ${t}`)
@@ -87,4 +87,14 @@ test("a console's address and port: two fields and one address", () => {
   assert.equal(joinAddress('192.168.1.20', ''), '192.168.1.20')
   assert.deepEqual(splitAddress('192.168.1.20:1337/data/x'), { host: '192.168.1.20/data/x', port: '1337' })
   assert.deepEqual(splitAddress(''), { host: '', port: '' })
+})
+
+test('the consoles are one page, each under its own heading', () => {
+  for (const m of manifests) {
+    const rows = [...(m.settings ?? []), ...(m.actions ?? [])]
+    for (const r of rows) assert.equal(r.page === 'Consoles', !!r.group, `${m.id} ${r.key}`)
+  }
+  const m = manifests.find((g) => g.id === 'rac1')!
+  const on = <T extends { page: string }>(rows: T[]): T[] => rows.filter((r) => r.page === 'Consoles')
+  assert.deepEqual(grouped(on(m.settings!), on(m.actions!)).map((h) => [h.group, h.defs.length, h.acts.length]), [['PS5', 0, 2], ['Wii U', 1, 2]])
 })

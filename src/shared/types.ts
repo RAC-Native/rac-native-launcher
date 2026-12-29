@@ -16,6 +16,8 @@ export interface SettingDef {
   key: string
   label: string
   page: string
+  /** the heading it is under on its page (a console's name on the Consoles page); the rows without one come first */
+  group?: string
   help: string
   /** the shown values; the stored value is `first + index`, or `stored[index]` */
   values: string[]
@@ -76,6 +78,8 @@ export interface ActionDef {
   key: string
   label: string
   page: string
+  /** the heading it is under on its page (a console's name on the Consoles page); the rows without one come first */
+  group?: string
   help: string
   /** what the button says (default "Run") */
   button?: string

@@ -128,8 +128,9 @@ Notes:
   value of its own (`more`), shows only when the installed version has it. An action can say it too (with `missing` it is shown off, with those words, instead of left out); one with `alone` gives the
   setup its own arguments only, and `exits` has its own words for some of the setup's exit codes. What an action needs first is its `pick`:
   a file, a folder, or a console's network address (kept for the next time).
-  *A console's page* is made of these alone: the *PS5* page is two actions that run the port's `setup.py --ps5` (its files in a folder,
-  or sent by FTP), rac1's *Wii U* page `setup.py --wiiu`. Another console adds its own page and its port's own command.
+  The *Consoles* page is made of these alone, a heading (`group`) for each console: *PS5* is two actions that run the port's
+  `setup.py --ps5` (its files in a folder, or sent by FTP), rac1's *Wii U* its `setup.py --wiiu`. Another console adds its heading and its
+  port's own command.
   `retired` lists what an older launcher left behind: lines a clone may still be on (the next update moves it to the
   update channel's branch) and settings that are gone (their value turned once into the settings that replace them:
   the old Game Version's *Shared engine* became the Development channel). `oldSaves` names where older versions of a port kept
