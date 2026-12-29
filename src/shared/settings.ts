@@ -37,9 +37,14 @@ export function knownSettings(defs: SettingDef[], knows: string[] = []): Setting
     })
 }
 
-/** The actions to show: those the installed version of the game knows. */
+/** Whether the installed version of the game knows an action. */
+export function knownAction(a: ActionDef, knows: string[] = []): boolean {
+  return !a.needs || knows.includes(a.needs.text)
+}
+
+/** The actions to show: those the installed version of the game knows, and those that say why they are off. */
 export function knownActions(acts: ActionDef[], knows: string[] = []): ActionDef[] {
-  return acts.filter((a) => !a.needs || knows.includes(a.needs.text))
+  return acts.filter((a) => knownAction(a, knows) || a.missing)
 }
 
 const ADDRESS = /^([A-Za-z0-9][A-Za-z0-9.-]*)(?::(\d{1,5}))?(\/[^\0\r\n]*)?$/

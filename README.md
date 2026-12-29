@@ -125,7 +125,7 @@ Notes:
   game's start (`runArgs`), the setup (`setupArgs`) or an update (`updateArgs`), and pick the branch updates follow
   (`branch`) or the branch the launcher itself keeps the clone on (`line`, below; none of the ports uses one now).
   A setting that only newer versions of the port know says so with `needs` (a text in one of its source files): the row, or a
-  value of its own (`more`), shows only when the installed version has it. An action can say it too; one with `alone` gives the
+  value of its own (`more`), shows only when the installed version has it. An action can say it too (with `missing` it is shown off, with those words, instead of left out); one with `alone` gives the
   setup its own arguments only, and `exits` has its own words for some of the setup's exit codes. What an action needs first is its `pick`:
   a file, a folder, or a console's network address (kept for the next time).
   *A console's page* is made of these alone: the *PS5* page is two actions that run the port's `setup.py --ps5` (its files in a folder,

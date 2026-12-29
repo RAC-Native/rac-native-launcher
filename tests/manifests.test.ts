@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { isAddress, joinAddress, knownActions, knownSettings, settingIndex, settingText, splitAddress } from '../src/shared/settings.ts'
+import { isAddress, joinAddress, knownAction, knownActions, knownSettings, settingIndex, settingText, splitAddress } from '../src/shared/settings.ts'
 import type { GameManifest } from '../src/shared/types.ts'
 
 const dir = new URL('../games/', import.meta.url)
@@ -66,12 +66,12 @@ test('rac1: the Wii U page shows only when the installed version can write a car
 })
 
 for (const id of ['rac1', 'rac2', 'rac3']) {
-  test(`${id}: the PS5 page shows only when the installed version can build for it, in every language`, () => {
+  test(`${id}: the PS5 page is there, off when the installed version cannot build for it, in every language`, () => {
     const m = manifests.find((g) => g.id === id)!
     const onPage = (knows: string[]) => knownActions(m.actions!, knows).filter((d) => d.page === 'PS5')
-    assert.deepEqual(onPage([]), [])
-    assert.deepEqual(onPage(['--ps5']).map((a) => a.key), ['ps5_send', 'ps5_files'])
-    for (const a of onPage(['--ps5'])) for (const t of [a.label, a.page, a.help, a.button!, ...Object.values(a.exits!)]) for (const l of ['it', 'fr', 'es', 'de']) assert.ok(m.l10n?.[l]?.[t], `${l}: ${t}`)
+    assert.deepEqual(onPage([]).map((a) => a.key), ['ps5_send', 'ps5_files'])
+    for (const a of onPage([])) assert.deepEqual([knownAction(a, []), knownAction(a, ['--ps5'])], [false, true])
+    for (const a of onPage(['--ps5'])) for (const t of [a.label, a.page, a.help, a.button!, a.missing!, ...Object.values(a.exits!)]) for (const l of ['it', 'fr', 'es', 'de']) assert.ok(m.l10n?.[l]?.[t], `${l}: ${t}`)
   })
 }
 

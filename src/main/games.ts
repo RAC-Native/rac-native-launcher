@@ -17,7 +17,7 @@ import { fetchBranch, hasSubmodules, isClone, moveBack, moveTo, place, SUBMODULE
 import { branchOf, followsReleases, isLine, lineOf, migrateRetired, settingArgs, settingVars, writeSettings } from './settings'
 import { badFolderChar } from '@shared/folder'
 import { asksPreview, asPlayersSee } from '@shared/preview'
-import { isAddress, settingText } from '@shared/settings'
+import { isAddress, knownAction, settingText } from '@shared/settings'
 import * as store from './store'
 import { zipEntries } from './zip'
 
@@ -637,6 +637,7 @@ export async function action(id: string, key: string, picked?: string): Promise<
   if (running.has(id)) throw new Error(tr('err.closeFirst'))
   const s = await status(id)
   if (!s.dir || !s.hasSources) throw new Error(tr('err.notInstalled', { game: m.title }))
+  if (!knownAction(a, s.knows)) throw new Error(m.l10n?.[store.prefs().lang]?.[a.missing ?? ''] ?? a.missing ?? a.label)
   if (a.unzip) return unzipInto(a, s.dir, picked ?? '')
   if (!m.setup) throw new Error(tr('err.notInstalled', { game: m.title }))
   if (a.pick === 'address' && !isAddress(picked ?? '')) throw new Error(tr('err.badAddress', { address: picked ?? '' }))

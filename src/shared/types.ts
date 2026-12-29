@@ -89,6 +89,8 @@ export interface ActionDef {
   alone?: boolean
   /** only when the installed version of the game knows it, as SettingDef.needs */
   needs?: Needs
+  /** with `needs`: shown all the same when the installed version does not know it, off, with these words */
+  missing?: string
   /** what to say when the setup stops with this exit code, instead of the code */
   exits?: Record<string, string>
   /** what to choose first, given as {picked} (iso: a disc image; zip: an archive; folder: a folder or a drive; address: a

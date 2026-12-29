@@ -22,6 +22,7 @@
   "diskGB": 6,
   "l10n": {
     "it": {
+      "The installed version of the game cannot do this yet. Update the game, or choose a folder that has a version that can: Folders, Disc image, Use an existing folder.": "La versione installata del gioco non può ancora farlo. Aggiorna il gioco, oppure scegli una cartella con una versione che può: Cartelle, Immagine del disco, Usa una cartella esistente.",
       "PS5": "PS5",
       "Prepare the files": "Prepara i file",
       "Choose the folder": "Scegli la cartella",
@@ -194,6 +195,7 @@
       "Surface Detail": "Dettaglio superfici"
     },
     "fr": {
+      "The installed version of the game cannot do this yet. Update the game, or choose a folder that has a version that can: Folders, Disc image, Use an existing folder.": "La version installée du jeu ne peut pas encore le faire. Mettez le jeu à jour, ou choisissez un dossier avec une version qui le peut : Dossiers, Image disque, Utiliser un dossier existant.",
       "PS5": "PS5",
       "Prepare the files": "Préparer les fichiers",
       "Choose the folder": "Choisir le dossier",
@@ -318,6 +320,7 @@
       "Surface Detail": "Détail des surfaces"
     },
     "es": {
+      "The installed version of the game cannot do this yet. Update the game, or choose a folder that has a version that can: Folders, Disc image, Use an existing folder.": "La versión instalada del juego aún no puede hacerlo. Actualiza el juego o elige una carpeta con una versión que pueda: Carpetas, Imagen del disco, Usar una carpeta existente.",
       "PS5": "PS5",
       "Prepare the files": "Preparar los archivos",
       "Choose the folder": "Elegir la carpeta",
@@ -441,6 +444,7 @@
       "Surface Detail": "Detalle de superficies"
     },
     "de": {
+      "The installed version of the game cannot do this yet. Update the game, or choose a folder that has a version that can: Folders, Disc image, Use an existing folder.": "Die installierte Version des Spiels kann das noch nicht. Aktualisiere das Spiel oder wähle einen Ordner mit einer passenden Version: Ordner, Disc-Image, Vorhandenen Ordner verwenden.",
       "PS5": "PS5",
       "Prepare the files": "Dateien vorbereiten",
       "Choose the folder": "Ordner wählen",
@@ -625,8 +629,8 @@
     {"key": "force", "label": "Set up again from scratch", "page": "Launcher", "button": "Set up", "confirm": true, "args": ["--force"], "help": "Generates everything again from your disc and rebuilds the game. Your saves and settings are kept."},
     {"key": "wiiu_card", "label": "Prepare an SD card", "page": "Wii U", "button": "Choose the card", "pick": "folder", "alone": true, "args": ["--wiiu", "--card", "{picked}", "{wiiu_movies}"], "exits": {"3": "Some files on the card are where the game's go, and are not the game's own: nothing was written. The log lists them. Move them yourself, or use \"Prepare it, moving other files aside\"."}, "needs": {"file": "ports/wiiu/tools/sd_card.py", "text": "--keep-aside"}, "help": "Puts the game on a Wii U SD card (FAT32, with Aroma) in this computer, ready to play. Everything else on the card stays as it is, your saves too. Done again, it brings the card up to date. It builds the Wii U game first, which needs devkitPro."},
     {"key": "wiiu_card_aside", "label": "Prepare it, moving other files aside", "page": "Wii U", "button": "Choose the card", "pick": "folder", "confirm": true, "alone": true, "args": ["--wiiu", "--card", "{picked}", "--keep-aside", "{wiiu_movies}"], "needs": {"file": "ports/wiiu/tools/sd_card.py", "text": "--keep-aside"}, "help": "For a card where the button above found other files in the game's place: they are moved to rac1-native/kept-files on the card, not deleted, and the game's go in."},
-    {"key": "ps5_send", "label": "Send to the console", "page": "PS5", "button": "Send", "pick": "address", "alone": true, "args": ["--ps5", "--send", "{picked}"], "exits": {"3": "Docker is not installed: the PS5 version is built in it. Install Docker Desktop, open it, then try again.", "4": "Docker is not running. Open Docker Desktop, wait until it is ready, then try again.", "5": "The console did not answer, or the connection was lost. Check its FTP server and the address, then try again: it goes on from where it was.", "6": "The launcher's app is not on the console, or is in another folder. Copy it there first, or write its folder after the address.", "7": "The game on this computer is not complete, or is of another version. Update or repair it, then try again."}, "needs": {"file": "tools/setup.py", "text": "--ps5"}, "help": "Builds the game for the PS5 and sends it to the launcher's app on the console, by FTP. Only what changed is sent; saves and settings are not touched. Start the console's FTP server and close the app first. It is built in Docker, which must be open; the first time takes up to half an hour more."},
-    {"key": "ps5_files", "label": "Prepare the files", "page": "PS5", "button": "Choose the folder", "pick": "folder", "alone": true, "args": ["--ps5", "--out", "{picked}"], "exits": {"3": "Docker is not installed: the PS5 version is built in it. Install Docker Desktop, open it, then try again.", "4": "Docker is not running. Open Docker Desktop, wait until it is ready, then try again.", "7": "The game on this computer is not complete, or is of another version. Update or repair it, then try again."}, "needs": {"file": "tools/setup.py", "text": "--ps5"}, "help": "Builds the game for the PS5 and puts its files in a folder, to copy over the launcher's app on a console that runs homebrew. It is built in Docker, which must be open; the first time takes up to half an hour more. The files hold parts of your disc: do not share them."}
+    {"key": "ps5_send", "label": "Send to the console", "page": "PS5", "button": "Send", "pick": "address", "alone": true, "args": ["--ps5", "--send", "{picked}"], "exits": {"3": "Docker is not installed: the PS5 version is built in it. Install Docker Desktop, open it, then try again.", "4": "Docker is not running. Open Docker Desktop, wait until it is ready, then try again.", "5": "The console did not answer, or the connection was lost. Check its FTP server and the address, then try again: it goes on from where it was.", "6": "The launcher's app is not on the console, or is in another folder. Copy it there first, or write its folder after the address.", "7": "The game on this computer is not complete, or is of another version. Update or repair it, then try again."}, "needs": {"file": "tools/setup.py", "text": "--ps5"}, "missing": "The installed version of the game cannot do this yet. Update the game, or choose a folder that has a version that can: Folders, Disc image, Use an existing folder.", "help": "Builds the game for the PS5 and sends it to the launcher's app on the console, by FTP. Only what changed is sent; saves and settings are not touched. Start the console's FTP server and close the app first. It is built in Docker, which must be open; the first time takes up to half an hour more."},
+    {"key": "ps5_files", "label": "Prepare the files", "page": "PS5", "button": "Choose the folder", "pick": "folder", "alone": true, "args": ["--ps5", "--out", "{picked}"], "exits": {"3": "Docker is not installed: the PS5 version is built in it. Install Docker Desktop, open it, then try again.", "4": "Docker is not running. Open Docker Desktop, wait until it is ready, then try again.", "7": "The game on this computer is not complete, or is of another version. Update or repair it, then try again."}, "needs": {"file": "tools/setup.py", "text": "--ps5"}, "missing": "The installed version of the game cannot do this yet. Update the game, or choose a folder that has a version that can: Folders, Disc image, Use an existing folder.", "help": "Builds the game for the PS5 and puts its files in a folder, to copy over the launcher's app on a console that runs homebrew. It is built in Docker, which must be open; the first time takes up to half an hour more. The files hold parts of your disc: do not share them."}
   ],
   "coverPlanet": "veldin",
   "planets": [

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ActionDef, Backup, SettingDef } from '@shared/types'
-import { isAddress, knownActions, knownSettings, settingIndex, settingText } from '@shared/settings'
+import { isAddress, knownAction, knownActions, knownSettings, settingIndex, settingText } from '@shared/settings'
 import { FileBrowser } from '../components/FileBrowser'
 import { Footer } from '../components/Footer'
 import { Glyph } from '../components/Glyph'
@@ -26,6 +26,9 @@ export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
   const s = ctx.statuses[g.id]
   const knows = s?.knows?.join('\n') ?? ''
   const defs = useMemo(() => knownSettings(g.settings ?? [], knows.split('\n')), [g, knows])
+  // (an action the installed version does not know: why, and the folder it is about)
+  const off = (a: ActionDef): boolean => !knownAction(a, knows.split('\n'))
+  const about = (a: ActionDef): string => (off(a) ? `${gt(g, a.missing ?? a.help)}\n\n${t('lib.gameFolder')}: ${s?.dir ?? t('set.notInstalled')}` : gt(g, a.help))
   const acts = useMemo(() => knownActions(g.actions ?? [], knows.split('\n')), [g, knows])
   const pages = useMemo(() => [...new Set([...defs.map((d) => d.page), ...acts.map((a) => a.page)]), FOLDERS, BACKUPS], [defs, acts])
   const [page, setPage] = useState(pages[0])
@@ -54,11 +57,11 @@ export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
       setFocused({ title: gt(g, d.label), help: gt(g, d.help) })
       setFocusedKey(d.key)
     } else if (a) {
-      setFocused({ title: gt(g, a.label), help: gt(g, a.help) })
+      setFocused({ title: gt(g, a.label), help: about(a) })
       setFocusedKey(null)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, lang])
+  }, [page, lang, knows, s?.dir])
 
   const pageName = (p: string): string => (p === FOLDERS ? t('set.folders') : p === BACKUPS ? t('set.backups') : gt(g, p))
 
@@ -220,9 +223,9 @@ export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
                 label={gt(g, a.label)}
                 value={gt(g, a.button ?? t('act.run'))}
                 onPress={() => void startAction(a)}
-                disabled={!s?.hasSources || busy || !!s?.running}
+                disabled={!s?.hasSources || busy || !!s?.running || off(a)}
                 autofocus={i === 0 && !shown.length}
-                onFocus={info(gt(g, a.label), gt(g, a.help))}
+                onFocus={info(gt(g, a.label), about(a))}
               />
             ))}
           {page === FOLDERS && (
@@ -264,7 +267,7 @@ export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
               )}
             </span>
             <span style={{ fontFamily: 'var(--display)', fontSize: 22, fontWeight: 500 }}>{focused?.title ?? ''}</span>
-            <span className="muted" style={{ lineHeight: 1.5 }}>
+            <span className="muted" style={{ lineHeight: 1.5, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>
               {focused?.help ?? ''}
             </span>
           </div>
