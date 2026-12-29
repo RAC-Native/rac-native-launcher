@@ -70,7 +70,12 @@ Planet::Planet(const Json& look) {
                 std::uint32_t& p = surface_.px[static_cast<std::size_t>(y * kTex + x)];
                 p = pack(mix(unpack(p), hex("#F2F7FF"), std::clamp(d / 3 + 0.5f, 0.0f, 1.0f) * ice));
             }
-    layer(clouds_, kCloud, {255, 255, 255, 255}, how("cloud"), 7);
+    if (const float cloud = how("cloud"); cloud > 0) {
+        Image white(kTex, kTex);
+        layer(white, kCloud, {255, 255, 255, 255}, cloud, 7);
+        clouds_.resize(white.px.size());
+        std::transform(white.px.begin(), white.px.end(), clouds_.begin(), [](std::uint32_t p) { return static_cast<std::uint8_t>(p >> 24); });
+    }
 }
 
 void Planet::build(int size) {
@@ -78,7 +83,11 @@ void Planet::build(int size) {
     half_ = -1;
     dots_.assign(static_cast<std::size_t>(size * size), {});
     out_ = Image(size, size);
-    over_ = Image(size, size);
+    Image over(size, size);  // (what is laid over the ball)
+    struct Light {
+        float dark, light;
+    };
+    std::vector<Light> lights(dots_.size());
     const float c = static_cast<float>(size) / 2, r = c * 0.9f;
     for (int y = 0; y < size; ++y)
         for (int x = 0; x < size; ++x) {
@@ -87,11 +96,11 @@ void Planet::build(int size) {
             const float cover = std::clamp((1 - d) * r + 0.5f, 0.0f, 1.0f), past = (d - 1) * r / (0.1f * c);
             const float glow = past < 1 ? 0.45f * (1 - std::max(past, 0.0f)) * (1 - std::max(past, 0.0f)) : 0;
             const float rim = 0.8f * std::clamp((d - 1) * r + std::max(1.2f, 0.02f * c) + 0.5f, 0.0f, 1.0f);
-            // (the glow, over it the ball as far as it covers the dot, on it the bright rim: over_ keeps the colour's share of the two)
+            // (the glow, over it the ball as far as it covers the dot, on it the bright rim: over keeps the colour's share of the two)
             const float all = cover + (1 - cover) * glow;
             t.alpha = static_cast<std::uint8_t>(std::lround(all * 255));
             t.ball = cover > 0;
-            if (all > 0) over_.px[static_cast<std::size_t>(y * size + x)] = pack(atmo_.alpha(1 - (1 - rim) * cover / all));
+            if (all > 0) over.px[static_cast<std::size_t>(y * size + x)] = pack(atmo_.alpha(1 - (1 - rim) * cover / all));
             if (!t.ball) continue;
             const float k = std::min(1.0f, 0.9995f / std::max(d, 0.9995f)), qx = px * k, qy = py * k, qz = std::sqrt(std::max(0.0f, 1 - qx * qx - qy * qy));
             // (the axis leaning a little)
@@ -99,8 +108,7 @@ void Planet::build(int size) {
             t.x = static_cast<std::uint16_t>(std::clamp((std::atan2(ax, qz) / kPi + 0.5f) * kTex, 0.0f, kTex - 0.01f) * 128);
             t.y = static_cast<std::uint16_t>(std::clamp(std::asin(std::clamp(ay, -1.0f, 1.0f)) / kPi + 0.5f, 0.0f, 0.998f) * kTex * 128);
             const float light = -0.52f * qx - 0.55f * qy + 0.65f * qz;
-            t.shade = static_cast<std::uint8_t>(std::clamp(0.82f - light * 1.15f, 0.0f, 0.86f) * 255);
-            t.light = static_cast<std::uint8_t>(std::clamp(light - 0.72f, 0.0f, 0.3f) * 0.75f * 255);
+            lights[static_cast<std::size_t>(y * size + x)] = {std::clamp(0.82f - light * 1.15f, 0.0f, 0.86f), std::clamp(light - 0.72f, 0.0f, 0.3f) * 0.75f};
         }
     if (mark_) {
         const float k = static_cast<float>(size) / 200;
@@ -109,55 +117,68 @@ void Planet::build(int size) {
             m.path(path, k, 0, 0, stroke);
             for (std::size_t i = 0; i < m.a.size(); ++i)
                 if (m.a[i] != 0) {
-                    const Color d = unpack(over_.px[i]);
+                    const Color d = unpack(over.px[i]);
                     const float on = static_cast<float>(m.a[i]) / 255, all = on + (1 - on) * static_cast<float>(d.a) / 255;
-                    over_.px[i] = pack(mix(d, col, on / all).alpha(all));
+                    over.px[i] = pack(mix(d, col, on / all).alpha(all));
                 }
         };
         lay(kMark, 32, hex("#0D3F86")), lay("M102 160 L102 160", 30, hex("#0D3F86"));
         lay(kMark, 20, hex("#F6D43A")), lay("M102 160 L102 160", 19, hex("#F0C81E"));
+    }
+    // (all of it but the surface and the clouds stays the same as it turns: worked out here, once)
+    for (std::size_t i = 0; i < dots_.size(); ++i) {
+        Dot& t = dots_[i];
+        const Color o = unpack(over.px[i]);
+        if (!t.ball) {
+            out_.px[i] = pack({o.r, o.g, o.b, t.alpha});
+            continue;
+        }
+        const float bare = 1 - static_cast<float>(o.a) / 255, lighter = lights[i].light;
+        t.keep = static_cast<std::uint16_t>(std::lround((1 - lights[i].dark) * (1 - lighter) * bare * 256));
+        const auto add = [&](std::uint8_t c) { return static_cast<std::uint8_t>(lighter * bare * 255 + static_cast<float>(c) * (1 - bare)); };
+        t.add = pack({add(o.r), add(o.g), add(o.b), t.alpha});
     }
 }
 
 const Image& Planet::draw(int size, float turn) {
     if (size != size_) build(size);
     const unsigned spin = static_cast<unsigned>((turn - std::floor(turn)) * 2 * kTex * 128), drift = static_cast<unsigned>((turn * 1.4f - std::floor(turn * 1.4f)) * 2 * kTex * 128);
-    // (between the four dots round the point: r and b together, g and a together)
-    const auto at = [](const Image& im, unsigned x, unsigned y) {
-        const unsigned x0 = (x >> 7) & (kTex - 1), x1 = (x0 + 1) & (kTex - 1), y0 = y >> 7, y1 = std::min<unsigned>(y0 + 1, kTex - 1), fx = (x & 127) >> 3, fy = (y & 127) >> 3;
-        const std::uint32_t p[4] = {im.px[y0 * kTex + x0], im.px[y0 * kTex + x1], im.px[y1 * kTex + x0], im.px[y1 * kTex + x1]};
-        const unsigned w[4] = {(16 - fx) * (16 - fy), fx * (16 - fy), (16 - fx) * fy, fx * fy};
-        std::uint32_t rb = 0, ga = 0;
-        for (int i = 0; i < 4; ++i) rb += (p[i] & 0xff00ff) * w[i], ga += (p[i] >> 8 & 0xff00ff) * w[i];
-        return (rb >> 8 & 0xff00ff) | (ga & 0xff00ff00);
-    };
     // (one half of it at a time, the other at the next call: it turns by less than a dot between them)
     const std::size_t middle = dots_.size() / 2;
     std::size_t from = 0, to = dots_.size();
     if (half_ == 0) from = middle;
     else if (half_ == 1) to = middle;
     half_ = half_ == 0 ? 1 : 0;
+    // The four dots round a point and the share of each, of 256
+    struct Four {
+        std::size_t at[4];
+        unsigned share[4];
+        Four(unsigned x, unsigned y) {
+            const unsigned x0 = (x >> 7) & (kTex - 1), x1 = (x0 + 1) & (kTex - 1), y0 = (y >> 7) * kTex, y1 = std::min<unsigned>((y >> 7) + 1, kTex - 1) * kTex, fx = (x & 127) >> 3, fy = (y & 127) >> 3;
+            at[0] = y0 + x0, at[1] = y0 + x1, at[2] = y1 + x0, at[3] = y1 + x1;
+            share[3] = fx * fy, share[2] = 16 * fy - share[3], share[1] = 16 * fx - share[3], share[0] = 256 - 16 * fx - 16 * fy + share[3];
+        }
+    };
+    const std::uint32_t* const surface = surface_.px.data();
+    const std::uint8_t* const clouds = clouds_.empty() ? nullptr : clouds_.data();
     for (std::size_t i = from; i < to; ++i) {
         const Dot& t = dots_[i];
-        const std::uint32_t o = over_.px[i];
-        if (!t.ball) {
-            out_.px[i] = (o & 0xffffff) | static_cast<std::uint32_t>(t.alpha) << 24;
-            continue;
+        if (!t.ball) continue;
+        // (red and blue in one number, green in another)
+        const Four s(t.x + spin, t.y);
+        std::uint32_t rb = 0, g = 0;
+        for (int k = 0; k < 4; ++k) rb += (surface[s.at[k]] & 0xff00ff) * s.share[k], g += (surface[s.at[k]] & 0xff00) * s.share[k];
+        rb = rb >> 8 & 0xff00ff, g = g >> 8 & 0xff00;
+        if (clouds != nullptr) {
+            const Four w(t.x + drift, t.y);
+            unsigned cloud = 0;
+            for (int k = 0; k < 4; ++k) cloud += clouds[w.at[k]] * w.share[k];
+            if (cloud >>= 8; cloud != 0) {
+                const unsigned clear = 256 - cloud - (cloud >> 7);
+                rb = (rb * clear + 0xff00ffu * (256 - clear)) >> 8 & 0xff00ff, g = (g * clear + 0xff00u * (256 - clear)) >> 8 & 0xff00;
+            }
         }
-        const std::uint32_t s = at(surface_, t.x + spin, t.y), w = at(clouds_, t.x + drift, t.y);
-        const unsigned dark = 255u - t.shade, cloud = w >> 24;
-        const auto lit = [&](unsigned v) {
-            v = (v * (255 - cloud) + 255 * cloud) / 255;
-            v = v * dark / 255;
-            return v + (255 - v) * t.light / 255;
-        };
-        unsigned r = lit(s & 255), g = lit(s >> 8 & 255), b = lit(s >> 16 & 255);
-        if (const unsigned a = o >> 24; a != 0) {
-            r = (r * (255 - a) + (o & 255) * a) / 255;
-            g = (g * (255 - a) + (o >> 8 & 255) * a) / 255;
-            b = (b * (255 - a) + (o >> 16 & 255) * a) / 255;
-        }
-        out_.px[i] = r | g << 8 | b << 16 | static_cast<std::uint32_t>(t.alpha) << 24;
+        out_.px[i] = ((rb * t.keep >> 8 & 0xff00ff) | (g * t.keep >> 8 & 0xff00)) + t.add;
     }
     return out_;
 }

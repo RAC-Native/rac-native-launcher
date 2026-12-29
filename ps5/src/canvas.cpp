@@ -181,10 +181,10 @@ Font::Font(std::vector<unsigned char> file) : file_(std::move(file)), info_(std:
     ok_ = file_.size() > 100 && stbtt_InitFont(&info_->f, file_.data(), stbtt_GetFontOffsetForIndex(file_.data(), 0)) != 0;
 }
 Font::~Font() = default;
-const Font::Glyph& Font::glyph(int code, int size) {
+const Font::Glyph& Font::glyph(int code, int size, float scale) {
     Glyph& g = glyphs_[{code, size}];
     if (g.advance != 0 || !ok_) return g;
-    const float s = stbtt_ScaleForMappingEmToPixels(&info_->f, static_cast<float>(size));
+    const float s = stbtt_ScaleForMappingEmToPixels(&info_->f, static_cast<float>(size) * scale);
     int adv = 0, lsb = 0, x0 = 0, y0 = 0, x1 = 0, y1 = 0;
     stbtt_GetCodepointHMetrics(&info_->f, code, &adv, &lsb);
     stbtt_GetCodepointBitmapBox(&info_->f, code, s, s, &x0, &y0, &x1, &y1);
@@ -196,13 +196,24 @@ const Font::Glyph& Font::glyph(int code, int size) {
     }
     return g;
 }
-float Font::kern(int a, int b, int size) const {
-    return ok_ ? static_cast<float>(stbtt_GetCodepointKernAdvance(&info_->f, a, b)) * stbtt_ScaleForMappingEmToPixels(&info_->f, static_cast<float>(size)) : 0;
+float Font::kern(int a, int b, int size, float scale) const {
+    return ok_ ? static_cast<float>(stbtt_GetCodepointKernAdvance(&info_->f, a, b)) * stbtt_ScaleForMappingEmToPixels(&info_->f, static_cast<float>(size) * scale) : 0;
 }
 
 // ---- the canvas ----
+void Canvas::clip(Area a) {
+    const int x1 = std::min(a.x + a.w, img.w), y1 = std::min(a.y + a.h, img.h);
+    clip_.x = std::max(a.x, 0), clip_.y = std::max(a.y, 0);
+    clip_.w = std::max(0, x1 - clip_.x), clip_.h = std::max(0, y1 - clip_.y);
+}
+void Canvas::copy(const Image& from) {
+    for (int y = clip_.y; y < clip_.y + clip_.h; ++y) {
+        const std::size_t at = static_cast<std::size_t>(y * img.w + clip_.x);
+        std::memcpy(&img.px[at], &from.px[at], static_cast<std::size_t>(clip_.w) * sizeof(std::uint32_t));
+    }
+}
 void Canvas::put(int x, int y, Color c, unsigned k) {
-    std::uint32_t& d = img.px[static_cast<std::size_t>(y * kW + x)];
+    std::uint32_t& d = img.px[static_cast<std::size_t>(y * img.w + x)];
     const unsigned a = k * c.a / 255;
     if (a >= 255) d = c.r | static_cast<std::uint32_t>(c.g) << 8 | static_cast<std::uint32_t>(c.b) << 16 | 0xff000000u;
     else if (a > 0) d = blend(d, c, a);
@@ -217,8 +228,8 @@ inline float inside(float px, float py, float x, float y, float w, float h, floa
 }  // namespace
 
 void Canvas::rect(float x, float y, float w, float h, Color c, float r) {
-    const int x0 = std::max(0, static_cast<int>(std::floor(x))), x1 = std::min(kW, static_cast<int>(std::ceil(x + w)));
-    const int y0 = std::max(0, static_cast<int>(std::floor(y))), y1 = std::min(kH, static_cast<int>(std::ceil(y + h)));
+    x *= s_, y *= s_, w *= s_, h *= s_, r *= s_;
+    const int x0 = left(std::floor(x)), x1 = right(std::ceil(x + w)), y0 = top(std::floor(y)), y1 = bottom(std::ceil(y + h));
     for (int j = y0; j < y1; ++j) {
         const float py = static_cast<float>(j) + 0.5f;
         const bool corner = py < y + r + 1 || py > y + h - r - 1;
@@ -229,23 +240,26 @@ void Canvas::rect(float x, float y, float w, float h, Color c, float r) {
     }
 }
 void Canvas::frame(float x, float y, float w, float h, Color c, float r, float l) {
-    const int x0 = std::max(0, static_cast<int>(std::floor(x))), x1 = std::min(kW, static_cast<int>(std::ceil(x + w)));
-    const int y0 = std::max(0, static_cast<int>(std::floor(y))), y1 = std::min(kH, static_cast<int>(std::ceil(y + h)));
-    const int edge = static_cast<int>(std::ceil(std::max(r, l))) + 1;
+    x *= s_, y *= s_, w *= s_, h *= s_, r *= s_, l *= s_;
+    const int x0 = left(std::floor(x)), x1 = right(std::ceil(x + w)), y0 = top(std::floor(y)), y1 = bottom(std::ceil(y + h));
+    const int edge = static_cast<int>(std::ceil(std::max(r, l))) + 1, from = std::max(x0, static_cast<int>(std::floor(x)) + edge), to = static_cast<int>(std::ceil(x + w)) - edge;
     for (int j = y0; j < y1; ++j)
         for (int i = x0; i < x1; ++i) {
-            if (i == x0 + edge && j > y0 + edge && j < y1 - edge && x1 - edge > i) i = x1 - edge;
+            if (i == from && j > static_cast<int>(y) + edge && j < static_cast<int>(y + h) - edge && to > i) i = to;  // (nothing in the middle)
+            if (i >= x1) break;
             const float d = inside(static_cast<float>(i) + 0.5f, static_cast<float>(j) + 0.5f, x, y, w, h, r);
             put(i, j, c, std::min(cover(d), cover(l - d)));
         }
 }
 void Canvas::circle(float x, float y, float r, Color c) { rect(x - r, y - r, 2 * r, 2 * r, c, r); }
 void Canvas::ring(float x, float y, float r, float l, Color c, int dashes, float turn) {
+    x *= s_, y *= s_, r *= s_, l *= s_;
     const float o = r + l / 2;
-    for (int j = std::max(0, static_cast<int>(y - o - 1)); j < std::min(kH, static_cast<int>(y + o + 2)); ++j) {
+    for (int j = top(y - o - 1); j < bottom(y + o + 2); ++j) {
         const float py = static_cast<float>(j) + 0.5f - y;
         const float in = r - l / 2 - 1, half = std::fabs(py) < in ? std::sqrt(in * in - py * py) : 0;
-        for (int i = std::max(0, static_cast<int>(x - o - 1)); i < std::min(kW, static_cast<int>(x + o + 2)); ++i) {
+        const float wide = std::sqrt(std::max(0.0f, (o + 1) * (o + 1) - py * py));  // (nothing farther out)
+        for (int i = left(x - wide - 1); i < right(x + wide + 2); ++i) {
             const float px = static_cast<float>(i) + 0.5f - x;
             if (half > 1 && px > -half && px < half) {
                 i = static_cast<int>(x + half);
@@ -261,54 +275,54 @@ void Canvas::ring(float x, float y, float r, float l, Color c, int dashes, float
     }
 }
 void Canvas::line(float x0, float y0, float x1, float y1, float width, Color c) {
+    x0 *= s_, y0 *= s_, x1 *= s_, y1 *= s_, width *= s_;
     const float r = width / 2, vx = x1 - x0, vy = y1 - y0, len = vx * vx + vy * vy;
-    for (int j = std::max(0, static_cast<int>(std::min(y0, y1) - r - 1)); j <= std::min(kH - 1, static_cast<int>(std::max(y0, y1) + r + 1)); ++j)
-        for (int i = std::max(0, static_cast<int>(std::min(x0, x1) - r - 1)); i <= std::min(kW - 1, static_cast<int>(std::max(x0, x1) + r + 1)); ++i) {
+    for (int j = top(std::min(y0, y1) - r - 1); j < bottom(std::max(y0, y1) + r + 2); ++j)
+        for (int i = left(std::min(x0, x1) - r - 1); i < right(std::max(x0, x1) + r + 2); ++i) {
             const float px = static_cast<float>(i) + 0.5f - x0, py = static_cast<float>(j) + 0.5f - y0;
             const float t = len > 0 ? std::clamp((px * vx + py * vy) / len, 0.0f, 1.0f) : 0;
             put(i, j, c, cover(r - std::hypot(px - t * vx, py - t * vy)));
         }
 }
 void Canvas::image(const Image& im, int x, int y, float alpha) {
+    if (s_ != 1) x = static_cast<int>(std::lround(static_cast<float>(x) * s_)), y = static_cast<int>(std::lround(static_cast<float>(y) * s_));
     const unsigned k = static_cast<unsigned>(std::clamp(alpha, 0.0f, 1.0f) * 255 + 0.5f);
-    for (int j = std::max(0, -y); j < std::min(im.h, kH - y); ++j)
-        for (int i = std::max(0, -x); i < std::min(im.w, kW - x); ++i) {
+    for (int j = std::max(0, clip_.y - y); j < std::min(im.h, clip_.y + clip_.h - y); ++j)
+        for (int i = std::max(0, clip_.x - x); i < std::min(im.w, clip_.x + clip_.w - x); ++i) {
             const std::uint32_t p = im.px[static_cast<std::size_t>(j * im.w + i)];
-            if (p >> 24 != 0)
+            if (k == 255 && p >> 24 == 255) img.px[static_cast<std::size_t>((y + j) * img.w + x + i)] = p;
+            else if (p >> 24 != 0)
                 put(x + i, y + j, {static_cast<std::uint8_t>(p), static_cast<std::uint8_t>(p >> 8), static_cast<std::uint8_t>(p >> 16), static_cast<std::uint8_t>(p >> 24)}, k);
         }
 }
-void Canvas::mask(const Mask& m, int x, int y, Color c) {
-    for (int j = std::max(0, -y); j < std::min(m.h, kH - y); ++j)
-        for (int i = std::max(0, -x); i < std::min(m.w, kW - x); ++i)
-            if (const std::uint8_t k = m.a[static_cast<std::size_t>(j * m.w + i)]; k != 0) put(x + i, y + j, c, k);
-}
 float Canvas::text(Font& f, float x, float y, std::string_view s, int size, Color c, float track) {
+    x *= s_, y *= s_, track *= s_;
     const float from = x;
     int before = 0;
     for (std::size_t at = 0; at < s.size();) {
         const int code = next_code(s, at);
-        if (before != 0) x += f.kern(before, code, size);
-        const Font::Glyph& g = f.glyph(code, size);
+        if (before != 0) x += f.kern(before, code, size, s_);
+        const Font::Glyph& g = f.glyph(code, size, s_);
         const int gx = static_cast<int>(std::lround(x)) + g.x, gy = static_cast<int>(std::lround(y)) + g.y;
-        for (int j = std::max(0, -gy); j < std::min(g.h, kH - gy); ++j)
-            for (int i = std::max(0, -gx); i < std::min(g.w, kW - gx); ++i)
+        for (int j = std::max(0, clip_.y - gy); j < std::min(g.h, clip_.y + clip_.h - gy); ++j)
+            for (int i = std::max(0, clip_.x - gx); i < std::min(g.w, clip_.x + clip_.w - gx); ++i)
                 if (const std::uint8_t k = g.a[static_cast<std::size_t>(j * g.w + i)]; k != 0) put(gx + i, gy + j, c, k);
         x += g.advance + track;
         before = code;
     }
-    return x - from;
+    return (x - from) / s_;
 }
 float Canvas::width(Font& f, std::string_view s, int size, float track) {
+    track *= s_;
     float x = 0;
     int before = 0;
     for (std::size_t at = 0; at < s.size();) {
         const int code = next_code(s, at);
-        if (before != 0) x += f.kern(before, code, size);
-        x += f.glyph(code, size).advance + track;
+        if (before != 0) x += f.kern(before, code, size, s_);
+        x += f.glyph(code, size, s_).advance + track;
         before = code;
     }
-    return x;
+    return x / s_;
 }
 float Canvas::wrap(Font& f, float x, float y, float w, std::string_view s, int size, Color c, float leading, int max_lines) {
     std::string row;

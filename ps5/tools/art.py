@@ -2,41 +2,18 @@
 """The app's pictures, drawn by art/scene.cpp with the launcher's lettering: art.py <display font .ttf> <out folder>.
 icon0.png (512 x 512), pic0.dds (the home screen's background), pic1.dds (shown as the app starts), 3840 x 2160 BC7, and
 intro.rgb (1920 x 1080 raw: the launcher's intro). Needs a C++ compiler, Pillow and etcpak (pip)."""
-import os
 import pathlib
 import struct
-import subprocess
 import sys
 
 import etcpak
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image
 
-here = pathlib.Path(__file__).resolve().parent.parent
-font, out = sys.argv[1], pathlib.Path(sys.argv[2])
-out.mkdir(parents=True, exist_ok=True)
-scene = out / "scene"
-subprocess.run([os.environ.get("CXX", "c++"), "-std=c++20", "-O3", "-ffast-math", here / "art/scene.cpp", "-o", scene, "-lpthread"], check=True)
+from scene import Scene
 
-
-def draw(w, h, samples, view, *more):
-    ppm = out / "scene.ppm"
-    subprocess.run([scene, str(w), str(h), str(samples), str(view), ppm, *more], check=True)
-    return Image.open(ppm).convert("RGB")
-
-
-def lettering(image, text, middle, base, size, track):
-    f = ImageFont.truetype(font, size)
-    wide = sum(f.getlength(c) + track for c in text) - track
-    ink = Image.new("L", image.size, 0)
-    d, x = ImageDraw.Draw(ink), middle - wide / 2
-    for c in text:
-        d.text((x, base), c, font=f, fill=255, anchor="ls", stroke_width=max(1, size // 60), stroke_fill=255)
-        x += f.getlength(c) + track
-    small = ink.resize((image.width // 4, image.height // 4))
-    for radius, colour, k in ((size / 9, (0, 6, 20), 1.0), (size / 5, (20, 190, 215), 0.55)):
-        glow = small.filter(ImageFilter.GaussianBlur(radius / 4)).resize(image.size).point(lambda v, k=k: int(min(255, v * k * 1.6)))
-        image.paste(Image.new("RGB", image.size, colour), (0, 0), glow)
-    image.paste(Image.new("RGB", image.size, (240, 246, 255)), (0, 0), ink)
+out = pathlib.Path(sys.argv[2])
+scene = Scene(sys.argv[1], out)
+draw, lettering = scene.draw, scene.lettering
 
 
 def dds(image, path):
@@ -63,4 +40,4 @@ if len(sys.argv) > 3:  # (to look at)
     home.save(out / "pic0.png")
     start.save(out / "pic1.png")
 (out / "scene.ppm").unlink()
-scene.unlink()
+scene.program.unlink()

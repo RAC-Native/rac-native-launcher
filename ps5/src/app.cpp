@@ -12,6 +12,7 @@ namespace {
 const Color kText = hex("#EAF0FF"), kText2 = hex("#BFD0F5"), kMuted = hex("#93A3C4"), kFaint = hex("#6F82AB");
 const Color kAccent = hex("#FF8A1F"), kCyan = hex("#29D3C9"), kOkay = hex("#5BD18A"), kWarn = hex("#FFB060"), kBad = hex("#FF6A5A");
 const Color kLine = hex("#1C2A4A"), kLine2 = hex("#2A3B63"), kDark = hex("#050814"), kPanel = {10, 17, 38, 205};
+constexpr float kPlanetX = 1370, kPlanetY = 430, kPlanet = 560;  // (the library's)
 constexpr float kLeftEdge = 96, kRightEdge = 1920 - 96;  // (a television may cut the edges)
 
 std::vector<unsigned char> bytes(const std::string& path) {
@@ -30,28 +31,35 @@ std::string stored(const Json& def, int i) {
     return std::to_string(static_cast<int>(def["first"].num()) + i);
 }
 std::string separator(const Json& manifest, const std::string& file) { return manifest["settingsFiles"][file]["sep"].str("="); }
-// The settings that do nothing on a console: the window, the display's own, the updates
-bool for_console(const Json& def) {
+// A console's folder or file for a game (console.h)
+std::string place(std::string s, const std::string& id, const std::string& project) {
+    for (const auto& [name, value] : {std::pair<std::string, const std::string&>{"{id}", id}, {"{project}", project}})
+        for (std::size_t at; (at = s.find(name)) != std::string::npos;) s.replace(at, name.size(), value);
+    return s;
+}
+// The settings that do nothing on a console: the window, the display's own, the updates; then the console's own choice
+bool for_console(const Json& def, const Console& console) {
     static const char* const kNot[] = {"fullscreen", "window", "display", "renderer", "vsync", "gpu", "monitor", "fps_cap", "focus_pause", "video_driver", "update_check_off", "update_channel"};
     if (def["file"].str() == "launcher" || def["platforms"]) return false;
     for (const char* k : kNot)
         if (def["key"].str() == k) return false;
-    return true;
+    return console.setting(def["file"].str("settings.ini"), def["key"].str());
 }
 }  // namespace
 
-App::App(Host host, const std::vector<std::string>& args) : host_(std::move(host)), language_(host_.language) {
-    const std::string fonts = host_.root + "/launcher/fonts/";
+App::App(Host host, const std::vector<std::string>& args) : host_(std::move(host)), language_(host_.language), c_(host_.scale) {
+    if (host_.shipped.empty()) host_.shipped = host_.root + "/launcher";
+    const std::string fonts = host_.shipped + "/fonts/";
     display_ = std::make_unique<Font>(bytes(fonts + "display.ttf"));
     body_ = std::make_unique<Font>(bytes(fonts + "body.ttf"));
     strong_ = std::make_unique<Font>(bytes(fonts + "strong.ttf"));
     mono_ = std::make_unique<Font>(bytes(fonts + "mono.ttf"));
-    old_layout();
-    for (const char* d : {"/isos", "/data/launcher", "/data/backups"}) make_folder(host_.root + d);
+    if (discs()) old_layout(), make_folder(host_.root + "/isos");
+    make_folder(own("")), make_folder(host_.root + host_.console.backups);
     load_games();
     load_prefs();
     find_discs();
-    for (std::size_t i = 0; i < games_.size() && !exists(host_.root + "/data/launcher/launcher.json"); ++i)  // (the first time: a game there is)
+    for (std::size_t i = 0; i < games_.size() && !exists(own("/launcher.json")); ++i)  // (the first time: a game there is)
         if (games_[i].state != State::kPlanned && games_[i].state != State::kAbsent) {
             chosen_ = static_cast<int>(i);
             break;
@@ -59,7 +67,7 @@ App::App(Host host, const std::vector<std::string>& args) : host_(std::move(host
     draw_background();
 
     // The game started last: back by itself, or stopped (its log says how), or closed from the home screen
-    const std::string mark = host_.root + "/data/launcher/running.txt";
+    const std::string mark = own("/running.txt");
     std::string id = read_file(mark, 64), status;
     bool came_back = false;
     for (const std::string& a : args) {
@@ -72,7 +80,7 @@ App::App(Host host, const std::vector<std::string>& args) : host_(std::move(host
     for (std::size_t i = 0; i < games_.size() && !id.empty(); ++i) {
         if (games_[i].id != id) continue;
         chosen_ = static_cast<int>(i);
-        const std::string end = read_end(log_of(games_[i]), 4096);
+        const std::string end = host_.console.log ? read_end(log_of(games_[i]), 4096) : "";
         if (end.find("\nSTOPPED in ") == std::string::npos && (status.empty() || status == "0")) break;
         dialog_ = {};
         dialog_.open = true;
@@ -90,7 +98,7 @@ App::App(Host host, const std::vector<std::string>& args) : host_(std::move(host
         break;
     }
     if (!came_back && !dialog_.open && intro_on_ != 0) {
-        intro_ = std::make_unique<Intro>(host_.root + "/launcher/intro.rgb");
+        intro_ = std::make_unique<Intro>(host_.shipped + "/intro.rgb");
         if (!intro_->ok()) intro_.reset();
         else draw_library();  // (its planets made now, not as the menu comes in)
     }
@@ -113,9 +121,9 @@ void App::old_layout() {
 }
 
 void App::load_games() {
-    for (const Entry& e : list(host_.root + "/launcher/games")) {
+    for (const Entry& e : list(host_.shipped + "/games")) {
         if (!ends(e.name, ".json")) continue;
-        Json m = Json::parse(read_file(host_.root + "/launcher/games/" + e.name));
+        Json m = Json::parse(read_file(host_.shipped + "/games/" + e.name));
         if (!m["id"]) continue;
         Game g;
         g.id = m["id"].str();
@@ -136,6 +144,10 @@ void App::load_games() {
 
 int App::find_discs() {
     discs_.clear();
+    if (!discs()) {  // (the games themselves: how many are ready)
+        for (Game& g : games_) refresh(g);
+        return static_cast<int>(std::count_if(games_.begin(), games_.end(), [](const Game& g) { return g.state == State::kReady; }));
+    }
     std::vector<std::string> folders = {host_.root + "/isos", host_.root};
     for (const Game& g : games_) folders.push_back(host_.root + "/games/" + g.id);
     for (const std::string& f : folders)
@@ -150,8 +162,12 @@ int App::find_discs() {
 void App::refresh(Game& g) {
     const Json& disc = g.manifest["disc"];
     g.disc = {};
+    const bool program = file_size(host_.root + of(g, host_.console.program)) > 0;
     if (g.manifest["status"].str() != "available") g.state = State::kPlanned;
-    else if (file_size(host_.root + "/games/" + g.id + "/" + g.id + ".bin") <= 0) g.state = State::kAbsent;
+    else if (!discs()) {
+        const std::string ports = std::string(" ") + host_.console.games + " ";
+        g.state = program && file_size(data_of(g) + host_.console.installed) > 0 ? State::kReady : program || ports.find(" " + g.id + " ") != std::string::npos ? State::kNoDisc : State::kAbsent;
+    } else if (!program) g.state = State::kAbsent;
     else {
         g.state = State::kNoDisc;
         for (const Disc& d : discs_) {
@@ -165,7 +181,7 @@ void App::refresh(Game& g) {
             g.disc = d;
         }
     }
-    g.progress = Json::parse(read_file(data_of(g) + "/progress.json", 1u << 20));
+    g.progress = Json::parse(read_file(data_of(g) + host_.console.progress, 1u << 20));
     // the planet reached, else the cover's
     const Json& planets = g.manifest["planets"];
     const Json* look = nullptr;
@@ -179,7 +195,7 @@ void App::refresh(Game& g) {
 }
 
 void App::load_prefs() {
-    const Json p = Json::parse(read_file(host_.root + "/data/launcher/launcher.json", 1u << 16));
+    const Json p = Json::parse(read_file(own("/launcher.json"), 1u << 16));
     for (int i = 0; i < kLanguageCount; ++i)
         if (p["language"].str() == kLanguages[i]) language_ = i;
     for (std::size_t i = 0; i < games_.size(); ++i)
@@ -190,15 +206,17 @@ void App::load_prefs() {
     host_.volumes(effects_, ambience_);
 }
 void App::save_prefs() {
-    write_file(host_.root + "/data/launcher/launcher.json", std::string("{\"language\": \"") + kLanguages[language_] + "\", \"game\": \"" + game().id + "\", \"sfxVolume\": " + std::to_string(effects_) + ", \"ambienceVolume\": " + std::to_string(ambience_) + ", \"intro\": " + std::to_string(intro_on_) + "}\n");
+    write_file(own("/launcher.json"), std::string("{\"language\": \"") + kLanguages[language_] + "\", \"game\": \"" + game().id + "\", \"sfxVolume\": " + std::to_string(effects_) + ", \"ambienceVolume\": " + std::to_string(ambience_) + ", \"intro\": " + std::to_string(intro_on_) + "}\n");
 }
 
 std::string App::local(const Game& g, const std::string& english) const { return g.manifest["l10n"][kLanguages[language_]][english].str(english); }
 
 std::string App::settings_file(const Game& g, const std::string& name) const {
     // (settings.ini: SDL's folder for the port, in the data folder; the others: the port's own folder, which is the data folder here)
-    return name == "settings.ini" ? data_of(g) + "/" + g.manifest["project"].str(g.id) + "/settings.ini" : data_of(g) + "/" + name;
+    return name == "settings.ini" ? data_of(g) + "/" + g.manifest["project"].str(g.id) + "/settings.ini" : data_of(g) + host_.console.settings + name;
 }
+
+std::string App::of(const Game& g, const char* path) const { return place(path, g.id, g.manifest["project"].str(g.id)); }
 
 // ---- what the buttons do ----
 void App::select(int step) {
@@ -219,8 +237,8 @@ void App::play() {
     make_folder(data_of(g));
     std::string project = g.id;
     for (char& ch : project) ch = static_cast<char>(ch >= 'a' && ch <= 'z' ? ch - 32 : ch);
-    if (!write_file(data_of(g) + "/launch.txt", project + "_ISO=" + g.disc.path + "\n") || !write_file(host_.root + "/data/launcher/running.txt", g.id)) {
-        toast(t(T::kFailed, "data/"), Sfx::kError);
+    if ((discs() && !write_file(data_of(g) + "/launch.txt", project + "_ISO=" + g.disc.path + "\n")) || !write_file(own("/running.txt"), g.id)) {
+        toast(t(T::kFailed, host_.console.own), Sfx::kError);
         return;
     }
     save_prefs();
@@ -231,17 +249,17 @@ void App::play() {
 
 void App::open_game(Page page) {
     Game& g = game();
-    if (g.state == State::kPlanned) return host_.sound(Sfx::kError);
+    if (!opens(g)) return host_.sound(Sfx::kError);
     host_.sound(Sfx::kSelect);
     tabs_.clear();
     for (const Json& s : g.manifest["settings"].items) {
-        if (!for_console(s)) continue;
+        if (!for_console(s, host_.console)) continue;
         const std::string group = s["page"].str();
         if (std::none_of(tabs_.begin(), tabs_.end(), [&](const Tab& x) { return x.group == group; })) tabs_.push_back({local(g, group), Page::kSettings, group});
     }
     if (tabs_.empty()) tabs_.push_back({t(T::kSettings), Page::kSettings, ""});
     tabs_.push_back({t(T::kCard), Page::kCard, ""});
-    tabs_.push_back({t(T::kLog), Page::kLog, ""});
+    if (host_.console.log) tabs_.push_back({t(T::kLog), Page::kLog, ""});
     screen_ = Screen::kGame;
     for (std::size_t i = 0; i < tabs_.size(); ++i)
         if (tabs_[i].page == page) return open_tab(static_cast<int>(i));
@@ -269,7 +287,7 @@ void App::load_settings(const std::string& group) {
     settings_.clear();
     const Game& g = game();
     for (const Json& d : g.manifest["settings"].items) {
-        if (!for_console(d) || d["page"].str() != group) continue;
+        if (!for_console(d, host_.console) || d["page"].str() != group) continue;
         Setting s;
         s.def = &d;
         s.key = d["key"].str();
@@ -333,7 +351,7 @@ void App::load_backups() {
         return n;
     };
     has_card_ = count(card_of(game())) > 0;
-    const std::string dir = host_.root + "/data/backups/" + game().id;
+    const std::string dir = backups_of(game());
     std::vector<Entry> all = list(dir);
     for (auto e = all.rbegin(); e != all.rend(); ++e)
         if (e->folder && e->name.size() > 16) backups_.push_back({e->name, when_of(e->name), e->name.substr(16) == "restore" ? t(T::kBeforeRestore) : t(T::kManual), count(dir + "/" + e->name)});
@@ -342,7 +360,7 @@ void App::load_backups() {
 
 std::string App::backup(const std::string& why) {
     std::string error;
-    const std::string to = host_.root + "/data/backups/" + game().id + "/" + host_.stamp() + "-" + why;
+    const std::string to = backups_of(game()) + "/" + host_.stamp() + "-" + why;
     if (exists(to)) return "";
     if (copy_folder(card_of(game()), to, error) < 0) {
         remove_folder(to);
@@ -368,15 +386,24 @@ void App::update(unsigned b, float dt) {
         if (intro_at_ >= Intro::kSeconds) intro_.reset();
         if (intro_at_ < Intro::kLeave || b != 0) return;
     }
+    // (what makes the next picture differ from the last one, but for the planet's turn: draw_changes)
+    const std::string minute = host_.clock();
+    if (b != 0 || intro_ || enter_ < 1 || start_in_ > 0 || (toast_left_ > 0 && toast_left_ - dt < 0.5f) || minute != minute_) changed_ = true;
+    minute_ = minute;
     time_ += dt;
     enter_ = std::min(1.0f, enter_ + dt * 3.2f);
     toast_left_ -= dt;
+    if (going_) return;  // (the game is on its way)
     if (start_in_ > 0) {
         if ((start_in_ -= dt) > 0) return;
         start_in_ = 0;
         const Game& g = game();
-        const int r = host_.start("/games/" + g.id + "/" + g.id + ".bin", {"--launcher"});
-        remove((host_.root + "/data/launcher/running.txt").c_str());
+        const int r = host_.start(of(g, host_.console.program), {"--launcher"});
+        if (r == Host::kStarted) {
+            going_ = true;
+            return;
+        }
+        remove(own("/running.txt").c_str());
         char code[24];
         std::snprintf(code, sizeof code, "0x%08x", static_cast<unsigned>(r));
         starting_.clear();
@@ -404,26 +431,28 @@ void App::update(unsigned b, float dt) {
         return;
     }
     if (screen_ == Screen::kLauncher) {
-        move_row(down - up, 5);
+        const std::vector<T> rows = launcher_rows();
+        move_row(down - up, static_cast<int>(rows.size()) - 1);
+        const T row = rows[static_cast<std::size_t>(row_)];
         const int step = ((b & (kRight | kCross)) ? 1 : 0) - ((b & kLeft) ? 1 : 0);
-        if (row_ == 0 && step != 0) {
+        if (row == T::kLanguage && step != 0) {
             language_ = (language_ + kLanguageCount + step) % kLanguageCount;
             save_prefs();
             host_.sound(Sfx::kTick);
         }
-        if ((row_ == 1 || row_ == 2) && step != 0 && !(b & kCross)) {
-            int& v = row_ == 1 ? effects_ : ambience_;
+        if ((row == T::kEffects || row == T::kAmbience) && step != 0 && !(b & kCross)) {
+            int& v = row == T::kEffects ? effects_ : ambience_;
             v = std::clamp(v + 10 * step, 0, 100);
             host_.volumes(effects_, ambience_);
             save_prefs();
-            host_.sound(row_ == 1 ? Sfx::kSelect : Sfx::kTick);
+            host_.sound(row == T::kEffects ? Sfx::kSelect : Sfx::kTick);
         }
-        if (row_ == 3 && step != 0) {
+        if (row == T::kIntro && step != 0) {
             intro_on_ = 1 - intro_on_;
             save_prefs();
             host_.sound(Sfx::kTick);
         }
-        if (row_ == 4 && (b & kCross)) toast(t(T::kScanned, std::to_string(find_discs())));
+        if (row == T::kScan && (b & kCross)) toast(t(T::kScanned, std::to_string(find_discs())));
         if (b & kCircle) screen_ = Screen::kLibrary, host_.sound(Sfx::kBack);
         return;
     }
@@ -460,7 +489,7 @@ void App::update(unsigned b, float dt) {
                 break;
             }
             const Backup k = backups_[static_cast<std::size_t>(row_ - 1)];
-            const std::string dir = host_.root + "/data/backups/" + game().id + "/" + k.folder;
+            const std::string dir = backups_of(game()) + "/" + k.folder;
             if (b & kCross)
                 ask(t(T::kRestoreAsk, k.when), [this, dir] {
                     // (the backup copied beside the card first, so that a copy that fails changes nothing)
@@ -495,17 +524,23 @@ void App::update(unsigned b, float dt) {
 }
 
 // ---- the picture ----
+std::vector<T> App::launcher_rows() const {
+    if (!discs()) return {T::kLanguage, T::kEffects, T::kAmbience, T::kScan, T::kFolder};  // (no intro)
+    return {T::kLanguage, T::kEffects, T::kAmbience, T::kIntro, T::kScan, T::kFolder};
+}
+
 void App::draw_background() {
     const Color in = hex("#12204A"), middle = hex("#070B1C");
     unsigned seed = 1;
     const auto random = [&] { return seed = seed * 1103515245u + 12345u, static_cast<float>(seed >> 16 & 0x7fff) / 32768.0f; };
-    for (int y = 0; y < Canvas::kH; ++y)
-        for (int x = 0; x < Canvas::kW; ++x) {
-            const float d = std::hypot((static_cast<float>(x) - 1344) / 1500, (static_cast<float>(y) - 432) / 900);
+    const int w = c_.img.w, h = c_.img.h;
+    for (int y = 0; y < h; ++y)
+        for (int x = 0; x < w; ++x) {
+            const float d = std::hypot((static_cast<float>(x) / host_.scale - 1344) / 1500, (static_cast<float>(y) / host_.scale - 432) / 900);
             const Color c = d < 0.55f ? mix(in, middle, d / 0.55f) : mix(middle, kDark, (d - 0.55f) / 0.45f);
             const float n = random() - 0.5f;  // (no bands)
             const auto v = [n](std::uint8_t k) { return static_cast<std::uint32_t>(std::clamp(static_cast<float>(k) + n * 1.6f + 0.5f, 0.0f, 255.0f)); };
-            c_.img.px[static_cast<std::size_t>(y * Canvas::kW + x)] = v(c.r) | v(c.g) << 8 | v(c.b) << 16 | 0xff000000u;
+            c_.img.px[static_cast<std::size_t>(y * w + x)] = v(c.r) | v(c.g) << 8 | v(c.b) << 16 | 0xff000000u;
         }
     for (int x = 240; x < Canvas::kW; x += 240) c_.rect(static_cast<float>(x), 0, 1, Canvas::kH, kCyan.alpha(0.045f));
     for (int y = 240; y < Canvas::kH; y += 240) c_.rect(0, static_cast<float>(y), Canvas::kW, 1, kCyan.alpha(0.045f));
@@ -516,7 +551,22 @@ void App::draw_background() {
     background_ = c_.img;
 }
 
+// The picture again where it changed: the whole of it, or the planet that turns, or nothing
+const Image& App::draw_changes(Area& area) {
+    area = {0, 0, c_.img.w, c_.img.h};
+    if (changed_) return draw();
+    if (screen_ != Screen::kLibrary || !starting_.empty()) return area = {}, c_.img;
+    const int size = c_.dots(kPlanet + 2 * 40);  // (with its orbit)
+    area = {c_.dots(kPlanetX - kPlanet / 2 - 40), c_.dots(kPlanetY - kPlanet / 2 - 40), size, size};
+    c_.clip(area);
+    if (dialog_.open || toast_left_ > 0) draw();
+    else c_.copy(background_), draw_planet(1, 0);  // (nothing else is there)
+    c_.whole();
+    return c_.img;
+}
+
 const Image& App::draw() {
+    changed_ = false;
     if (intro_ && intro_at_ < Intro::kLeave) return intro_->draw(*display_, std::max(intro_at_, 0.0f));
     c_.copy(background_);
     if (screen_ == Screen::kLibrary) draw_library();
@@ -541,7 +591,7 @@ const Image& App::draw() {
 
 void App::draw_top() {
     c_.text(*display_, kLeftEdge, 82, "RAC NATIVE", 30, kText, 2);
-    c_.text(*mono_, kLeftEdge + c_.width(*display_, "RAC NATIVE", 30, 2) + 18, 82, "PS5", 24, kCyan, 2);
+    c_.text(*mono_, kLeftEdge + c_.width(*display_, "RAC NATIVE", 30, 2) + 18, 82, host_.console.name, 24, kCyan, 2);
     c_.right(*mono_, kRightEdge, 82, host_.clock(), 26, kText2);
 }
 
@@ -559,16 +609,20 @@ float App::glyph(unsigned b, float x, float y) {
         return 34.0f;
     };
     if (b == (kL1 | kR1)) {
-        const float w = word("L1");
+        const float w = word(host_.console.nintendo ? "L" : "L1");
         x += w + 6;
-        return w + 6 + word("R1");
+        return w + 6 + word(host_.console.nintendo ? "R" : "R1");
     }
-    if (b == kOptions) return word("OPTIONS");
+    if (b == kOptions) return word(host_.console.nintendo ? "+" : "OPTIONS");
     if (b == (kUp | kDown)) return pad(true, false);
     if (b == (kLeft | kRight)) return pad(false, true);
     const float cx = x + 18;
     c_.circle(cx, y, 18, hex("#0E1834"));
     c_.ring(cx, y, 17, 1.5f, kFaint);
+    if (host_.console.nintendo) {
+        c_.center(*strong_, cx, y + 8, b == kCross ? "A" : b == kCircle ? "B" : b == kSquare ? "Y" : "X", 23, kText);
+        return 36;
+    }
     if (b == kCross) {
         const Color c = hex("#8FB4FF");
         c_.line(cx - 7, y - 7, cx + 7, y + 7, 3, c), c_.line(cx + 7, y - 7, cx - 7, y + 7, 3, c);
@@ -593,20 +647,26 @@ void App::draw_footer(const std::vector<std::pair<unsigned, std::string>>& hints
     }
 }
 
-void App::draw_library() {
+// The planet, its glow, its orbit and its name
+void App::draw_planet(float ease, float slide) {
     Game& g = game();
-    const float ease = 1 - (1 - enter_) * (1 - enter_) * (1 - enter_), slide = (1 - ease) * 60 * static_cast<float>(direction_);
     const bool planned = g.state == State::kPlanned;
-    // the planet, its glow and orbit
-    const float px = 1370, py = 430, size = 560;
+    const float px = kPlanetX, py = kPlanetY, size = kPlanet;
     const Color glow = g.planet->glow();
     c_.ring(px + slide, py, size / 2 + 34, 2, kCyan.alpha(0.35f * ease), 60, time_ * 0.03f);
-    c_.image(g.planet->draw(static_cast<int>(size), time_ / 60 + 0.1f), static_cast<int>(px + slide - size / 2), static_cast<int>(py - size / 2), ease);
+    c_.image(g.planet->draw(c_.dots(size), time_ / 60 + 0.1f), static_cast<int>(px + slide - size / 2), static_cast<int>(py - size / 2), ease);
     std::string place = g.progress["planet_name"].str();
     if (place.empty() && !planned)
         for (const Json& p : g.manifest["planets"].items)
             if (p["id"].str() == g.planet_id) place = p["name"].str();
     if (!planned) c_.right(*mono_, kRightEdge, 760, place, 24, glow.alpha(ease));
+}
+
+void App::draw_library() {
+    Game& g = game();
+    const float ease = 1 - (1 - enter_) * (1 - enter_) * (1 - enter_), slide = (1 - ease) * 60 * static_cast<float>(direction_);
+    const bool planned = g.state == State::kPlanned;
+    draw_planet(ease, slide);
 
     // the game
     const float x = kLeftEdge - slide * 0.6f;
@@ -647,7 +707,8 @@ void App::draw_library() {
         const float w = std::max(230.0f, c_.width(*display_, s, 34) + 130);
         c_.rect(x, y, w, 76, kAccent.alpha(ease), 8);
         c_.circle(x + 44, y + 38, 19, hex("#1A0E00").alpha(0.9f * ease));
-        c_.line(x + 37, y + 31, x + 51, y + 45, 3.4f, kAccent), c_.line(x + 51, y + 31, x + 37, y + 45, 3.4f, kAccent);
+        if (host_.console.nintendo) c_.center(*strong_, x + 44, y + 47, "A", 25, kAccent.alpha(ease));
+        else c_.line(x + 37, y + 31, x + 51, y + 45, 3.4f, kAccent), c_.line(x + 51, y + 31, x + 37, y + 45, 3.4f, kAccent);
         c_.text(*display_, x + 82, y + 50, s, 34, hex("#1A0E00").alpha(ease));
     }
 
@@ -669,7 +730,7 @@ void App::draw_library() {
                     if (l["id"].str() == o.planet_id) return l;
                 return Json{};
             }());
-            small.emplace_back(key, p.small(72, 0.1f));
+            small.emplace_back(key, p.small(c_.dots(72), 0.1f));
             it = small.end() - 1;
         }
         c_.image(it->second, static_cast<int>(at(i)) - 36, 850 - 36, on ? 1 : 0.55f);
@@ -682,7 +743,7 @@ void App::draw_library() {
     std::vector<std::pair<unsigned, std::string>> hints;
     if (g.state == State::kReady) hints.push_back({kCross, t(T::kPlay)});
     hints.push_back({kLeft | kRight, t(T::kGame)});
-    if (!planned) hints.push_back({kTriangle, t(T::kSettings)}), hints.push_back({kSquare, t(T::kCard)});
+    if (opens(g)) hints.push_back({kTriangle, t(T::kSettings)}), hints.push_back({kSquare, t(T::kCard)});
     hints.push_back({kOptions, t(T::kPrefs)}), hints.push_back({kCircle, t(T::kQuit)});
     draw_footer(hints);
 }
@@ -776,16 +837,18 @@ void App::draw_launcher() {
     c_.text(*display_, kLeftEdge - 2, 216, t(T::kPrefs), 52, kText);
     c_.rect(kLeftEdge, 262, kRightEdge - kLeftEdge, 1, kLine2);
     const float top = 296, w = 1060, side = kLeftEdge + w + 60, hw = kRightEdge - side;
-    const T names[] = {T::kLanguage, T::kEffects, T::kAmbience, T::kIntro, T::kScan, T::kFolder};
-    const T help[] = {T::kLanguageText, T::kEffectsText, T::kAmbienceText, T::kIntroText, T::kScanText, T::kFolderText};
-    draw_rows(6, row_, kLeftEdge, top, w, 84, [&](int i, float y, bool on) {
-        c_.text(*strong_, kLeftEdge + 26, y + 47, t(names[i]), 28, kText);
-        const std::string v = i == 0 ? kLanguageNames[language_] : i == 1 ? std::to_string(effects_) + "%" : i == 2 ? std::to_string(ambience_) + "%" : i == 3 ? t(intro_on_ != 0 ? T::kOn : T::kOff) : i == 4 ? std::to_string(discs_.size()) : "data/";
+    const std::vector<T> rows = launcher_rows();
+    const T chosen = rows[static_cast<std::size_t>(row_)];
+    draw_rows(static_cast<int>(rows.size()), row_, kLeftEdge, top, w, 84, [&](int i, float y, bool on) {
+        const T r = rows[static_cast<std::size_t>(i)];
+        c_.text(*strong_, kLeftEdge + 26, y + 47, t(r), 28, kText);
+        const std::string v = r == T::kLanguage ? kLanguageNames[language_] : r == T::kEffects ? std::to_string(effects_) + "%" : r == T::kAmbience ? std::to_string(ambience_) + "%" : r == T::kIntro ? t(intro_on_ != 0 ? T::kOn : T::kOff)
+                              : r == T::kScan ? (discs() ? std::to_string(discs_.size()) : "") : std::string(discs() ? "data/" : host_.console.own + 1);
         c_.right(*body_, kLeftEdge + w - 30, y + 47, v, 27, on ? kText : kText2);
     });
-    float y = c_.wrap(*strong_, side, top + 34, hw, t(names[row_]), 32, kText, 44);
-    y = c_.wrap(*body_, side, y + 12, hw, t(help[row_]), 27, kText2, 41) + 14;
-    if (row_ == 4)
+    float y = c_.wrap(*strong_, side, top + 34, hw, t(chosen), 32, kText, 44);
+    y = c_.wrap(*body_, side, y + 12, hw, t(static_cast<T>(static_cast<int>(chosen) + 1)), 27, kText2, 41) + 14;  // (its text comes after it in the table)
+    if (chosen == T::kScan)
         for (const Disc& d : discs_) {
             c_.text(*mono_, side, y, c_.fit(*mono_, d.boot + (d.version.empty() ? "" : " v" + d.version), 21, hw), 21, kText2);
             c_.text(*mono_, side, y + 28, c_.fit(*mono_, d.path.substr(d.path.rfind('/') + 1), 19, hw), 19, kMuted);
@@ -793,8 +856,8 @@ void App::draw_launcher() {
         }
     c_.text(*mono_, kLeftEdge, 950, t(T::kVersion) + " " + host_.version, 21, kFaint);
     std::vector<std::pair<unsigned, std::string>> hints = {{kUp | kDown, t(T::kPrefs)}};
-    if (row_ < 4) hints.push_back({kLeft | kRight, t(T::kChange)});
-    if (row_ == 4) hints.push_back({kCross, t(T::kScan)});
+    if (chosen != T::kScan && chosen != T::kFolder) hints.push_back({kLeft | kRight, t(T::kChange)});
+    if (chosen == T::kScan) hints.push_back({kCross, t(T::kScan)});
     hints.push_back({kCircle, t(T::kBack)});
     draw_footer(hints);
 }
