@@ -39,6 +39,22 @@ The tools are PS5_Vulkan's and its payload SDK's (GPL-3.0-or-later), which rac2-
 revisions; the app links their start code, so an app handed out is under that licence. A game's program is made from your disc:
 do not share it.
 
+## Updating
+
+`ps5/update` brings the app to the newest stable releases on a computer with Docker (written for a Mac with Apple silicon). Its three
+files go in a folder `ps5-update` beside the repositories:
+
+```sh
+ps5-update/update.sh check                    # what there is
+ps5-update/update.sh                          # built and tried on the fake PS5; what is new waits in ps5-update/to-copy
+ps5-update/update.sh --ftp 192.168.1.20       # and sent to the console (port 2121 and /data/homebrew/PPSA99402 unless said)
+```
+
+It works in clones of its own, from the branch `port/ps5` (the player's own when that is further on), and pushes nothing. It stops, and
+says why, when a release changes the same lines as the port, when one asks for the disc's code or assets to be made again, and when the
+saves' trial fails. Beside the three files it needs `tools/` (the PS5's tools, the pictures) and `generated/` (what was made from the
+player's own discs, with the generators' fingerprints): neither is in the repository, and `generated/` is not to be shared.
+
 ## The pictures
 
 The icon, the home screen's background, the picture shown as the app starts and the intro's scene are original art, drawn by
