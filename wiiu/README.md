@@ -48,6 +48,12 @@ both of the television's sizes; it checks what is written and that nothing else 
 The CPU draws the picture, 1920 x 1080 or 1280 x 720 by the television's mode, and OSScreen shows it. Only what changed is drawn again: with
 no button pressed, the planet's square, 30 times a second at most. The log (UDP port 4405) says how long a picture and the sound take.
 
+## If it hangs as it starts
+
+`rac-native/start.txt` has the steps of every start, the first written before anything else in the program runs. No new lines there: the
+console stopped before the program's own code (the system, Aroma, or the file). `build.sh` also makes `rac-native-rpx/`, the same launcher as
+a plain `.rpx` with its files beside it, to tell a fault of the `.wuhb` from one of the program: it goes in `wiiu/apps/`.
+
 ## If it hangs as it closes
 
 The console restarts by itself: 25 seconds after "Quit" or a game's start with no answer from the console, or after the console's own word

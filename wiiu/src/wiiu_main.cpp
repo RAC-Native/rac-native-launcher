@@ -3,6 +3,7 @@
 // RPX loader). It is one file on the SD card, wiiu/apps/rac-native/rac-native.wuhb, with its fonts and manifests inside; what it writes is
 // in rac-native/. A game that ends goes back to the Wii U Menu, not here. The log goes out on UDP 4405, as the games' does.
 #include "../../ps5/src/app.h"
+#include "card_log.h"
 #include "ending.h"
 #include "shrink.h"
 
@@ -359,23 +360,29 @@ std::uint32_t on_end(void*) { return ending_start(), 0u; }  // (before ProcUI's 
 }  // namespace
 
 int main() {
+    start_step("main");
     WHBProcInit();
+    start_step("ProcUI");
     WHBLogCafeInit();
     WHBLogUdpInit();
     WHBLogPrintf("rac-native: the launcher %s", LAUNCHER_VERSION);
     if (const std::string end = read_file(std::string(kCard) + "/rac-native/exit.txt", 4096); end.find("NOT FINISHED") != std::string::npos) WHBLogPrintf("rac-native: the last end hung:\n%s", end.c_str());
     g_screens.open();
+    start_step("the screens");
     ProcUIRegisterCallback(PROCUI_CALLBACK_RELEASE, &on_leave, nullptr, 100);
     ProcUIRegisterCallback(PROCUI_CALLBACK_ACQUIRE, &on_back, nullptr, 100);
     ProcUIRegisterCallback(PROCUI_CALLBACK_EXIT, &on_end, nullptr, 100);
     g_pads.open();
-    g_sound.music(read_file("/vol/content/music.mp3"));
+    // (in the .wuhb; beside the program when it is started as a plain .rpx, README.md)
+    const std::string shipped = read_file("/vol/content/games/rac1.json", 1).empty() ? std::string(kCard) + "/wiiu/apps/rac-native-rpx/content" : "/vol/content";
+    start_step(shipped.c_str());
+    g_sound.music(read_file(shipped + "/music.mp3"));
 
     bool leaving = false;
     Host host;
     host.console = kWiiU;
     host.root = kCard;
-    host.shipped = "/vol/content";
+    host.shipped = shipped;
     host.scale = g_screens.scale();
     host.version = LAUNCHER_VERSION;
     host.language = console_language();
@@ -417,7 +424,10 @@ int main() {
     const double t0 = now();
     auto app = std::make_unique<App>(std::move(host), std::vector<std::string>{});
     WHBLogPrintf("rac-native: ready in %.2f s, the picture %s", now() - t0, g_screens.scale() == 1 ? "1920 x 1080" : "1280 x 720");
+    start_step("the launcher");
     g_speaker.open();  // (the volumes known)
+    start_step("the sound");
+    bool seen = false;
 
     double last = now(), drawn = 0, whole = 0, turning = 0, showing = 0;
     int wholes = 0, turns = 0;
@@ -441,6 +451,7 @@ int main() {
         if (area.w > 0) g_screens.show(im, area);
         else OSSleepTicks(OSMillisecondsToTicks(4));
         showing += now() - t1;
+        if (!seen) seen = true, start_step("the first picture shown: started");
         (all ? whole : turning) += made, ++(all ? wholes : turns);
         if (wholes + turns == 600) {
             WHBLogPrintf("rac-native: a whole picture %.1f ms (%d), the planet %.1f ms (%d), put on the screens %.1f ms", wholes > 0 ? whole * 1000 / wholes : 0, wholes, turns > 0 ? turning * 1000 / turns : 0, turns, showing * 1000 / (wholes + turns));

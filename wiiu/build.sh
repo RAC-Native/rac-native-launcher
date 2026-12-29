@@ -24,4 +24,9 @@ art=${ART:-$build/art}  # (the pictures, drawn once)
 "$DEVKITPRO/portlibs/wiiu/bin/powerpc-eabi-cmake" -S "$here" -B "$build/cmake" -DCMAKE_BUILD_TYPE=Release -DCONTENT="$content" -DART="$art" -DVERSION="$version" >/dev/null
 cmake --build "$build/cmake" -j "${JOBS:-2}"
 cp "$build/cmake/rac-native.wuhb" "$out/"
+# the same as a plain program with its files beside it, for a console where the .wuhb is the suspect: wiiu/apps/rac-native-rpx/ on the card
+rm -rf "$out/rac-native-rpx"
+mkdir -p "$out/rac-native-rpx"
+cp "$build/cmake/rac-native.rpx" "$out/rac-native-rpx/"
+cp -r "$content" "$out/rac-native-rpx/content"
 ls -l "$out/rac-native.wuhb"

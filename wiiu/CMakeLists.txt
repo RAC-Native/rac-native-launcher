@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(PS5 ${CMAKE_CURRENT_SOURCE_DIR}/../ps5/src)
 
-add_executable(rac-native src/wiiu_main.cpp src/ending.cpp src/shrink.cpp src/no_intro.cpp ${PS5}/app.cpp ${PS5}/canvas.cpp ${PS5}/files.cpp ${PS5}/planet.cpp ${PS5}/sound.cpp)
+add_executable(rac-native src/wiiu_main.cpp src/card_log.cpp src/ending.cpp src/shrink.cpp src/no_intro.cpp ${PS5}/app.cpp ${PS5}/canvas.cpp ${PS5}/files.cpp ${PS5}/planet.cpp ${PS5}/sound.cpp)
 # (the SD card does not rename over a file; sixteen samples of a sound's voice between two looks at its volume and pitch)
 target_compile_definitions(rac-native PRIVATE LAUNCHER_VERSION="${VERSION}" LAUNCHER_RENAME_ASIDE LAUNCHER_SOUND_HOLD=16)
 target_compile_options(rac-native PRIVATE -O2 -Wall -Wextra -ffunction-sections -fdata-sections)
