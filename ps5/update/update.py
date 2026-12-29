@@ -281,6 +281,12 @@ class Update:
         with ftplib.FTP() as ftp:
             ftp.connect(m[1], int(m[2] or 2121), timeout=20)
             ftp.login()
+            for _ in range(2):  # (ftpsrv tells a program's size as it would be unsigned, unless its SELF mode is off: a switch)
+                try:
+                    if "enabled" not in ftp.sendcmd("SELF"):
+                        break
+                except ftplib.error_perm:
+                    break
             try:
                 ftp.size(f"{folder}/eboot.bin")
             except ftplib.error_perm:
