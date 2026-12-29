@@ -324,7 +324,7 @@ def same(a, b):
 def jobs():
     """One a core, a gigabyte each"""
     memory = os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE")
-    return int(os.environ.get("JOBS", 0)) or max(1, min(os.cpu_count() or 1, round(memory / 1.0e9)))
+    return int(os.environ.get("JOBS") or 0) or max(1, min(os.cpu_count() or 1, round(memory / 1.0e9)))
 
 
 def main():
