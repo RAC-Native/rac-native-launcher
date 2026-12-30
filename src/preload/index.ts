@@ -13,6 +13,7 @@ const api: LauncherApi = {
   locate: (id, dir) => ipcRenderer.invoke('locate', id, dir),
   install: (id, iso, dir) => ipcRenderer.invoke('install', id, iso, dir),
   update: (id) => ipcRenderer.invoke('update', id),
+  answerContainer: (id, yes) => ipcRenderer.send('answer-container', id, yes),
   cancel: (id) => ipcRenderer.invoke('cancel', id),
   checkUpdates: (id) => ipcRenderer.invoke('checkUpdates', id),
   launch: (id) => ipcRenderer.invoke('launch', id),
