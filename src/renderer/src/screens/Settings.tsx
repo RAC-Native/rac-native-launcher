@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ActionDef, Backup, SettingDef } from '@shared/types'
-import { grouped, isAddress, knownAction, knownActions, knownSettings, settingIndex, settingText } from '@shared/settings'
+import { grouped, isAddress, knownAction, knownActions, knownSettings, readsPacks, settingIndex, settingText } from '@shared/settings'
 import { FileBrowser } from '../components/FileBrowser'
 import { Footer } from '../components/Footer'
 import { Glyph } from '../components/Glyph'
@@ -33,7 +33,7 @@ export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
   const off = (a: ActionDef): boolean => !knownAction(a, knows.split('\n'))
   const about = (a: ActionDef): string => (off(a) ? `${gt(g, a.missing ?? a.help)}\n\n${t('lib.gameFolder')}: ${s?.dir ?? t('set.notInstalled')}` : gt(g, a.help))
   const acts = useMemo(() => knownActions(g.actions ?? [], knows.split('\n')), [g, knows])
-  const pages = useMemo(() => [...new Set([...defs.map((d) => d.page), ...acts.map((a) => a.page)]), ...(s?.built ? [PACKS] : []), FOLDERS, BACKUPS], [defs, acts, s?.built])
+  const pages = useMemo(() => [...new Set([...defs.map((d) => d.page), ...acts.map((a) => a.page)]), ...(s?.built && readsPacks(knows.split('\n')) ? [PACKS] : []), FOLDERS, BACKUPS], [defs, acts, s?.built, knows])
   const [page, setPage] = useState(pages[0])
   const [values, setValues] = useState<Record<string, string>>({})
   const [focused, setFocused] = useState<{ title: string; help: string } | null>(null)

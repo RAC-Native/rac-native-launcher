@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PackAction, PackState } from '@shared/types'
 import { api, type Ctx } from '../state'
 import { useT } from '../prefs'
+import { readsPacks } from '@shared/settings'
 import { focusFirst } from '../nav'
 import { FileBrowser } from './FileBrowser'
 import { ActionRow } from './Option'
@@ -10,7 +11,7 @@ export function PackRows({ ctx, ownBrowser, busy }: { ctx: Ctx; ownBrowser: () =
   const t = useT()
   const id = ctx.selected
   const s = ctx.statuses[id]
-  const supported = s?.knows?.includes('pcsx2@') && s.knows.includes('texture_packs')
+  const supported = readsPacks(s?.knows ?? [])
   const [pack, setPack] = useState<PackState>()
   const [picking, setPicking] = useState<'zip' | 'folder'>()
   const [pending, setPending] = useState(false)
@@ -27,7 +28,9 @@ export function PackRows({ ctx, ownBrowser, busy }: { ctx: Ctx; ownBrowser: () =
       const current = await api.pack(id, { kind: 'read' })
       if (n === generation.current) setPack(current)
     } catch (e) {
-      if (n === generation.current) ctx.toast((e as Error).message)
+      if (n !== generation.current) return
+      ctx.toast((e as Error).message)
+      setPack((p) => p ?? { enabled: false, installed: '' })
     }
   }, [supported, id, ctx.toast])
   useEffect(() => {
@@ -71,7 +74,7 @@ export function PackRows({ ctx, ownBrowser, busy }: { ctx: Ctx; ownBrowser: () =
       <ActionRow autofocus label={t('fb.pickFolder')} value={t('hint.choose')} disabled={disabled} onPress={() => void pick('folder')} />
       <ActionRow label={t('fb.pickZip')} value={t('hint.choose')} disabled={disabled} onPress={() => void pick('zip')} />
       <div className="panel col" style={{ padding: '16px 20px', gap: 8, overflowWrap: 'anywhere' }} aria-live="polite">
-        <span className="label">{pack?.serial ?? t('set.notChosen')}</span>
+        <span className="label">{pack && !pending ? pack.serial ?? t('set.notChosen') : t('pack.reading')}</span>
         {pack?.path && <span className="mono">{pack.path}</span>}
         {pack?.error ? <span role="alert">{message(pack)}</span> :
           pack?.serial && pack.serial !== pack.installed && <span>{pack.installed ?

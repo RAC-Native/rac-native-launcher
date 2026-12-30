@@ -13,6 +13,7 @@ import { readSettings, settingsFolder, writeSettings } from './settings'
 import { tr } from './lang'
 import { configDir } from './paths'
 import { packChoice, discCode } from './packs'
+import { readsPacks } from '@shared/settings'
 import type { PackAction } from '@shared/types'
 import * as store from './store'
 
@@ -244,7 +245,7 @@ function registerIpc(): void {
   ipcMain.handle('pack', async (_e, id: string, action: PackAction) => {
     const m = withSettings(id)
     const s = await games.status(id)
-    if (!s.built || !s.knows?.includes('pcsx2@') || !s.knows.includes('texture_packs')) throw new Error(tr('pack.update'))
+    if (!s.built || !readsPacks(s.knows ?? [])) throw new Error(tr('pack.update'))
     if (!action || !['read', 'pick', 'enable', 'disable', 'remove'].includes(action.kind)) throw new Error(tr('pack.name'))
     if (action.kind !== 'read' && (s.running || s.busy)) throw new Error(tr('err.busy'))
     const installed = s.iso ? discCode((await games.checkDisc(s.iso)).boot ?? '') : ''

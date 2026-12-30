@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, test } from 'node:test'
 import { crc32 } from 'node:zlib'
 import { discCode, packChoice, textureName } from '../src/main/packs.ts'
+import { readsPacks } from '../src/shared/settings.ts'
 
 let dir: string
 const image = '0123456789abcdef-00005555-r17x17-00001e13.PNG'
@@ -41,6 +42,10 @@ test('recognizes disc codes and current and legacy texture names', () => {
   assert.equal(discCode('scus_971.99'), 'SCUS-97199')
   for (const n of [image, '1-1.dds', 'f-r0017000600210008-00001e13.png']) assert.ok(textureName(n))
   for (const n of ['logo.png', 'b-1-mip1.png', 'a-r65536x1-1.dds', 'a-rffff0001-1.png']) assert.ok(!textureName(n))
+})
+
+test('the Textures page needs both the game and its engine to read packs', () => {
+  assert.deepEqual([[], ['texture_packs'], ['pcsx2@'], ['pcsx2@', 'texture_packs']].map(readsPacks), [false, false, false, true])
 })
 
 test('one file, accents, spaces, shared choices, missing folder and non-destructive removal', async () => {

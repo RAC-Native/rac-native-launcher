@@ -12,6 +12,11 @@ export function settingIndex(d: SettingDef, raw: string | undefined): number {
   return Number.isFinite(n) ? Math.min(Math.max(n, 0), d.values.length - 1) : d.default
 }
 
+/** Whether the installed game (its status' `knows`) reads PCSX2 texture packs: both the game's sources and its engine's. */
+export function readsPacks(knows: string[]): boolean {
+  return knows.includes('texture_packs') && knows.includes('pcsx2@')
+}
+
 /** The text stored for the shown value at `index`. */
 export function settingText(d: SettingDef, index: number): string {
   return d.stored ? d.stored[index] : String(index + (d.first ?? 0))
