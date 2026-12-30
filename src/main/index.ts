@@ -223,6 +223,7 @@ function registerIpc(): void {
   ipcMain.handle('locate', (_e, id: string, dir: string) => games.locate(id, dir))
   ipcMain.handle('install', (_e, id: string, iso: string, dir?: string) => games.install(id, iso, dir))
   ipcMain.handle('update', (_e, id: string) => games.update(id))
+  ipcMain.on('answer-container', (_e, id: string, yes: boolean) => games.answerContainer(id, yes === true))
   ipcMain.handle('cancel', (_e, id: string) => games.cancel(id))
   ipcMain.handle('checkUpdates', (_e, id: string) => games.checkUpdates(id))
   ipcMain.handle('launch', async (_e, id: string) => {
@@ -287,7 +288,7 @@ function registerIpc(): void {
     if (id) {
       const m = games.manifest(id)
       const s = await games.status(id)
-      const exe = games.exePath(id)
+      const exe = await games.exePath(id)
       if (!s.dir || !s.built || !exe) throw new Error(tr('err.notBuilt', { game: m.title }))
       const args = games.runArgs(id, s)
       if (args.some((a) => a === '')) throw new Error(tr('err.noDisc'))

@@ -62,6 +62,23 @@ two things; the launcher names each one, with the command to install it, when an
 - git: `sudo apt install git`
 - the compiler and the development packages: the port's setup lists the ones missing, and the launcher shows its command.
 
+On **Steam Deck, Bazzite, Fedora Silverblue and other read-only Linux systems**, install or update **RAC1** in
+Desktop Mode. Keep the game and disc in folders the container can see. When build tools are missing, choose
+**Continue** to use a [distrobox](https://distrobox.it/) or toolbox container. The launcher reuses `rac1-native`
+if it exists. Creating it downloads about 1 GB. Use a rootless setup with passwordless sudo inside the container.
+You can leave the system read-only.
+
+Play and **Add to Steam** use `play-in-container.sh` in the game folder. If you already added the game executable
+to Steam, add the game again through the launcher to update the shortcut. Your saves stay in the same data folder.
+
+<details>
+<summary>What the launcher asks and shows during setup</summary>
+
+![Container confirmation](docs/container-question.png)
+![Container setup progress](docs/container-progress.png)
+
+</details>
+
 The AppImage needs nothing installed (its runtime is static: `toolsets.appimage` in `package.json`; electron-builder's older
 default needs `libfuse2`, which Ubuntu no longer installs, and without it a double click does nothing).
 

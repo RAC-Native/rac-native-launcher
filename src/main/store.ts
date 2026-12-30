@@ -17,7 +17,7 @@ export interface WindowState {
 
 interface StoreData {
   /** per game: its folder, and the settings the launcher keeps itself (manifest settings with file "launcher") */
-  games: Record<string, { dir?: string; settings?: Record<string, string>; devPlay?: DevPlay; preview?: boolean }>
+  games: Record<string, { dir?: string; container?: ContainerTool; settings?: Record<string, string>; devPlay?: DevPlay; preview?: boolean }>
   lastGame?: string
   prefs?: Partial<Prefs>
   window?: WindowState
@@ -46,6 +46,19 @@ export function save(): void {
   // (a new file then a rename: a crash while writing never leaves half a file)
   writeFileSync(f + '.tmp', JSON.stringify(load(), null, 2))
   renameSync(f + '.tmp', f)
+}
+
+export type ContainerTool = 'distrobox' | 'toolbox'
+
+export function container(id: string): ContainerTool | undefined {
+  const tool = load().games[id]?.container
+  return tool === 'distrobox' || tool === 'toolbox' ? tool : undefined
+}
+
+export function setContainer(id: string, container: ContainerTool): void {
+  const d = load()
+  d.games[id] = { ...d.games[id], container }
+  save()
 }
 
 export function gameDir(id: string): string | undefined {

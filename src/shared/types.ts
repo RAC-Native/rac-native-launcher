@@ -136,6 +136,7 @@ export interface GameManifest {
   retired?: { lines?: string[]; settings?: { key: string; value: string; set: Record<string, string> }[] }
   disc?: { boot: string[]; serial: string; region: string; versions: string[] }
   setup?: PlatformCmd
+  container?: { name: string; probe: string[]; launcherEnv: string }
   setupArgs?: string[]
   updateArgs?: string[]
   check?: PlatformCmd
@@ -234,6 +235,7 @@ export type TaskEvent =
 
 export type GameEvent =
   | TaskEvent
+  | { gameId: string; type: 'container'; title: string; text: string }
   | { gameId: string; type: 'running'; running: boolean; code?: number | null; crash?: CrashInfo }
 
 /** A game that closed with an error: its exit code or signal and the last lines it printed. */
@@ -352,6 +354,7 @@ export interface LauncherApi {
   locate(id: string, dir: string): Promise<GameStatus>
   install(id: string, iso: string, dir?: string): Promise<void>
   update(id: string): Promise<void>
+  answerContainer(id: string, yes: boolean): void
   cancel(id: string): Promise<void>
   checkUpdates(id: string): Promise<UpdateInfo>
   launch(id: string): Promise<void>

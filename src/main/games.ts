@@ -2,7 +2,7 @@
 import { app } from 'electron'
 import { spawn, execFile, type ChildProcess } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
-import { copyFile, mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
 import type { ActionDef, DiscInfo, GameEvent, GameManifest, GameProgress, GameStatus, PlatformCmd, UpdateInfo } from '@shared/types'
@@ -10,6 +10,7 @@ import { bootName, readSystemCnf } from './iso'
 import { dataDir, defaultInstallDir } from './paths'
 import * as backups from './backups'
 import { cmdArgs, isCmd } from './cmdline'
+import { answerContainer, BuildContainer, cancelInside, containerEnv, type JobOptions } from './container'
 import { crashOf } from './crash'
 import { RunLog } from './diag'
 import { tr } from './lang'
@@ -221,7 +222,7 @@ function howToGetGit(): string {
 }
 
 /** Runs a command for a game's job, turning its output into events (lines, the setup's [n/N] steps, its % lines). */
-function runJob(id: string, argv: string[], cwd: string): Promise<number> {
+function runJob(id: string, argv: string[], cwd: string, options: JobOptions = {}): Promise<number> {
   return new Promise((done) => {
     // (stopped by the player between two commands: the next one does not start)
     if (cancelled.has(id)) return done(1)
@@ -229,7 +230,7 @@ function runJob(id: string, argv: string[], cwd: string): Promise<number> {
     const child = spawn(argv[0], cmd ? cmdArgs(argv.slice(1)) : argv.slice(1), {
       windowsVerbatimArguments: cmd,
       cwd,
-      env: jobEnv(),
+      env: options.env ?? jobEnv(),
       detached: !WIN,
       windowsHide: true
     })
@@ -246,8 +247,10 @@ function runJob(id: string, argv: string[], cwd: string): Promise<number> {
       for (const raw of parts) {
         const line = raw.replace(ANSI, '')
         if (!line.trim()) continue
+        options.line?.(line)
+        if (options.line && /^@(container|step) /.test(line)) continue // setup prints [n/N] too
         const st = /^\[(\d+)\/(\d+)\]\s+(.*)$/.exec(line.trim())
-        const pc = /^\s*(\d{1,3})%\s*$/.exec(line)
+        const pc = (options.line && /^@progress (\d+)$/.exec(line)) || /^\s*(\d{1,3})%\s*$/.exec(line)
         if (st) emit({ gameId: id, type: 'step', n: +st[1], total: +st[2], message: st[3] })
         else if (pc) emit({ gameId: id, type: 'percent', value: +pc[1] })
         else {
@@ -268,16 +271,33 @@ function runJob(id: string, argv: string[], cwd: string): Promise<number> {
       emit({ gameId: id, type: 'log', line: tr('err.couldNotRun', { cmd: argv[0], error: e.message }) })
     })
     child.on('close', (code) => {
-      if (tail.trim()) emit({ gameId: id, type: 'log', line: tail.replace(ANSI, '') })
+      if (tail.trim()) {
+        const line = tail.replace(ANSI, '')
+        options.line?.(line)
+        emit({ gameId: id, type: 'log', line })
+      }
       tasks.delete(id)
       done(code ?? 1)
     })
   })
 }
 
+export { answerContainer }
+
+function buildFor(m: GameManifest, dir: string): BuildContainer {
+  const env = jobEnv()
+  return new BuildContainer(m, dir, {
+    env, emit, putBack,
+    run: (cmd, args, cwd) => run(cmd, args, cwd, 60_000, undefined, containerEnv(env)),
+    job: (args, options) => runJob(m.id, args, dir, options),
+    cancelled: () => cancelled.has(m.id)
+  })
+}
+
 /** Why a job's setup stopped: the packages it misses with the command for them, else its exit code. */
 function stopped(id: string, key: 'job.setupStopped' | 'job.updateStopped', code: number): string {
-  const cmd = packages.get(id)
+  // The host's package instructions don't apply inside a container.
+  const cmd = process.platform === 'linux' && store.container(id) ? undefined : packages.get(id)
   return cmd ? tr('job.needPackages', { cmd }) : tr(key, { code })
 }
 
@@ -334,25 +354,16 @@ function setupArgsFor(m: GameManifest, iso: string | undefined, vars: Record<str
 
 /** An update on a line (a branch the port's own update does not follow): the branch's newest commit, its engine, then the
  * setup. When that fails, the previous sources, engine and program are put back, as the port's own update does. */
-async function updateLine(id: string, m: GameManifest, dir: string, line: string): Promise<void> {
+async function updateLine(id: string, m: GameManifest, dir: string, line: string, build: BuildContainer): Promise<void> {
   const iso = await isoOf(m, dir)
-  const from = await moveClone(id, dir, line)
-  if (!from) return
-  const exe = join(dir, WIN ? m.exe!.win32 : m.exe!.posix)
-  const kept = exe + '.launcher-bak'
-  if (existsSync(exe)) await copyFile(exe, kept)
-  let failed: string | undefined
-  if (!(await syncSubmodules(id, dir))) failed = tr('job.engineFailed')
-  else {
+  const code = await build.protect(async () => {
+    if (!(await moveClone(id, dir, line))) return
+    if (!(await syncSubmodules(id, dir))) throw new Error(tr('job.engineFailed'))
     const argv = [...cmdFor(m.setup!), ...setupArgsFor(m, iso, { iso: iso ?? '', dir }), ...(await settingArgs(m, 'setup'))]
-    const code = await runJob(id, argv, dir)
-    if (code !== 0) failed = stopped(id, 'job.updateStopped', code)
-  }
-  if (failed) {
-    await putBack(id, dir, from)
-    if (existsSync(kept)) await rename(kept, exe)
-  } else await rm(kept, { force: true })
-  emit({ gameId: id, type: 'done', ok: !failed, message: failed ?? tr('job.updated') })
+    return build.setup(argv)
+  }, true)
+  if (code === undefined) return
+  emit({ gameId: id, type: 'done', ok: code === 0, message: code === 0 ? tr('job.updated') : stopped(id, 'job.updateStopped', code) })
 }
 
 export async function install(id: string, iso: string, dirArg?: string): Promise<void> {
@@ -388,25 +399,27 @@ export async function install(id: string, iso: string, dirArg?: string): Promise
         return
       }
     }
+    const build = buildFor(m, dir)
+    await build.prepare()
     store.setGameDir(id, dir)
-    // (a folder already there, on another version of the port than the settings ask for: a line, or back to the channels)
-    if (there && isClone(dir) && (line || isLine(m, (await place(run, dir)).branch))) {
-      if (!(await moveClone(id, dir, await branchOf(m)))) return
-    }
-    // (the Stable channel: the newest release, as the port's own update would take it; the branch while there is none)
-    // (a folder already there on a branch of its owner's is built as it is)
-    const at = there && isClone(dir) ? (await place(run, dir)).branch : undefined
-    if (at && isOwnBranch(m, at)) emit({ gameId: id, type: 'log', line: `Branch ${at}` })
-    else if (await followsReleases(m)) {
-      const tag = await latestTag(dir)
-      if (tag && (await run('git', ['checkout', '-q', tag], dir)).code === 0) emit({ gameId: id, type: 'log', line: `Release ${tag}` })
-    }
-    if (!(await syncSubmodules(id, dir))) {
-      emit({ gameId: id, type: 'done', ok: false, message: tr('job.engineFailed') })
-      return
-    }
-    const argv = [...cmdFor(m.setup!), ...fill(m.setupArgs ?? [], { iso, dir }), ...(await settingArgs(m, 'setup'))]
-    const code = await runJob(id, argv, dir)
+    const code = await build.protect(async () => {
+      // (a folder already there, on another version of the port than the settings ask for: a line, or back to the channels)
+      if (there && isClone(dir) && (line || isLine(m, (await place(run, dir)).branch))) {
+        if (!(await moveClone(id, dir, await branchOf(m)))) return
+      }
+      // (the Stable channel: the newest release, as the port's own update would take it; the branch while there is none)
+      // (a folder already there on a branch of its owner's is built as it is)
+      const at = there && isClone(dir) ? (await place(run, dir)).branch : undefined
+      if (at && isOwnBranch(m, at)) emit({ gameId: id, type: 'log', line: `Branch ${at}` })
+      else if (await followsReleases(m)) {
+        const tag = await latestTag(dir)
+        if (tag && (await run('git', ['checkout', '-q', tag], dir)).code === 0) emit({ gameId: id, type: 'log', line: `Release ${tag}` })
+      }
+      if (!(await syncSubmodules(id, dir))) throw new Error(tr('job.engineFailed'))
+      const argv = [...cmdFor(m.setup!), ...fill(m.setupArgs ?? [], { iso, dir }), ...(await settingArgs(m, 'setup'))]
+      return build.setup(argv)
+    })
+    if (code === undefined) return
     emit({ gameId: id, type: 'done', ok: code === 0, message: code === 0 ? tr('job.ready', { game: m.title }) : stopped(id, 'job.setupStopped', code) })
   })
 }
@@ -421,10 +434,12 @@ export async function update(id: string): Promise<void> {
   if (running.has(id)) throw new Error(tr('err.closeFirst'))
   startJob(id, 'update', async () => {
     await safeBackup(id, 'update')
+    const build = buildFor(m, dir)
+    await build.prepare()
     let from: Place | undefined
     if (isClone(dir)) {
       const line = await lineOf(m)
-      if (line) return updateLine(id, m, dir, line)
+      if (line) return updateLine(id, m, dir, line, build)
       // (leaving a line: the channels' branch first, or the port's own update would leave the sources as they are)
       if (isLine(m, (await place(run, dir)).branch)) {
         from = await moveClone(id, dir, await branchOf(m))
@@ -432,9 +447,12 @@ export async function update(id: string): Promise<void> {
       }
     }
     const argv = [...cmdFor(m.setup!), ...(m.updateArgs ?? ['--update']), ...(await settingArgs(m, 'update'))]
-    const code = await runJob(id, argv, dir)
-    // (the port's own update puts back its program, and the sources as far as the branch it started from)
-    if (code !== 0 && from) await putBack(id, dir, from)
+    let code = 1
+    try {
+      code = await build.protect(() => build.setup(argv))
+    } finally {
+      if (code !== 0 && from) await putBack(id, dir, from)
+    }
     emit({ gameId: id, type: 'done', ok: code === 0, message: code === 0 ? tr('job.updated') : stopped(id, 'job.updateStopped', code) })
   })
 }
@@ -442,6 +460,8 @@ export async function update(id: string): Promise<void> {
 export async function cancel(id: string): Promise<void> {
   if (!jobs.has(id)) return
   cancelled.add(id)
+  answerContainer(id, false)
+  if (await cancelInside(id)) return
   // (between two commands there is nothing to stop: runJob does not start the next one)
   const child = tasks.get(id)
   if (!child?.pid) return
@@ -458,9 +478,9 @@ export async function cancel(id: string): Promise<void> {
 const LONG = 15 * 60_000
 
 /** `job`: the game whose job this is a step of, which its Cancel stops. */
-function run(cmd: string, args: string[], cwd: string, timeout = 60_000, job?: string): Promise<{ code: number; out: string }> {
+function run(cmd: string, args: string[], cwd: string, timeout = 60_000, job?: string, env = jobEnv()): Promise<{ code: number; out: string }> {
   return new Promise((done) => {
-    const child = execFile(cmd, args, { cwd, windowsHide: true, timeout, env: jobEnv() }, (err, stdout) => {
+    const child = execFile(cmd, args, { cwd, windowsHide: true, timeout, env }, (err, stdout) => {
       // (err.code is the exit status, or a string such as ENOENT when the command could not run)
       const c = (err as { code?: unknown } | null)?.code
       const code = err ? (typeof c === 'number' ? c : 1) : 0
@@ -512,6 +532,7 @@ export async function checkUpdates(id: string): Promise<UpdateInfo> {
     const at = (await place(run, dir)).branch
     if (line ? at !== line : isLine(m, at)) info.switchTo = tag || branch
   }
+  // RAC1 --check reads shared files, timestamps and Git state. It does not check build dependencies.
   if (m.check) {
     const [cmd, ...args] = cmdFor(m.check)
     const exe = cmd.includes('/') ? join(dir, cmd) : cmd
@@ -526,10 +547,20 @@ export async function checkUpdates(id: string): Promise<UpdateInfo> {
 
 // --- start the game ----------------------------------------------------------------------------
 
-export function exePath(id: string): string | undefined {
+export async function exePath(id: string): Promise<string | undefined> {
   const m = manifest(id)
   const dir = dirOf(id)
-  return dir && m.exe ? join(dir, WIN ? m.exe.win32 : m.exe.posix) : undefined
+  if (!dir || !m.exe) return
+  const exe = join(dir, WIN ? m.exe.win32 : m.exe.posix)
+  if (process.platform !== 'linux' || !m.container || !existsSync(exe) || store.devPlay(id)) return exe
+  busy(id)
+  jobs.set(id, 'install')
+  try {
+    return await buildFor(m, dir).executable(exe)
+  } finally {
+    jobs.delete(id)
+    cancelled.delete(id)
+  }
 }
 
 /** The game's arguments ({iso} and {dir} filled in; an empty one means the disc image is missing). */
@@ -547,14 +578,15 @@ export async function launch(id: string, onExit: () => void, detach = false): Pr
   if (!s.dir || !s.built || !m.exe) throw new Error(tr('err.notBuilt', { game: m.title }))
   if (running.has(id)) return
   if (jobs.has(id)) throw new Error(tr('err.waitJob'))
-  const exe = exePath(id)!
+  const exe = (await exePath(id))!
   const args = runArgs(id, s)
   if (args.some((a) => a === '')) throw new Error(tr('err.noDisc'))
   // (the Settings' own: --debug-tools...; not in a Steam shortcut, which starts the game as it is)
   args.push(...(await settingArgs(m, 'run')))
   // the game's output goes to its log (userData/logs/<id>.log): what a crash report shows
   const log = new RunLog(id)
-  const child = spawn(exe, args, { cwd: s.dir, stdio: ['ignore', log.fd, log.fd], windowsHide: false, detached: detach || WIN })
+  const env = process.platform === 'linux' && m.container && store.container(id) ? containerEnv(process.env) : process.env
+  const child = spawn(exe, args, { cwd: s.dir, env, stdio: ['ignore', log.fd, log.fd], windowsHide: false, detached: detach || WIN })
   if (detach) child.unref()
   running.set(id, child)
   emit({ gameId: id, type: 'running', running: true })
@@ -649,7 +681,9 @@ export async function action(id: string, key: string, picked?: string): Promise<
   const argv = [...cmdFor(m.setup), ...(a.alone ? own.filter(Boolean) : [...setupArgsFor(m, s.iso, vars), ...(await settingArgs(m, 'setup', a.omit)), ...own])]
   const dir = s.dir
   startJob(id, 'install', async () => {
-    const code = await runJob(id, argv, dir)
+    const build = buildFor(m, dir)
+    await build.prepare()
+    const code = await build.protect(() => build.setup(argv))
     const text = (s: string): string => m.l10n?.[store.prefs().lang]?.[s] ?? s
     const label = text(a.label)
     const why = a.exits?.[code]

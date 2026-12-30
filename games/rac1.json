@@ -12,6 +12,7 @@
   "retired": {"lines": ["native/1.0"], "settings": [{"key": "game_version", "value": "engine", "set": {"update_channel": "1"}}]},
   "disc": { "boot": ["SCUS_971.99", "SCES_509.16"], "serial": "SCUS-97199 / SCES-50916", "region": "NTSC-U / PAL", "versions": [] },
   "setup": { "posix": ["bash", "setup.sh"], "win32": ["cmd.exe", "/d", "/c", "setup.cmd"] },
+  "container": { "name": "rac1-native", "probe": ["python3", "tools/setup.py"], "launcherEnv": "RAC1_LAUNCHER" },
   "setupArgs": ["--iso", "{iso}", "--no-play"],
   "updateArgs": ["--update"],
   "check": { "posix": ["python3", "tools/setup.py", "--check"], "win32": [".toolchain/msys64/clang64/bin/python.exe", "tools/setup.py", "--check"] },
