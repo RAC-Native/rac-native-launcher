@@ -16,6 +16,11 @@ endorsed by Sony Interactive Entertainment or Insomniac Games.
   the free space and shows the time left while the port builds.
 - **Update** a port, and **back up its memory card** first (before every install and update; the newest copies
   are kept, 10 by default). *Settings → Backups* makes a copy by hand or restores one.
+- **Choose a PCSX2 texture pack** under *Settings → Textures* in a game built with pack support.
+  Select a disc folder containing `replacements`, the `replacements` folder itself, or a ZIP named
+  after the disc code. The launcher enables it for the next start. The switch is shared with the
+  game's *Options → Mods*. Removing the selection keeps the original files. No pack is bundled.
+  The game must be able to read the selected path. Missing textures use the game's own artwork.
 - **Choose the update channel** of a port (*Settings → Launcher → Update Channel*): Stable gets the releases,
   Development the newest changes on the `dev` branch. Every port is built on the shared engine,
   [rac-engine](https://github.com/RAC-Native/rac-engine).

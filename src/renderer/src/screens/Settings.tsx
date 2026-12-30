@@ -13,6 +13,9 @@ import { inputState } from '../input'
 import { getEnv, gt, usePrefs, useT } from '../prefs'
 import { addToSteam } from '../steam'
 
+import { PackRows } from '../components/PackRows'
+
+const PACKS = '\u0000packs'
 const FOLDERS = '\u0000folders'
 const BACKUPS = '\u0000backups'
 
@@ -30,7 +33,7 @@ export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
   const off = (a: ActionDef): boolean => !knownAction(a, knows.split('\n'))
   const about = (a: ActionDef): string => (off(a) ? `${gt(g, a.missing ?? a.help)}\n\n${t('lib.gameFolder')}: ${s?.dir ?? t('set.notInstalled')}` : gt(g, a.help))
   const acts = useMemo(() => knownActions(g.actions ?? [], knows.split('\n')), [g, knows])
-  const pages = useMemo(() => [...new Set([...defs.map((d) => d.page), ...acts.map((a) => a.page)]), FOLDERS, BACKUPS], [defs, acts])
+  const pages = useMemo(() => [...new Set([...defs.map((d) => d.page), ...acts.map((a) => a.page)]), ...(s?.built ? [PACKS] : []), FOLDERS, BACKUPS], [defs, acts, s?.built])
   const [page, setPage] = useState(pages[0])
   const [values, setValues] = useState<Record<string, string>>({})
   const [focused, setFocused] = useState<{ title: string; help: string } | null>(null)
@@ -52,7 +55,10 @@ export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
     const first = grouped(defs.filter((x) => x.page === page), acts.filter((x) => x.page === page))[0]
     const d = first?.defs[0]
     const a = first?.acts[0]
-    if (page === FOLDERS) setFocused({ title: t('set.folders'), help: t('set.foldersHelp') })
+    if (page === PACKS) {
+      setFocusedKey(null)
+      setFocused({ title: t('pack.title'), help: t('pack.help') })
+    } else if (page === FOLDERS) setFocused({ title: t('set.folders'), help: t('set.foldersHelp') })
     else if (page === BACKUPS) setFocused({ title: t('set.backups'), help: t('bk.help') })
     else if (d) {
       setFocused({ title: gt(g, d.label), help: gt(g, d.help) })
@@ -64,7 +70,7 @@ export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, lang, knows, s?.dir])
 
-  const pageName = (p: string): string => (p === FOLDERS ? t('set.folders') : p === BACKUPS ? t('set.backups') : gt(g, p))
+  const pageName = (p: string): string => (p === PACKS ? t('pack.tab') : p === FOLDERS ? t('set.folders') : p === BACKUPS ? t('set.backups') : gt(g, p))
 
   const index = (d: SettingDef): number => settingIndex(d, values[d.key])
 
@@ -90,7 +96,7 @@ export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
     setPage(pages[(i + by + pages.length) % pages.length])
   }
 
-  const isOptions = page !== FOLDERS && page !== BACKUPS
+  const isOptions = page !== PACKS && page !== FOLDERS && page !== BACKUPS
   const busy = !!ctx.tasks[g.id] && !ctx.tasks[g.id]?.done
 
   // an action: asked first when it says so, its file chosen, then run (a setup run shows on the Install screen)
@@ -237,6 +243,7 @@ export function Settings({ ctx }: { ctx: Ctx }): React.JSX.Element {
                 ))}
               </Fragment>
             ))}
+          {page === PACKS && <PackRows key={g.id} ctx={ctx} ownBrowser={ownBrowser} busy={busy} />}
           {page === FOLDERS && (
             <>
               <ActionRow label={t('lib.gameFolder')} value={s?.dir ?? t('set.notInstalled')} mono onPress={() => open('game')} disabled={!s?.dir} autofocus onFocus={info(t('set.folders'), t('set.foldersHelp'))} />

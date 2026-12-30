@@ -339,7 +339,18 @@ export interface LauncherUpdate {
   error?: string
 }
 
+export type PackAction = { kind: 'read' | 'enable' | 'disable' | 'remove' } | { kind: 'pick'; path: string }
+export interface PackState {
+  installed: string
+  enabled: boolean
+  path?: string
+  serial?: string
+  owner?: string
+  error?: 'missing' | 'name' | 'wrong' | 'zip' | 'empty'
+}
+
 export interface LauncherApi {
+  pack(id: string, action: PackAction): Promise<PackState>
   platform: string
   games(): Promise<GameManifest[]>
   status(id: string): Promise<GameStatus>
