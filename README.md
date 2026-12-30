@@ -21,6 +21,8 @@ endorsed by Sony Interactive Entertainment or Insomniac Games.
   after the disc code. The launcher enables it for the next start. The switch is shared with the
   game's *Options → Mods*. Removing the selection keeps the original files. No pack is bundled.
   The game must be able to read the selected path. Missing textures use the game's own artwork.
+  The port's own high-resolution fonts stay. A pack can change the panels of the pause menu.
+  The page is there only when the installed game reads packs.
 - **Choose the update channel** of a port (*Settings → Launcher → Update Channel*): Stable gets the releases,
   Development the newest changes on the `dev` branch. Every port is built on the shared engine,
   [rac-engine](https://github.com/RAC-Native/rac-engine).
