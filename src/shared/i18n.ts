@@ -13,6 +13,19 @@ export const LANGS: { id: Lang; name: string }[] = [
 ]
 
 const en = {
+  'pack.tab': "Textures",
+  'pack.title': "PCSX2 texture pack",
+  'pack.help': "Choose a disc folder or ZIP. The pack stays where it is. The game uses its own textures for missing files. Changes also appear in Options > Mods and apply on the next start. Removing the selection keeps all files.",
+  'pack.active': "Use this pack",
+  'pack.remove': "Remove from list",
+  'pack.update': "Update and rebuild the game to choose a PCSX2 pack.",
+  'pack.wrong': "This pack is for {game}. Choose a pack for this game.",
+  'pack.name': "Choose a folder named after the disc code containing replacements, or a ZIP named after the code. For example, SCUS-97199/replacements or SCUS-97199.zip.",
+  'pack.empty': "No PCSX2 texture names found. Check for PNG or DDS files in replacements or in the ZIP.",
+  'pack.zip': "The ZIP is damaged or unreadable. Choose another archive.",
+  'pack.missing': "The pack has moved or is unavailable. The game will use its original textures.",
+  'pack.region': "This pack is for {serial}. Your disc is {disc}. Some textures may stay original.",
+  'pack.unknown': "This pack is for {serial}. The installed disc could not be identified.",
   // errors and messages from the main process
   'err.unknownGame': 'Unknown game: {id}',
   'err.notFolder': '{dir} is not a {game} folder.',
@@ -370,6 +383,19 @@ export type Key = keyof typeof en
 type Dict = Record<Key, string>
 
 const it: Dict = {
+  'pack.tab': "Texture",
+  'pack.title': "Pack di texture PCSX2",
+  'pack.help': "Scegli una cartella o uno ZIP. Il pack resta dov’è. Se manca un file, il gioco usa la texture originale. La scelta vale anche in Opzioni > Mods dal prossimo avvio. Togliere il pack dalla lista conserva tutti i file.",
+  'pack.active': "Usa questo pack",
+  'pack.remove': "Togli dalla lista",
+  'pack.update': "Aggiorna e ricompila il gioco per scegliere un pack di PCSX2.",
+  'pack.wrong': "Questo pack è per {game}. Scegline uno per il gioco selezionato.",
+  'pack.name': "Scegli una cartella con il codice del disco e la sottocartella replacements, oppure uno ZIP con lo stesso codice. Per esempio SCUS-97199/replacements o SCUS-97199.zip.",
+  'pack.empty': "Nessun nome di texture PCSX2 riconosciuto. Verifica che ci siano PNG o DDS in replacements o nello ZIP.",
+  'pack.zip': "Lo ZIP è danneggiato o illeggibile. Scegli un altro archivio.",
+  'pack.missing': "Il pack è stato spostato o non è accessibile. Il gioco userà le texture originali.",
+  'pack.region': "Il pack è per {serial}. Il tuo disco è {disc}. Alcune texture potrebbero restare quelle originali.",
+  'pack.unknown': "Il pack è per {serial}. Non ho potuto identificare il disco installato.",
   'err.unknownGame': 'Gioco sconosciuto: {id}',
   'err.notFolder': '{dir} non è una cartella di {game}.',
   'err.couldNotRun': 'Impossibile avviare {cmd}: {error}',
@@ -722,6 +748,19 @@ const it: Dict = {
 }
 
 const fr: Dict = {
+  'pack.tab': "Textures",
+  'pack.title': "Pack de textures PCSX2",
+  'pack.help': "Choisissez un dossier ou un ZIP. Le pack reste en place. Le jeu garde ses textures pour les fichiers manquants. Le choix apparaît aussi dans Options > Mods au prochain démarrage. Retirer le pack de la liste conserve tous ses fichiers.",
+  'pack.active': "Utiliser ce pack",
+  'pack.remove': "Retirer de la liste",
+  'pack.update': "Mettez à jour et recompilez le jeu pour choisir un pack PCSX2.",
+  'pack.wrong': "Ce pack est destiné à {game}. Choisissez un pack pour le jeu sélectionné.",
+  'pack.name': "Nommez le dossier contenant replacements ou le ZIP avec le code du disque. Par exemple SCUS-97199/replacements ou SCUS-97199.zip.",
+  'pack.empty': "Aucun nom de texture PCSX2 reconnu. Vérifiez les fichiers PNG ou DDS dans replacements ou dans le ZIP.",
+  'pack.zip': "Le ZIP est endommagé ou illisible. Choisissez une autre archive.",
+  'pack.missing': "Le pack a été déplacé ou est inaccessible. Le jeu utilisera ses textures d’origine.",
+  'pack.region': "Le pack est prévu pour {serial}. Votre disque est {disc}. Certaines textures pourront rester celles d’origine.",
+  'pack.unknown': "Le pack est prévu pour {serial}. Le disque installé n’a pas pu être identifié.",
   'err.unknownGame': 'Jeu inconnu : {id}',
   'err.notFolder': "{dir} n'est pas un dossier de {game}.",
   'err.couldNotRun': 'Impossible de lancer {cmd} : {error}',
@@ -1074,6 +1113,19 @@ const fr: Dict = {
 }
 
 const es: Dict = {
+  'pack.tab': "Texturas",
+  'pack.title': "Pack de texturas de PCSX2",
+  'pack.help': "Elige una carpeta o un ZIP. El pack se queda en su sitio. Si falta un archivo, el juego usa la textura original. La selección también aparece en Opciones > Mods al reiniciar. Quitar el pack de la lista conserva todos los archivos.",
+  'pack.active': "Usar este pack",
+  'pack.remove': "Quitar de la lista",
+  'pack.update': "Actualiza y vuelve a compilar el juego para elegir un pack de PCSX2.",
+  'pack.wrong': "Este pack es para {game}. Elige uno para el juego seleccionado.",
+  'pack.name': "Usa el código del disco como nombre de la carpeta que contiene replacements o del ZIP. Por ejemplo, SCUS-97199/replacements o SCUS-97199.zip.",
+  'pack.empty': "No se reconocen nombres de texturas de PCSX2. Comprueba los PNG o DDS en replacements o en el ZIP.",
+  'pack.zip': "El ZIP está dañado o no se puede leer. Elige otro archivo.",
+  'pack.missing': "El pack se ha movido o no está disponible. El juego usará sus texturas originales.",
+  'pack.region': "El pack es para {serial}. Tu disco es {disc}. Puede que algunas texturas sigan siendo las originales.",
+  'pack.unknown': "El pack es para {serial}. No se pudo identificar el disco instalado.",
   'err.unknownGame': 'Juego desconocido: {id}',
   'err.notFolder': '{dir} no es una carpeta de {game}.',
   'err.couldNotRun': 'No se pudo ejecutar {cmd}: {error}',
@@ -1426,6 +1478,19 @@ const es: Dict = {
 }
 
 const de: Dict = {
+  'pack.tab': "Texturen",
+  'pack.title': "PCSX2-Texturpaket",
+  'pack.help': "Wähle einen Ordner oder eine ZIP-Datei. Das Paket bleibt am Speicherort. Bei fehlenden Dateien verwendet das Spiel seine Originaltexturen. Die Auswahl gilt ab dem nächsten Start auch unter Optionen > Mods. Beim Entfernen aus der Liste bleiben alle Dateien erhalten.",
+  'pack.active': "Dieses Paket verwenden",
+  'pack.remove': "Aus Liste entfernen",
+  'pack.update': "Aktualisiere und kompiliere das Spiel neu, um ein PCSX2-Paket auszuwählen.",
+  'pack.wrong': "Dieses Paket ist für {game}. Wähle ein Paket für das ausgewählte Spiel.",
+  'pack.name': "Benenne den Ordner mit dem Unterordner replacements oder die ZIP-Datei nach dem Disc-Code. Zum Beispiel SCUS-97199/replacements oder SCUS-97199.zip.",
+  'pack.empty': "Keine PCSX2-Texturdateinamen erkannt. Prüfe die PNG- oder DDS-Dateien in replacements oder in der ZIP-Datei.",
+  'pack.zip': "Die ZIP-Datei ist beschädigt oder nicht lesbar. Wähle ein anderes Archiv.",
+  'pack.missing': "Das Paket wurde verschoben oder ist nicht verfügbar. Das Spiel verwendet seine Originaltexturen.",
+  'pack.region': "Das Paket ist für {serial}. Deine Disc ist {disc}. Einige Originaltexturen könnten erhalten bleiben.",
+  'pack.unknown': "Das Paket ist für {serial}. Die installierte Disc konnte nicht erkannt werden.",
   'err.unknownGame': 'Unbekanntes Spiel: {id}',
   'err.notFolder': '{dir} ist kein {game}-Ordner.',
   'err.couldNotRun': '{cmd} konnte nicht gestartet werden: {error}',

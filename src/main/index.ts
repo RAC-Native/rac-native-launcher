@@ -11,6 +11,9 @@ import * as diag from './diag'
 import * as updater from './updater'
 import { readSettings, settingsFolder, writeSettings } from './settings'
 import { tr } from './lang'
+import { configDir } from './paths'
+import { packChoice, discCode } from './packs'
+import type { PackAction } from '@shared/types'
 import * as store from './store'
 
 // development: LAUNCHER_USER_DATA keeps the launcher's state elsewhere; LAUNCHER_SHOT=<file.png> saves a picture of
@@ -237,6 +240,15 @@ function registerIpc(): void {
         if (games.isRunning(id) && !games.anyJob()) void stopRumble().then(() => app.exit(0))
       }, 1500)
     }
+  })
+  ipcMain.handle('pack', async (_e, id: string, action: PackAction) => {
+    const m = withSettings(id)
+    const s = await games.status(id)
+    if (!s.built || !s.knows?.includes('pcsx2@') || !s.knows.includes('texture_packs')) throw new Error(tr('pack.update'))
+    if (!action || !['read', 'pick', 'enable', 'disable', 'remove'].includes(action.kind)) throw new Error(tr('pack.name'))
+    if (action.kind !== 'read' && (s.running || s.busy)) throw new Error(tr('err.busy'))
+    const installed = s.iso ? discCode((await games.checkDisc(s.iso)).boot ?? '') : ''
+    return packChoice(configDir(m.project!), id, installed, action)
   })
   ipcMain.handle('readSettings', (_e, id: string) => readSettings(withSettings(id)))
   ipcMain.handle('writeSettings', (_e, id: string, values: Record<string, string>) => writeSettings(withSettings(id), values))

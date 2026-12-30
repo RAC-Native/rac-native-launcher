@@ -147,6 +147,8 @@ async function progressOf(m: GameManifest): Promise<GameProgress | undefined> {
 /** The texts of the settings' and actions' `needs` that the sources in `dir` have. */
 async function knownBy(m: GameManifest, dir: string): Promise<string[]> {
   const needs = [...(m.settings ?? []).flatMap((d) => [d.needs, ...(d.more ?? []).map((v) => v.needs)]), ...(m.actions ?? []).map((a) => a.needs)].filter((n) => n !== undefined)
+  // Check both halves. A new engine checkout alone cannot enable packs in an older game.
+  needs.push({ file: 'CMakeLists.txt', text: 'texture_packs' }, { file: 'engine/src/rac/texture_packs/packs.h', text: 'pcsx2@' })
   const files = new Map<string, string>()
   for (const f of new Set(needs.map((n) => n.file))) files.set(f, await readFile(join(dir, f), 'utf8').catch(() => ''))
   return needs.filter((n) => files.get(n.file)?.includes(n.text)).map((n) => n.text)
