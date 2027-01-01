@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { PackAction, PackState } from '@shared/types'
 import { api, type Ctx } from '../state'
 import { useT } from '../prefs'
@@ -6,6 +7,7 @@ import { readsPacks } from '@shared/settings'
 import { focusFirst } from '../nav'
 import { FileBrowser } from './FileBrowser'
 import { ActionRow } from './Option'
+import { PackOffer } from './PackOffer'
 
 export function PackRows({ ctx, ownBrowser, busy }: { ctx: Ctx; ownBrowser: () => boolean; busy: boolean }): React.JSX.Element {
   const t = useT()
@@ -69,9 +71,14 @@ export function PackRows({ ctx, ownBrowser, busy }: { ctx: Ctx; ownBrowser: () =
   }
 
   if (!supported) return <p className="muted">{t('pack.update')}</p>
+  const offers = ctx.games.find((g) => g.id === id)?.texturePacks ?? []
   return (
     <>
-      <ActionRow autofocus label={t('fb.pickFolder')} value={t('hint.choose')} disabled={disabled} onPress={() => void pick('folder')} />
+      {offers.map((o, i) => (
+        <PackOffer key={o.id} game={id} pack={o} chosen={pack} disabled={!!disabled} autofocus={!i} ownBrowser={ownBrowser} toast={ctx.toast} changed={() => void read()} />
+      ))}
+      {offers.length > 0 && <span className="label" style={{ marginTop: 14 }}>{t('hd.other')}</span>}
+      <ActionRow autofocus={!offers.length} label={t('fb.pickFolder')} value={t('hint.choose')} disabled={disabled} onPress={() => void pick('folder')} />
       <ActionRow label={t('fb.pickZip')} value={t('hint.choose')} disabled={disabled} onPress={() => void pick('zip')} />
       <div className="panel col" style={{ padding: '16px 20px', gap: 8, overflowWrap: 'anywhere' }} aria-live="polite">
         <span className="label">{pack && !pending ? pack.serial ?? t('set.notChosen') : t('pack.reading')}</span>
@@ -87,10 +94,11 @@ export function PackRows({ ctx, ownBrowser, busy }: { ctx: Ctx; ownBrowser: () =
           <ActionRow label={t('pack.remove')} disabled={disabled} onPress={() => void change({ kind: 'remove' })} />
         </>
       )}
-      {picking && <FileBrowser kind={picking} onClose={() => setPicking(undefined)} onPick={(path) => {
+      {/* (outside the page's scrolling list, which would cut it) */}
+      {picking && createPortal(<FileBrowser kind={picking} onClose={() => setPicking(undefined)} onPick={(path) => {
         setPicking(undefined)
         void change({ kind: 'pick', path })
-      }} />}
+      }} />, document.body)}
     </>
   )
 }

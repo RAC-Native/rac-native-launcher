@@ -11,10 +11,12 @@ import * as diag from './diag'
 import * as updater from './updater'
 import { readSettings, settingsFolder, writeSettings } from './settings'
 import { tr } from './lang'
-import { configDir } from './paths'
+import { configDir, defaultInstallDir } from './paths'
 import { packChoice, discCode } from './packs'
+import { installPack, offerState, packBusy, packFolder, removePack } from './packInstall'
+import packWorker from './packWorker?modulePath'
 import { readsPacks } from '@shared/settings'
-import type { PackAction } from '@shared/types'
+import type { OfferAction, PackAction } from '@shared/types'
 import * as store from './store'
 
 // development: LAUNCHER_USER_DATA keeps the launcher's state elsewhere; LAUNCHER_SHOT=<file.png> saves a picture of
@@ -251,13 +253,39 @@ function registerIpc(): void {
     const installed = s.iso ? discCode((await games.checkDisc(s.iso)).boot ?? '') : ''
     return packChoice(configDir(m.project!), id, installed, action)
   })
+  ipcMain.handle('offer', async (_e, id: string, packId: string, action: OfferAction) => {
+    const m = withSettings(id)
+    const pack = m.texturePacks?.find((p) => p.id === packId)
+    const s = await games.status(id)
+    if (!pack || !s.built || !readsPacks(s.knows ?? [])) throw new Error(tr('pack.update'))
+    const root = join(defaultInstallDir('texture-packs'), pack.id)
+    // (a Linux desktop that names no downloads folder gives the home folder)
+    const named = app.getPath('downloads')
+    const downloads = named === app.getPath('home') ? join(named, 'Downloads') : named
+    const read = (): ReturnType<typeof offerState> => offerState(root, downloads, pack)
+    if (action.kind === 'read' || packBusy(root)) return read()
+    if (s.running || s.busy) throw new Error(tr('err.busy'))
+    const dir = configDir(m.project!)
+    const use = (): Promise<unknown> => packChoice(dir, id, '', { kind: 'pick', path: packFolder(root, pack) })
+    if (action.kind === 'install') {
+      const error = await installPack(root, pack, action.path, packWorker)
+      if (error) return { ...(await read()), error }
+      // (a game started meanwhile may be writing its own choices: the pack is turned on from the page then)
+      if (!(await games.status(id)).running) await use()
+    } else if (action.kind === 'use') await use()
+    else if (action.kind === 'remove') {
+      if ((await packChoice(dir, id, '', { kind: 'read' })).path === packFolder(root, pack)) await packChoice(dir, id, '', { kind: 'remove' })
+      await removePack(root)
+    }
+    return read()
+  })
   ipcMain.handle('readSettings', (_e, id: string) => readSettings(withSettings(id)))
   ipcMain.handle('writeSettings', (_e, id: string, values: Record<string, string>) => writeSettings(withSettings(id), values))
-  ipcMain.handle('pickFile', async (_e, kind: 'iso' | 'zip') => {
+  ipcMain.handle('pickFile', async (_e, kind: 'iso' | 'zip' | '7z') => {
     const r = await dialog.showOpenDialog(win!, {
-      title: kind === 'iso' ? tr('dlg.pickIso') : tr('dlg.pickZip'),
+      title: kind === 'iso' ? tr('dlg.pickIso') : kind === '7z' ? tr('fb.pick7z') : tr('dlg.pickZip'),
       properties: ['openFile'],
-      filters: [kind === 'iso' ? { name: tr('dlg.isoFilter'), extensions: ['iso'] } : { name: tr('dlg.zipFilter'), extensions: ['zip'] }, { name: tr('dlg.allFiles'), extensions: ['*'] }]
+      filters: [kind === 'iso' ? { name: tr('dlg.isoFilter'), extensions: ['iso'] } : { name: kind === '7z' ? '7z' : tr('dlg.zipFilter'), extensions: [kind] }, { name: tr('dlg.allFiles'), extensions: ['*'] }]
     })
     return r.canceled ? null : (r.filePaths[0] ?? null)
   })
@@ -318,7 +346,7 @@ function registerIpc(): void {
     return steam.add({ ...sc, art }, mode)
   })
 
-  ipcMain.handle('listDir', (_e, path: string | null, kind: 'iso' | 'folder' | 'zip') => files.listDir(path, kind))
+  ipcMain.handle('listDir', (_e, path: string | null, kind: 'iso' | 'folder' | 'zip' | '7z') => files.listDir(path, kind))
   ipcMain.handle('places', () => files.places())
   ipcMain.handle('diskSpace', (_e, id: string, dir: string) => files.diskSpace(dir, games.manifest(id).diskGB ?? 8))
 
