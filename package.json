@@ -21,6 +21,7 @@
     "@fontsource/ibm-plex-mono": "^5.2.7",
     "@fontsource/inter": "^5.2.8",
     "@fontsource/space-grotesk": "^5.2.10",
+    "7z-wasm": "^1.2.0",
     "electron-updater": "^6.8.11",
     "yauzl": "^3.4.0"
   },

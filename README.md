@@ -23,6 +23,11 @@ endorsed by Sony Interactive Entertainment or Insomniac Games.
   The game must be able to read the selected path. Missing textures use the game's own artwork.
   The port's own high-resolution fonts stay. A pack can change the panels of the pause menu.
   The page is there only when the installed game reads packs.
+- **Install the HD texture pack for Ratchet & Clank** from the same page. It is Panda_Venom's work, made for the USA disc.
+  The launcher opens [the author's page](https://gbatemp.net/threads/ratchet-clank-usa-hd-remaster.622060/) in your browser:
+  download the file there, and the launcher finds it in your downloads, checks it, unpacks it into
+  `RAC-Native/texture-packs` in your home folder and turns it on. The same page deletes it again. Nothing of the pack is in
+  this repository or in the launcher.
 - **Choose the update channel** of a port (*Settings → Launcher → Update Channel*): Stable gets the releases,
   Development the newest changes on the `dev` branch. Every port is built on the shared engine,
   [rac-engine](https://github.com/RAC-Native/rac-engine).
@@ -109,6 +114,14 @@ npm run dev
 `npm run build` then `npm start` runs the built version instead.
 
 Each port's setup installs its own build tools the first time (see that port's README for what it needs).
+
+## Texture packs the launcher offers
+
+Each is one entry of `texturePacks` in `games/<game>.json`: the author's page, and the download's name, size, SHA-256, number
+of textures and unpacked size. For a dead link or a better version, change the entry. To stop offering a pack, delete the
+entry: packs already installed stay, and go on working. Use the page where the author offers the file. The launcher never
+downloads it itself, because file hosts such as MediaFire forbid automatic downloads. Only `.7z` archives that hold
+`<disc code>/replacements/` with PCSX2 textures and nothing else are accepted.
 
 ## Build the app
 
@@ -226,3 +239,4 @@ RAC Native is a fan project led by people and built with heavy use of AI coding 
 ## Licence
 
 MIT ([LICENSE](LICENSE)), RAC-Native contributors ([CREDITS.md](CREDITS.md)). The npm dependencies keep their own licences.
+[7z-wasm](https://github.com/use-strict/7z-wasm) is 7-Zip, by Igor Pavlov: GNU LGPL with the unRAR restriction.

@@ -10,6 +10,7 @@ const api: LauncherApi = {
   pickIso: () => ipcRenderer.invoke('pickIso'),
   checkDisc: (path) => ipcRenderer.invoke('checkDisc', path),
   pack: (id, action) => ipcRenderer.invoke('pack', id, action),
+  offer: (id, pack, action) => ipcRenderer.invoke('offer', id, pack, action),
   pickFolder: () => ipcRenderer.invoke('pickFolder'),
   locate: (id, dir) => ipcRenderer.invoke('locate', id, dir),
   install: (id, iso, dir) => ipcRenderer.invoke('install', id, iso, dir),

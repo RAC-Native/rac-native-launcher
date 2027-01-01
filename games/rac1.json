@@ -21,6 +21,21 @@
   "isoFile": ["assets/iso/disc-path.txt", "assets/iso/rac1-ntsc-u.iso", "assets/iso/rac1-pal.iso"],
   "saves": "data:memcard",
   "diskGB": 6,
+  "texturePacks": [
+    {
+      "id": "rac1-panda-venom-hd",
+      "name": "Ratchet & Clank (USA) HD Remaster",
+      "author": "Panda_Venom",
+      "page": "https://gbatemp.net/threads/ratchet-clank-usa-hd-remaster.622060/",
+      "serial": "SCUS-97199",
+      "region": "USA",
+      "file": "SCUS-97199_ratchet1_v2.7z",
+      "bytes": 247472419,
+      "sha256": "806337e16a5768bc0b6457327e056c2d3b520c9b071415fbb942803c128f6cca",
+      "files": 13200,
+      "unpacked": 1350712512
+    }
+  ],
   "l10n": {
     "it": {
       "Consoles": "Console",

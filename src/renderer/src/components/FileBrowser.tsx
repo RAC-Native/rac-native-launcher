@@ -8,7 +8,7 @@ import { focusFirst } from '../nav'
 import { api } from '../state'
 import { useT } from '../prefs'
 
-export function FileBrowser({ kind, start, onPick, onClose }: { kind: 'iso' | 'folder' | 'zip'; start?: string; onPick: (path: string) => void; onClose: () => void }): React.JSX.Element {
+export function FileBrowser({ kind, start, onPick, onClose }: { kind: 'iso' | 'folder' | 'zip' | '7z'; start?: string; onPick: (path: string) => void; onClose: () => void }): React.JSX.Element {
   const t = useT()
   const [list, setList] = useState<DirListing | null>(null)
   const [places, setPlaces] = useState<Place[]>([])
@@ -30,14 +30,14 @@ export function FileBrowser({ kind, start, onPick, onClose }: { kind: 'iso' | 'f
 
   if (typing) {
     return (
-      <Modal title={kind === 'iso' ? t('fb.typeIso') : kind === 'zip' ? t('fb.typeZip') : t('fb.typeFolder')} onBack={() => setTyping(false)} wide>
+      <Modal title={kind === 'iso' ? t('fb.typeIso') : kind === '7z' ? t('fb.type7z') : kind === 'zip' ? t('fb.typeZip') : t('fb.typeFolder')} onBack={() => setTyping(false)} wide>
         <Keyboard
           initial={list?.path ?? ''}
           onDone={(v) => {
             setTyping(false)
             const p = v.trim()
             if (!p) return
-            if (file && (kind === 'iso' ? /\.iso$/i : /\.zip$/i).test(p)) onPick(p)
+            if (file && (kind === 'iso' ? /\.iso$/i : kind === '7z' ? /\.7z$/i : /\.zip$/i).test(p)) onPick(p)
             else go(p)
           }}
         />
@@ -46,7 +46,7 @@ export function FileBrowser({ kind, start, onPick, onClose }: { kind: 'iso' | 'f
   }
 
   return (
-    <Modal title={kind === 'iso' ? t('fb.pickIso') : kind === 'zip' ? t('fb.pickZip') : t('fb.pickFolder')} onBack={onClose} wide>
+    <Modal title={kind === 'iso' ? t('fb.pickIso') : kind === '7z' ? t('fb.pick7z') : kind === 'zip' ? t('fb.pickZip') : t('fb.pickFolder')} onBack={onClose} wide>
       <div className="fb-places row">
         {places.map((p) => (
           <button key={p.path} className="btn small" data-nav onClick={() => go(p.path)}>
@@ -80,7 +80,7 @@ export function FileBrowser({ kind, start, onPick, onClose }: { kind: 'iso' | 'f
             </span>
           </button>
         ))}
-        {list && !list.entries.length && !list.error && <div className="muted" style={{ padding: 12 }}>{kind === 'iso' ? t('fb.noIso') : kind === 'zip' ? t('fb.noZip') : t('fb.empty')}</div>}
+        {list && !list.entries.length && !list.error && <div className="muted" style={{ padding: 12 }}>{kind === 'iso' ? t('fb.noIso') : kind === '7z' ? t('fb.no7z') : kind === 'zip' ? t('fb.noZip') : t('fb.empty')}</div>}
         {list?.error && <div className="msg bad">{t('fb.cannotOpen')}</div>}
       </div>
     </Modal>

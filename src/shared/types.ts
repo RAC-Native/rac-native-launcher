@@ -163,6 +163,7 @@ export interface GameManifest {
   coverPlanet: string
   /** the space a fresh install needs, in GB (the sources, the translated code, the build) */
   diskGB?: number
+  texturePacks?: TexturePack[]
   /** the manifest's own texts in other languages: English text -> translation */
   l10n?: Partial<Record<Lang, Record<string, string>>>
 }
@@ -339,6 +340,42 @@ export interface LauncherUpdate {
   error?: string
 }
 
+/** A texture pack the launcher can install from the file its author offers (games/*.json, "texturePacks"). Nothing of it is in
+ * the launcher: for a new link or a new version change this entry; without the entry the offer is gone. */
+export interface TexturePack {
+  /** its folder's name */
+  id: string
+  name: string
+  author: string
+  /** the author's page, opened in the browser: the download is there */
+  page: string
+  /** the disc it is made for, as PCSX2 names its folder */
+  serial: string
+  region: string
+  /** the download: its name, size in bytes and SHA-256 */
+  file: string
+  bytes: number
+  sha256: string
+  /** what is in it: how many textures, and their size in bytes */
+  files: number
+  unpacked: number
+}
+export type OfferAction = { kind: 'read' | 'use' | 'remove' } | { kind: 'install'; path: string }
+export type OfferError = 'checksum' | 'archive' | 'space' | 'write'
+export interface OfferState {
+  /** "old": another version of it than the entry's is installed */
+  state: 'none' | 'old' | 'busy' | 'installed'
+  percent?: number
+  /** the installed pack's folder */
+  folder?: string
+  /** the downloaded file, seen in the downloads folder */
+  found?: string
+  /** which file that is: another one under the same name has another stamp */
+  stamp?: string
+  downloads: string
+  error?: OfferError
+}
+
 export type PackAction = { kind: 'read' | 'enable' | 'disable' | 'remove' } | { kind: 'pick'; path: string }
 export interface PackState {
   installed: string
@@ -351,6 +388,7 @@ export interface PackState {
 
 export interface LauncherApi {
   pack(id: string, action: PackAction): Promise<PackState>
+  offer(id: string, pack: string, action: OfferAction): Promise<OfferState>
   platform: string
   games(): Promise<GameManifest[]>
   status(id: string): Promise<GameStatus>
@@ -359,7 +397,7 @@ export interface LauncherApi {
   installDirFor(id: string, picked: string): Promise<string>
   pickIso(): Promise<DiscInfo | null>
   /** the system's dialog for a disc image or a .zip (the path, or null) */
-  pickFile(kind: 'iso' | 'zip'): Promise<string | null>
+  pickFile(kind: 'iso' | 'zip' | '7z'): Promise<string | null>
   checkDisc(path: string): Promise<DiscInfo>
   pickFolder(): Promise<string | null>
   locate(id: string, dir: string): Promise<GameStatus>
@@ -392,7 +430,7 @@ export interface LauncherApi {
   /** id null: the launcher itself. 'ask' stops when Steam is open; 'close' closes it first; 'anyway' writes while it runs */
   addToSteam(id: string | null, mode: 'ask' | 'close' | 'anyway'): Promise<SteamResult>
 
-  listDir(path: string | null, kind: 'iso' | 'folder' | 'zip'): Promise<DirListing>
+  listDir(path: string | null, kind: 'iso' | 'folder' | 'zip' | '7z'): Promise<DirListing>
   places(): Promise<Place[]>
   diskSpace(id: string, dir: string): Promise<DiskSpace>
 
