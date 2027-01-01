@@ -370,6 +370,8 @@ export interface OfferState {
   folder?: string
   /** the downloaded file, seen in the downloads folder */
   found?: string
+  /** which file that is: another one under the same name has another stamp */
+  stamp?: string
   downloads: string
   error?: OfferError
 }

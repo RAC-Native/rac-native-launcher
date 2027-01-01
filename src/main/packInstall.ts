@@ -13,14 +13,15 @@ export const packBusy = (root: string): boolean => jobs.has(root)
 /** The folder the game is given: named after the disc, as PCSX2 does. */
 export const packFolder = (root: string, pack: TexturePack): string => join(root, pack.serial)
 
-async function download(dir: string, pack: TexturePack): Promise<string | undefined> {
+async function download(dir: string, pack: TexturePack): Promise<{ found?: string; stamp?: string }> {
   for (const name of await readdir(dir).catch(() => [])) {
     if (!isDownload(name, pack)) continue
     const path = join(dir, name)
     // (a download still running is shorter)
-    if (await stat(path).then((s) => s.isFile() && s.size === pack.bytes).catch(() => false)) return path
+    const s = await stat(path).catch(() => null)
+    if (s?.isFile() && s.size === pack.bytes) return { found: path, stamp: `${path} ${s.mtimeMs} ${s.ino}` }
   }
-  return undefined
+  return {}
 }
 
 /** `root`: this pack's own folder, nothing else is in it. */
@@ -29,7 +30,7 @@ export async function offerState(root: string, downloads: string, pack: TextureP
   const there = await stat(packFolder(root, pack)).then((s) => s.isDirectory()).catch(() => false)
   const sum = there ? await readFile(join(root, 'installed.txt'), 'utf8').catch(() => '') : ''
   if (there && sum.trim() === pack.sha256) return { state: 'installed', folder: packFolder(root, pack), downloads }
-  return { state: there ? 'old' : 'none', found: await download(downloads, pack), downloads }
+  return { state: there ? 'old' : 'none', ...(await download(downloads, pack)), downloads }
 }
 
 function unpack(worker: string, pack: TexturePack, file: string, out: string, progress: (n: number) => void): Promise<OfferError | undefined> {

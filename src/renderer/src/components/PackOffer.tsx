@@ -22,7 +22,7 @@ export function PackOffer({ game, pack, chosen, disabled, autofocus, ownBrowser,
 }): React.JSX.Element {
   const t = useT()
   const [offer, setOffer] = useState<OfferState>()
-  const [error, setError] = useState<OfferState['error']>()
+  const [error, setError] = useState<{ text: NonNullable<OfferState['error']>; stamp?: string }>()
   const [picking, setPicking] = useState(false)
   const acting = useRef(false)
   const busy = offer?.state === 'busy'
@@ -54,7 +54,7 @@ export function PackOffer({ game, pack, chosen, disabled, autofocus, ownBrowser,
     try {
       const o = await api.offer(game, pack.id, action)
       setOffer(o)
-      setError(o.error)
+      setError(o.error && { text: o.error, stamp: o.stamp })
     } catch (e) {
       toast((e as Error).message)
       await read()
@@ -81,6 +81,8 @@ export function PackOffer({ game, pack, chosen, disabled, autofocus, ownBrowser,
   }
 
   const space = `${(pack.unpacked / 1e9).toFixed(2)} GB`
+  // (about the file there was: gone once another one is in its place)
+  const failed = error && error.stamp === offer?.stamp ? error.text : undefined
   const installed = offer?.state === 'installed'
   const note = busy ? t('hd.busy', { percent: offer.percent ?? 0 })
     : installed ? `${chosen?.enabled && chosen.path === offer.folder ? t('hd.on') + ' ' : ''}${t('hd.installed', { folder: offer.folder ?? '' })}`
@@ -92,7 +94,7 @@ export function PackOffer({ game, pack, chosen, disabled, autofocus, ownBrowser,
         <span><b>{pack.name}</b> {t('hd.by', { author: pack.author })}</span>
         <span className="muted">{t('hd.about', { region: pack.region, serial: pack.serial, size: `${Math.round(pack.bytes / 1e6)} MB`, space })}</span>
         {chosen?.installed && chosen.installed !== pack.serial && <span>{t('pack.region', { serial: pack.serial, disc: chosen.installed })}</span>}
-        {error ? <span role="alert">{t(`hd.${error}`, { space })}</span> : <span>{note}</span>}
+        {failed ? <span role="alert">{t(`hd.${failed}`, { space })}</span> : <span>{note}</span>}
       </div>
       <ActionRow autofocus={autofocus} label={t('hd.page')} value={new URL(pack.page).hostname} onPress={() => window.open(pack.page, '_blank')} />
       {!installed && <ActionRow label={t('hd.install')} value={busy ? `${offer.percent ?? 0}%` : t(offer?.found ? 'hd.found' : 'hd.choose')} disabled={disabled || busy || !offer} onPress={() => void install()} />}
