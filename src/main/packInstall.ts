@@ -13,6 +13,15 @@ export const packBusy = (root: string): boolean => jobs.has(root)
 /** The folder the game is given: named after the disc, as PCSX2 does. */
 export const packFolder = (root: string, pack: TexturePack): string => join(root, pack.serial)
 
+/** Where the browser puts downloads. Windows can fail to name the folder, and a Linux desktop without one names the home folder. */
+export function downloadsFolder(named: () => string, home: string): string {
+  let dir = home
+  try {
+    dir = named()
+  } catch { /* the usual one below */ }
+  return dir === home ? join(home, 'Downloads') : dir
+}
+
 async function download(dir: string, pack: TexturePack): Promise<{ found?: string; stamp?: string }> {
   for (const name of await readdir(dir).catch(() => [])) {
     if (!isDownload(name, pack)) continue
