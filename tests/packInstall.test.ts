@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import SevenZip from '7z-wasm'
-import { installPack, offerState, packFolder, removePack } from '../src/main/packInstall.ts'
+import { downloadsFolder, installPack, offerState, packFolder, removePack } from '../src/main/packInstall.ts'
 import { badListing, isDownload } from '../src/main/packList.ts'
 import type { GameManifest, TexturePack } from '../src/shared/types.ts'
 
@@ -115,4 +115,11 @@ test('every pack offered is described in full, with a page to open and no direct
       assert.ok([p.bytes, p.files, p.unpacked].every((n) => Number.isSafeInteger(n) && n > 0))
     }
   }
+})
+
+test('the downloads folder is the usual one when the system cannot name it', () => {
+  const home = join('/', 'home', 'player')
+  assert.equal(downloadsFolder(() => { throw new Error("Failed to get 'downloads' path") }, home), join(home, 'Downloads'))
+  assert.equal(downloadsFolder(() => home, home), join(home, 'Downloads'))
+  assert.equal(downloadsFolder(() => join('/', 'data', 'dl'), home), join('/', 'data', 'dl'))
 })

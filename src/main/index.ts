@@ -13,7 +13,7 @@ import { readSettings, settingsFolder, writeSettings } from './settings'
 import { tr } from './lang'
 import { configDir, defaultInstallDir } from './paths'
 import { packChoice, discCode } from './packs'
-import { installPack, offerState, packBusy, packFolder, removePack } from './packInstall'
+import { downloadsFolder, installPack, offerState, packBusy, packFolder, removePack } from './packInstall'
 import packWorker from './packWorker?modulePath'
 import { readsPacks } from '@shared/settings'
 import type { OfferAction, PackAction } from '@shared/types'
@@ -259,9 +259,7 @@ function registerIpc(): void {
     const s = await games.status(id)
     if (!pack || !s.built || !readsPacks(s.knows ?? [])) throw new Error(tr('pack.update'))
     const root = join(defaultInstallDir('texture-packs'), pack.id)
-    // (a Linux desktop that names no downloads folder gives the home folder)
-    const named = app.getPath('downloads')
-    const downloads = named === app.getPath('home') ? join(named, 'Downloads') : named
+    const downloads = downloadsFolder(() => app.getPath('downloads'), app.getPath('home'))
     const read = (): ReturnType<typeof offerState> => offerState(root, downloads, pack)
     if (action.kind === 'read' || packBusy(root)) return read()
     if (s.running || s.busy) throw new Error(tr('err.busy'))
