@@ -16,6 +16,18 @@ endorsed by Sony Interactive Entertainment or Insomniac Games.
   the free space and shows the time left while the port builds.
 - **Update** a port, and **back up its memory card** first (before every install and update; the newest copies
   are kept, 10 by default). *Settings → Backups* makes a copy by hand or restores one.
+- **Choose a PCSX2 texture pack** under *Settings → Textures* in a game built with pack support.
+  Select a disc folder containing `replacements`, the `replacements` folder itself, or a ZIP named
+  after the disc code. The launcher enables it for the next start. The switch is shared with the
+  game's *Options → Mods*. Removing the selection keeps the original files. No pack is bundled.
+  The game must be able to read the selected path. Missing textures use the game's own artwork.
+  The port's own high-resolution fonts stay. A pack can change the panels of the pause menu.
+  The page is there only when the installed game reads packs.
+- **Install the HD texture pack for Ratchet & Clank** from the same page. It is Panda_Venom's work, made for the USA disc.
+  The launcher opens [the author's page](https://gbatemp.net/threads/ratchet-clank-usa-hd-remaster.622060/) in your browser:
+  download the file there, and the launcher finds it in your downloads, checks it, unpacks it into
+  `RAC-Native/texture-packs` in your home folder and turns it on. The same page deletes it again. Nothing of the pack is in
+  this repository or in the launcher.
 - **Choose the update channel** of a port (*Settings → Launcher → Update Channel*): Stable gets the releases,
   Development the newest changes on the `dev` branch. Every port is built on the shared engine,
   [rac-engine](https://github.com/RAC-Native/rac-engine).
@@ -62,6 +74,23 @@ two things; the launcher names each one, with the command to install it, when an
 - git: `sudo apt install git`
 - the compiler and the development packages: the port's setup lists the ones missing, and the launcher shows its command.
 
+On **Steam Deck, Bazzite, Fedora Silverblue and other read-only Linux systems**, install or update **RAC1** in
+Desktop Mode. Keep the game and disc in folders the container can see. When build tools are missing, choose
+**Continue** to use a [distrobox](https://distrobox.it/) or toolbox container. The launcher reuses `rac1-native`
+if it exists. Creating it downloads about 1 GB. Use a rootless setup with passwordless sudo inside the container.
+You can leave the system read-only.
+
+Play and **Add to Steam** use `play-in-container.sh` in the game folder. If you already added the game executable
+to Steam, add the game again through the launcher to update the shortcut. Your saves stay in the same data folder.
+
+<details>
+<summary>What the launcher asks and shows during setup</summary>
+
+![Container confirmation](docs/container-question.png)
+![Container setup progress](docs/container-progress.png)
+
+</details>
+
 The AppImage needs nothing installed (its runtime is static: `toolsets.appimage` in `package.json`; electron-builder's older
 default needs `libfuse2`, which Ubuntu no longer installs, and without it a double click does nothing).
 
@@ -86,6 +115,14 @@ npm run dev
 
 Each port's setup installs its own build tools the first time (see that port's README for what it needs).
 
+## Texture packs the launcher offers
+
+Each is one entry of `texturePacks` in `games/<game>.json`: the author's page, and the download's name, size, SHA-256, number
+of textures and unpacked size. For a dead link or a better version, change the entry. To stop offering a pack, delete the
+entry: packs already installed stay, and go on working. Use the page where the author offers the file. The launcher never
+downloads it itself, because file hosts such as MediaFire forbid automatic downloads. Only `.7z` archives that hold
+`<disc code>/replacements/` with PCSX2 textures and nothing else are accepted.
+
 ## Build the app
 
 Build on the system you are building for: electron-builder makes each system's package on that system.
@@ -105,6 +142,9 @@ the Windows one too) and attach them by hand, with their names as built: `latest
 name those files (`RAC-Native-Launcher-<version>.AppImage`, `RAC-Native-Launcher-Setup-<version>.exe` and its `.blockmap`), and
 the installed launchers update only from files of those names.
 
+**The first final release is 0.1.1**, not 0.1.0: the betas 0.1.0-beta.1 to beta.4 take a plain 0.1.0 for older than themselves
+and would never offer it.
+
 Notes:
 
 - **macOS:** the app is not signed. The first time, right-click it and choose *Open* (or run
@@ -121,6 +161,13 @@ Notes:
   data folder) or one the launcher keeps itself (`"file": "launcher"`); once chosen, its value can add arguments to the
   game's start (`runArgs`), the setup (`setupArgs`) or an update (`updateArgs`), and pick the branch updates follow
   (`branch`) or the branch the launcher itself keeps the clone on (`line`, below; none of the ports uses one now).
+  A setting that only newer versions of the port know says so with `needs` (a text in one of its source files): the row, or a
+  value of its own (`more`), shows only when the installed version has it. An action can say it too (with `missing` it is shown off, with those words, instead of left out); one with `alone` gives the
+  setup its own arguments only, and `exits` has its own words for some of the setup's exit codes. What an action needs first is its `pick`:
+  a file, a folder, or a console's network address (kept for the next time).
+  The *Consoles* page is made of these alone, a heading (`group`) for each console: *PS5* is two actions that run the port's
+  `setup.py --ps5` (its files in a folder, or sent by FTP), rac1's *Wii U* its `setup.py --wiiu`. Another console adds its heading and its
+  port's own command.
   `retired` lists what an older launcher left behind: lines a clone may still be on (the next update moves it to the
   update channel's branch) and settings that are gone (their value turned once into the settings that replace them:
   the old Game Version's *Shared engine* became the Development channel). `oldSaves` names where older versions of a port kept
@@ -131,6 +178,10 @@ Notes:
   A command that only starts the game and returns (one that hands it to `systemd-run`) adds `"running": ["systemctl",
   "--user", "is-active", "-q", "<unit>"]`: the launcher then waits for the game as for its own (running state, sound,
   coming back). Remove the entry to go back.
+- **preview** (for developers): a manifest with `"preview": true` is of a port that is not open to players yet. It shows as a planned
+  game, whatever its status says; `LAUNCHER_PREVIEW=<id>`, or `"games": {"<id>": {"preview": true}}` in `launcher.json`, shows it as
+  it will be, to install, update and start. For a private repository git needs a login of its own on the computer. To open the port
+  to everyone, take the line out of the manifest.
 - **The shared engine** is the git submodule `engine/` of the ports. The launcher installs with
   `git clone`, then runs `git submodule update --init --recursive`, so `engine/` is at the commit those sources pin.
   A port's own `setup --update` only follows its release channels, so on a `line` branch the launcher does the update:
@@ -148,6 +199,7 @@ Development switches (environment variables):
 | ------------------------------ | -------------------------------------------------------------------------- |
 | `LAUNCHER_USER_DATA=<dir>`     | keeps the launcher's own state (installed games) in `<dir>`                |
 | `LAUNCHER_DATA_ROOT=<dir>`     | reads the ports' settings and progress from `<dir>/<port>`                 |
+| `LAUNCHER_PREVIEW=<id>,...`    | shows the games that are not open to players yet (**preview**, above)      |
 | `LAUNCHER_START=<screen>:<id>` | opens a screen first (`library`, `install`, `settings`, `update`, `prefs`) |
 | `LAUNCHER_SIZE=<w>x<h>`        | the window's size                                                          |
 | `LAUNCHER_SHOT=<file.png>`     | saves a picture of the window after `LAUNCHER_SHOT_DELAY` ms, then quits   |
@@ -177,7 +229,8 @@ State on 2026-12-22:
 - **rac3** is `"available"` on this branch, for when its repository is public. Its setup still needs `--no-play`,
   `--channel` and an `--update` that updates the sources itself (asked of the port); until then installs and updates
   from the launcher stop at the setup's first step.
-- **deadlocked** (private repository): `"planned"`; no setup yet, the README lists the steps by hand.
+- **deadlocked** (private repository): `"preview"`, installed from its `dev` branch. Before it opens: the repository public, and an
+  *Update Channel* setting as the other games' once it has a first release.
 
 ## How we use AI
 
@@ -186,3 +239,4 @@ RAC Native is a fan project led by people and built with heavy use of AI coding 
 ## Licence
 
 MIT ([LICENSE](LICENSE)), RAC-Native contributors ([CREDITS.md](CREDITS.md)). The npm dependencies keep their own licences.
+[7z-wasm](https://github.com/use-strict/7z-wasm) is 7-Zip, by Igor Pavlov: GNU LGPL with the unRAR restriction.

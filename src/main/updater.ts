@@ -4,6 +4,7 @@
 import { app, net, shell } from 'electron'
 import electronUpdater from 'electron-updater'
 import type { LauncherUpdate } from '@shared/types'
+import { newer } from '@shared/version'
 import { tr } from './lang'
 
 const RELEASES = 'https://github.com/RAC-Native/rac-native-launcher/releases/latest'
@@ -39,13 +40,6 @@ function wire(): void {
   autoUpdater.on('error', (e) => set({ error: e?.message ?? String(e) }))
 }
 
-const newer = (a: string, b: string): boolean => {
-  const pa = a.split(/[.-]/).map((x) => parseInt(x, 10) || 0)
-  const pb = b.split(/[.-]/).map((x) => parseInt(x, 10) || 0)
-  for (let i = 0; i < Math.max(pa.length, pb.length); i++) if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) > (pb[i] ?? 0)
-  return false
-}
-
 export async function check(): Promise<LauncherUpdate> {
   if (!app.isPackaged) return set({ error: tr('upd.dev'), available: false })
   try {
@@ -75,5 +69,7 @@ export async function install(): Promise<void> {
     set({ progress: 0 })
     await autoUpdater.downloadUpdate()
   }
+  // (the AppImage's new version starts before this one is gone: it must not find it still holding the place)
+  app.releaseSingleInstanceLock()
   autoUpdater.quitAndInstall()
 }

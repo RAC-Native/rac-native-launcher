@@ -16,6 +16,8 @@ export interface SettingDef {
   key: string
   label: string
   page: string
+  /** the heading it is under on its page (a console's name on the Consoles page); the rows without one come first */
+  group?: string
   help: string
   /** the shown values; the stored value is `first + index`, or `stored[index]` */
   values: string[]
@@ -24,6 +26,9 @@ export interface SettingDef {
   default: number
   /** where it is kept: one of the manifest's settingsFiles (default "settings.ini"), or "launcher" (the launcher's own) */
   file?: string
+  /** the game gives a missing line a meaning of its own ("never chosen", "an older file"): changing another setting of the
+   * file does not write this one's default */
+  keepMissing?: boolean
   /** other lines written along with it, in the same file (for example a "this was chosen" flag) */
   also?: Record<string, string>
   /** per value: arguments added to the game's start, to the setup (install and the setup's actions), to an update.
@@ -43,12 +48,29 @@ export interface SettingDef {
   vars?: string[]
   /** only on these platforms (process.platform: win32, linux, darwin); left out elsewhere, where it does nothing */
   platforms?: string[]
+  /** only when the installed version of the game knows it (`needs`, below); not shown before the game is installed */
+  needs?: Needs
+  /** the value shown when the file is there without this line (an older version's file: the game reads it so); the
+   * default when the file is not there. With keepMissing. */
+  missing?: number
+  /** values after the others (`before`: before them, in this order; the default stays the same value), each only on its
+   * platforms and when the installed version knows it */
+  more?: { value: string; stored: string; before?: boolean; platforms?: string[]; needs?: Needs }[]
+}
+
+/** What tells that a version of the game knows a setting: this text in this file of its sources. */
+export interface Needs {
+  file: string
+  text: string
 }
 
 /** A settings file of the game's: in its config or data folder (paths.ts), "key=value" or "key value" lines. */
 export interface SettingsFileDef {
   dir: 'config' | 'data'
   sep: '=' | ' '
+  /** lines written with the first setting when the file is not there yet: the game's own defaults of settings the launcher
+   * does not show, where a file without them is taken for an older version's */
+  fresh?: Record<string, string>
 }
 
 /** A button on the Settings screen that runs the setup again with some arguments, or installs files from a zip. */
@@ -56,6 +78,8 @@ export interface ActionDef {
   key: string
   label: string
   page: string
+  /** the heading it is under on its page (a console's name on the Consoles page); the rows without one come first */
+  group?: string
   help: string
   /** what the button says (default "Run") */
   button?: string
@@ -65,8 +89,17 @@ export interface ActionDef {
   args?: string[]
   /** settings whose setupArgs are left out for this run (the action says it itself) */
   omit?: string[]
-  /** a file to choose first, given as {picked} (iso: a disc image; zip: an archive) */
-  pick?: 'iso' | 'zip'
+  /** the setup gets `args` alone: not the manifest's setupArgs nor the settings' (an argument left empty is left out) */
+  alone?: boolean
+  /** only when the installed version of the game knows it, as SettingDef.needs */
+  needs?: Needs
+  /** with `needs`: shown all the same when the installed version does not know it, off, with these words */
+  missing?: string
+  /** what to say when the setup stops with this exit code, instead of the code */
+  exits?: Record<string, string>
+  /** what to choose first, given as {picked} (iso: a disc image; zip: an archive; folder: a folder or a drive; address: a
+   * console's on the network, `host[:port][/folder]`, written and kept for the next time) */
+  pick?: 'iso' | 'zip' | 'folder' | 'address'
   /** instead of the setup: the zip's files whose names match `match` copied into the game folder's `into` */
   unzip?: { into: string; match: string; maxBytes?: number }
 }
@@ -87,6 +120,9 @@ export interface GameManifest {
   accent: string
   /** "available": can be installed; "planned": shown, not installable yet */
   status: 'available' | 'planned'
+  /** the port is not open to players yet: shown as "planned", with nothing of how to install it, unless a developer asks for it
+   * (shared/preview.ts) */
+  preview?: boolean
   /** the systems the port runs on (process.platform: win32, linux, darwin); every one when left out */
   platforms?: string[]
   /** set by the launcher: the port does not run on this system (its status is then "planned") */
@@ -100,6 +136,7 @@ export interface GameManifest {
   retired?: { lines?: string[]; settings?: { key: string; value: string; set: Record<string, string> }[] }
   disc?: { boot: string[]; serial: string; region: string; versions: string[] }
   setup?: PlatformCmd
+  container?: { name: string; probe: string[]; launcherEnv: string }
   setupArgs?: string[]
   updateArgs?: string[]
   check?: PlatformCmd
@@ -126,6 +163,7 @@ export interface GameManifest {
   coverPlanet: string
   /** the space a fresh install needs, in GB (the sources, the translated code, the build) */
   diskGB?: number
+  texturePacks?: TexturePack[]
   /** the manifest's own texts in other languages: English text -> translation */
   l10n?: Partial<Record<Lang, Record<string, string>>>
 }
@@ -158,6 +196,8 @@ export interface GameStatus {
   busy?: 'install' | 'update'
   /** started by the developer's own command (store.ts DevPlay): nothing to install or update */
   devPlay?: boolean
+  /** the texts of the manifest's `needs` that the installed sources have */
+  knows?: string[]
 }
 
 export interface UpdateInfo {
@@ -196,6 +236,7 @@ export type TaskEvent =
 
 export type GameEvent =
   | TaskEvent
+  | { gameId: string; type: 'container'; title: string; text: string }
   | { gameId: string; type: 'running'; running: boolean; code?: number | null; crash?: CrashInfo }
 
 /** A game that closed with an error: its exit code or signal and the last lines it printed. */
@@ -299,7 +340,55 @@ export interface LauncherUpdate {
   error?: string
 }
 
+/** A texture pack the launcher can install from the file its author offers (games/*.json, "texturePacks"). Nothing of it is in
+ * the launcher: for a new link or a new version change this entry; without the entry the offer is gone. */
+export interface TexturePack {
+  /** its folder's name */
+  id: string
+  name: string
+  author: string
+  /** the author's page, opened in the browser: the download is there */
+  page: string
+  /** the disc it is made for, as PCSX2 names its folder */
+  serial: string
+  region: string
+  /** the download: its name, size in bytes and SHA-256 */
+  file: string
+  bytes: number
+  sha256: string
+  /** what is in it: how many textures, and their size in bytes */
+  files: number
+  unpacked: number
+}
+export type OfferAction = { kind: 'read' | 'use' | 'remove' } | { kind: 'install'; path: string }
+export type OfferError = 'checksum' | 'archive' | 'space' | 'write'
+export interface OfferState {
+  /** "old": another version of it than the entry's is installed */
+  state: 'none' | 'old' | 'busy' | 'installed'
+  percent?: number
+  /** the installed pack's folder */
+  folder?: string
+  /** the downloaded file, seen in the downloads folder */
+  found?: string
+  /** which file that is: another one under the same name has another stamp */
+  stamp?: string
+  downloads: string
+  error?: OfferError
+}
+
+export type PackAction = { kind: 'read' | 'enable' | 'disable' | 'remove' } | { kind: 'pick'; path: string }
+export interface PackState {
+  installed: string
+  enabled: boolean
+  path?: string
+  serial?: string
+  owner?: string
+  error?: 'missing' | 'name' | 'wrong' | 'zip' | 'empty'
+}
+
 export interface LauncherApi {
+  pack(id: string, action: PackAction): Promise<PackState>
+  offer(id: string, pack: string, action: OfferAction): Promise<OfferState>
   platform: string
   games(): Promise<GameManifest[]>
   status(id: string): Promise<GameStatus>
@@ -308,12 +397,13 @@ export interface LauncherApi {
   installDirFor(id: string, picked: string): Promise<string>
   pickIso(): Promise<DiscInfo | null>
   /** the system's dialog for a disc image or a .zip (the path, or null) */
-  pickFile(kind: 'iso' | 'zip'): Promise<string | null>
+  pickFile(kind: 'iso' | 'zip' | '7z'): Promise<string | null>
   checkDisc(path: string): Promise<DiscInfo>
   pickFolder(): Promise<string | null>
   locate(id: string, dir: string): Promise<GameStatus>
   install(id: string, iso: string, dir?: string): Promise<void>
   update(id: string): Promise<void>
+  answerContainer(id: string, yes: boolean): void
   cancel(id: string): Promise<void>
   checkUpdates(id: string): Promise<UpdateInfo>
   launch(id: string): Promise<void>
@@ -340,7 +430,7 @@ export interface LauncherApi {
   /** id null: the launcher itself. 'ask' stops when Steam is open; 'close' closes it first; 'anyway' writes while it runs */
   addToSteam(id: string | null, mode: 'ask' | 'close' | 'anyway'): Promise<SteamResult>
 
-  listDir(path: string | null, kind: 'iso' | 'folder' | 'zip'): Promise<DirListing>
+  listDir(path: string | null, kind: 'iso' | 'folder' | 'zip' | '7z'): Promise<DirListing>
   places(): Promise<Place[]>
   diskSpace(id: string, dir: string): Promise<DiskSpace>
 

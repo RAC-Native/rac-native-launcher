@@ -9,7 +9,7 @@ import { Prefs } from './screens/Prefs'
 import { Stars } from './components/Stars'
 import { QuickMenu } from './components/QuickMenu'
 import { CrashDialog } from './components/CrashDialog'
-import { Questions } from './components/Modal'
+import { ask, Questions } from './components/Modal'
 import { Icon } from './components/Footer'
 import { ambience, applySound, gameRunning, sfx } from './sound'
 
@@ -129,6 +129,10 @@ export function App(): React.JSX.Element {
   useEffect(
     () =>
       api.onEvent((e) => {
+        if (e.type === 'container') {
+          void ask(e.title, e.text, [tNow('act.continue'), tNow('common.cancel')]).then((i) => api.answerContainer(e.gameId, i === 0))
+          return
+        }
         if (e.type === 'running') {
           if (e.running) playing.add(e.gameId)
           else playing.delete(e.gameId)

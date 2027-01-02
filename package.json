@@ -1,7 +1,7 @@
 {
   "name": "rac-native-launcher",
   "productName": "RAC Native Launcher",
-  "version": "0.1.0-beta.4",
+  "version": "0.1.0-beta.5",
   "description": "Installs, updates and starts the RAC Native ports (rac1-native, rac2-native, ...) from your own disc images.",
   "license": "MIT",
   "main": "out/main/index.js",
@@ -21,12 +21,15 @@
     "@fontsource/ibm-plex-mono": "^5.2.7",
     "@fontsource/inter": "^5.2.8",
     "@fontsource/space-grotesk": "^5.2.10",
-    "electron-updater": "^6.8.11"
+    "7z-wasm": "^1.2.0",
+    "electron-updater": "^6.8.11",
+    "yauzl": "^3.4.0"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
+    "@types/yauzl": "^3.4.0",
     "@vitejs/plugin-react": "^6.1.2",
     "electron": "44.9.3",
     "electron-builder": "^26.0.0",
