@@ -13,7 +13,7 @@ import { ask, Questions } from './components/Modal'
 import { Icon } from './components/Footer'
 import { ambience, applySound, gameRunning, sfx } from './sound'
 
-/** the games running now: the ambience is silent while there is one */
+/** the games running now: the music is silent while there is one */
 const playing = new Set<string>()
 import { onPadConnected, setGlobalPad } from './nav'
 import { familyOf, rumble, stopRumble } from './input'
